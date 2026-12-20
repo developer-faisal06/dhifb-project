@@ -439,6 +439,46 @@ input,select,textarea{box-sizing:border-box;max-width:100%}
  .tileCap p{font-size:12px}
 }
 
+
+/* ===== responsive audit round 2 ===== */
+.nav{padding-left:16px;padding-right:16px}
+.stat .num{display:inline;font-size:inherit}
+.cardImg,.card .bookImg{max-width:none}
+.cta .btn{margin:6px}
+.card{display:flex;flex-direction:column}
+.card .btn{margin-top:auto}
+.card p.btnPair,.card>p:last-child{margin-top:auto}
+.grid .card .icon{line-height:1.2}
+.footBottom{padding-bottom:26px}
+@media(max-width:900px){body{padding-bottom:0}.footBottom{padding-bottom:82px}}
+@media(max-width:900px){
+ .nav{padding-left:13px;padding-right:13px}
+ .menu{max-height:calc(100dvh - 120px);overflow-y:auto}
+ .menu a{padding:11px 14px}
+ .footGrid>div:last-child{grid-column:1/-1}
+ .hero{padding:48px 0 56px}
+ .pageHero{padding:36px 0 40px}
+}
+@media(max-width:768px){
+ .heroImg{width:min(220px,62vw)}
+ .heroImgWrap:before{width:min(256px,72vw)}
+ .stat b{font-size:27px}
+ table{min-width:0;width:100%}
+ th,td{padding:9px 8px;font-size:14px;overflow-wrap:break-word}
+ .pay{flex-wrap:nowrap}
+ .pay b{font-size:18px}
+ .pay .copy{flex:0 0 auto}
+ footer{padding-top:44px}
+ .footLogo{width:76px;height:76px}
+ .footLinks a{padding:6px 8px}
+}
+@media(max-width:560px){
+ .logo b{font-size:13.8px;letter-spacing:-.2px}
+ .logo small{font-size:10.5px}
+ .logo{gap:9px}
+ .pay{flex-direction:row;align-items:center;text-align:left}
+ .pay .copy{width:auto}
+}
 .copy{min-height:44px}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .logo{min-width:0}.logo>span{min-width:0;overflow:hidden}
@@ -783,8 +823,8 @@ function S(k,fb){var v=D&&D.settings?D.settings[k]:null;return (v==null||v==='')
 window.toggleMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');var open=m.classList.toggle('open');b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন');document.body.classList.toggle('menuOpen',open)};
 window.closeMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');m.classList.remove('open');b.classList.remove('open');b.setAttribute('aria-expanded','false');document.body.classList.remove('menuOpen')};
 document.documentElement.classList.add('js-anim');
-var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:.08,rootMargin:'0px 0px -30px 0px'}):null;
-function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
+var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:'0px 0px 60px 0px'}):null;
+function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
 function applySettings(){if(!D||!D.settings)return;var set=function(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html};
  set('footName',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));set('footName2',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));
  set('footAbout',esc(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')));
@@ -833,7 +873,7 @@ function render(){
  var parts=path.split('/').filter(Boolean),h='';
  if(path==='/')h=home();
  else if(path==='/about')h=simplePage('আমাদের সম্পর্কে','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে','<div class="card"><img class="detailImg" src="/img/donate-office.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ" loading="lazy"><p style="font-size:18px">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) দিনাজপুর জেলার বিরল উপজেলার কামদেবপুরভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান।</p><p>আমাদের মূল লক্ষ্য <b>অহিভিত্তিক জীবন ও সমাজ গড়া</b>। পবিত্র কুরআন ও সহীহ হাদীসের বিশুদ্ধ জ্ঞান মানুষের কাছে পৌঁছে দেওয়া, সঠিক আকীদা ও আমলের প্রতি সচেতনতা তৈরি করা, যুব ও ছাত্রসমাজকে উত্তম চরিত্রে গড়ে তোলা এবং অসহায় মানুষের সেবা করাই আমাদের কাজের প্রধান দিক।</p><p>প্রতিষ্ঠানটি বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষামূলক ক্লাস ও কুইজ প্রতিযোগিতা, ইসলামি সম্মেলনে সহযোগিতা, অনলাইন দাওয়াহ এবং শীতবস্ত্র বিতরণের মতো মানবিক কার্যক্রম পরিচালনা করে আসছে।</p><div class="tableWrap"><table><tr><th>বিষয়</th><th>তথ্য</th></tr><tr><td>ঠিকানা</td><td>'+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'</td></tr><tr><td>প্রতিষ্ঠাতা ও পরিচালক</td><td>এম ওমর ফারুক</td></tr><tr><td>মোবাইল / WhatsApp</td><td>'+esc(S('mobile','01744-976077'))+'</td></tr><tr><td>প্রতিষ্ঠার সাল</td><td>'+esc(S('founded','২০২২'))+'</td></tr><tr><td>নিবন্ধন</td><td>'+esc(S('registration','DINAJPUR-0000/2022'))+'</td></tr><tr><td>অফিস সময়</td><td>'+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</td></tr></table></div><p class="btnPair" style="margin-top:20px"><a class="btn" href="/goals">লক্ষ্য ও উদ্দেশ্য</a> <a class="btn ghost" href="/committee">কমিটি দেখুন</a></p></div>');
- else if(path==='/goals')h=simplePage('লক্ষ্য ও উদ্দেশ্য','অহিভিত্তিক জীবন ও সমাজ গঠনের মাধ্যমে আল্লাহভীরু, জ্ঞানী ও চরিত্রবান প্রজন্ম তৈরি করা।','<div class="grid">'+GOALS.map(function(g,i){return '<div class="card"><div class="icon">'+(i+1)+'</div><p style="font-size:18px">'+g+'</p></div>'}).join('')+'</div>');
+ else if(path==='/goals')h=simplePage('লক্ষ্য ও উদ্দেশ্য','অহিভিত্তিক জীবন ও সমাজ গঠনের মাধ্যমে আল্লাহভীরু, জ্ঞানী ও চরিত্রবান প্রজন্ম তৈরি করা।','<div class="grid">'+GOALS.map(function(g,i){return '<div class="card"><div class="icon">'+(i+1)+'</div><p>'+g+'</p></div>'}).join('')+'</div>');
  else if(path==='/director')h=simplePage('পরিচালকের বাণী','','<div class="two"><div class="portrait"><img class="faceImg" src="/img/director-photo.webp" alt="এম ওমর ফারুক" loading="lazy"><h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3><p>প্রতিষ্ঠাতা ও পরিচালক<br>কামিল মাস্টার্স (প্রথম শ্রেণি), হাদীস বিভাগ<br>ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা<br>ডিপ্লোমা ইন লাইব্রেরি অ্যান্ড সায়েন্স</p></div><div><p class="quote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</p><p>যোগাযোগ: '+esc(S('mobile','01744-976077'))+'</p></div></div>');
  else if(path==='/committee')h=head('কমিটি ও দায়িত্বশীল','পরিচালনা কমিটি ও দায়িত্বশীল ব্যক্তিবর্গ')+sec('পরিচালনা কমিটি','','<div class="grid">'+D.committee.map(function(c){return '<div class="card committeeCard reveal">'+(c.photo?'<img class="cardImg" src="'+esc(c.photo)+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="avatarFallback">👤</div>')+'<h3>'+esc(c.name)+'</h3><p><b style="color:#92700c">'+esc(c.designation)+'</b><br>'+esc(c.duty||'')+(c.phone?'<br>'+esc(c.phone):'')+'</p></div>'}).join('')+'</div>');
  else if(path==='/departments')h=head('বিভাগসমূহ','')+sec('আমাদের বিভাগ','','<div class="grid">'+[['🎓','শিক্ষা বিভাগ','ক্লাস, কোচিং, কুইজ প্রতিযোগিতা ও ভবিষ্যৎ স্কুল/মাদ্রাসা পরিকল্পনা।'],['🕌','দাওয়াহ বিভাগ','সম্মেলন, আলোচনা সভা, লিফলেট ও অনলাইন দাওয়াহ।'],['🔎','গবেষণা বিভাগ','কুরআন-হাদীস গবেষণা, অনুবাদ ও ব্যাখ্যার প্রস্তুতি।'],['📚','প্রকাশনা বিভাগ','দারুল হাদীছ প্রকাশনী — বই প্রকাশ ও বিনামূল্যে বিতরণ।'],['🤲','মানবিক সেবা বিভাগ','শীতবস্ত্র ও অসহায় মানুষের সেবা।'],['🎥','মিডিয়া বিভাগ','Darul Hadith Media / Darul Hadeeth TV।'],['📖','পাঠাগার বিভাগ','কামদেবপুর যুব কল্যাণ সমিতি ও পাঠাগার।'],['💰','অর্থ ও অনুদান বিভাগ','দাতা ব্যবস্থাপনা, রসিদ ও প্রকল্প প্রতিবেদন।']].map(function(a,i){return '<div class="card reveal"><img class="cardImg" src="'+['/img/alfalah-43.webp','/img/conference-43.webp','/img/tinoti-cover-43.webp','/img/tinoti-43.webp','/img/winter-43.webp','/img/viral-43.webp','/img/donate-office-43.webp','/img/logo.webp'][i%8]+'" alt="'+a[1]+'" loading="lazy"><div class="icon">'+a[0]+'</div><h3>'+a[1]+'</h3><p>'+a[2]+'</p></div>'}).join('')+'</div>');
