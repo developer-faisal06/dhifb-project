@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DHIFB update: gorgeous header/hamburger/buttons, mobile 2-col cards,
 4:3 card covers, gorgeous footer + page titles, smooth reveal,
-admin-editable demo/settings values. Idempotent via marker."""
+admin-editable settings values. Idempotent via marker."""
 import pathlib, re, sys
 ROOT = pathlib.Path('/home/hatch/workspace/dhifb-project')
 p = ROOT / 'worker.js'
@@ -199,10 +199,10 @@ start = s.find('<footer>')
 end = s.find('</footer>') + len('</footer>')
 assert start > 0 and end > start, 'footer not found'
 FOOTER = '''<footer><div class="wrap"><div class="footGrid">
-<div><img class="footLogo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width="92" height="92"><h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</h3><p id="footAbout">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।</p><p><span class="badge">ডেমো তথ্য</span> কিছু তথ্য ডেমো — আসল তথ্য পেলে আপডেট করা হবে।</p><div class="socialRow"><a href="https://www.facebook.com/dhifb" target="_blank" rel="noopener">📘 Facebook</a><a href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener">📸 Instagram</a><a href="https://wa.me/8801744976077" target="_blank" rel="noopener">💬 WhatsApp</a></div></div>
+<div><img class="footLogo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width="92" height="92"><h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</h3><p id="footAbout">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।</p><div class="socialRow"><a href="https://www.facebook.com/dhifb" target="_blank" rel="noopener">📘 Facebook</a><a href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener">📸 Instagram</a><a href="https://wa.me/8801744976077" target="_blank" rel="noopener">💬 WhatsApp</a></div></div>
 <div><h3>দ্রুত লিংক</h3><div class="footLinks"><a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/committee">কমিটি</a><a href="/projects">প্রকল্প</a><a href="/publications">প্রকাশনা</a><a href="/news">খবর</a><a href="/gallery">গ্যালারি</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a><a href="/faq">সাধারণ প্রশ্ন</a></div></div>
 <div><h3>অনুদান পাঠান</h3><div id="footPay"></div><p style="font-size:14px">টাকা পাঠিয়ে স্ক্রিনশটসহ WhatsApp-এ জানান।</p></div>
-<div><h3>যোগাযোগ</h3><p id="footContact">📍 কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর<br>📞 মোবাইল / WhatsApp: 01744-976077</p><div class="footLinks"><a href="/contact">যোগাযোগ করুন</a><a href="/donate">অনুদান করুন</a><a href="/monthly-donor">মাসিক দাতা হোন</a><a href="/privacy">গোপনীয়তা নীতি</a><a href="/terms">শর্তাবলি</a><a href="/admin">অ্যাডমিন লগইন</a></div></div>
+<div><h3>যোগাযোগ</h3><p id="footContact">📍 কামদেবপুর, বিরল, দিনাজপুর<br>📞 মোবাইল / WhatsApp: 01744-976077</p><div class="footLinks"><a href="/contact">যোগাযোগ করুন</a><a href="/donate">অনুদান করুন</a><a href="/monthly-donor">মাসিক দাতা হোন</a><a href="/privacy">গোপনীয়তা নীতি</a><a href="/terms">শর্তাবলি</a><a href="/admin">অ্যাডমিন লগইন</a></div></div>
 </div></div><div class="footBottom"><div class="wrap">© ২০২৬ <span id="footName2">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</span>। সর্বস্বত্ব সংরক্ষিত।<br><small>🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</small></div></div></footer>'''
 s = s[:start] + FOOTER + s[end:]
 
@@ -210,8 +210,6 @@ s = s[:start] + FOOTER + s[end:]
 rep("function bn(n){return Number(n||0).toLocaleString('bn-BD')}",
     "function bn(n){return Number(n||0).toLocaleString('bn-BD')}\n"
     "function S(k,fb){var v=D&&D.settings?D.settings[k]:null;return (v==null||v==='')?(fb||''):v}\n"
-    "function demoBadge(v){return String(v||'').indexOf('ডেমো')>=0?' <span class=\"badge\">ডেমো</span>':''}\n"
-    "function cleanDemo(v){return String(v||'').replace(/\\s*\\[ডেমো[^\\]]*\\]/g,'').trim()}\n"
     "window.toggleMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');var open=m.classList.toggle('open');b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন');document.body.classList.toggle('menuOpen',open)};\n"
     "window.closeMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');m.classList.remove('open');b.classList.remove('open');b.setAttribute('aria-expanded','false');document.body.classList.remove('menuOpen')};\n"
     "document.documentElement.classList.add('js-anim');\n"
@@ -219,10 +217,10 @@ rep("function bn(n){return Number(n||0).toLocaleString('bn-BD')}",
     "function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(revealIO)revealIO.observe(el);else el.classList.add('in')})}\n"
     "function applySettings(){if(!D||!D.settings)return;var set=function(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html};\n"
     " set('footName',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));set('footName2',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));\n"
-    " set('footAbout',esc(cleanDemo(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')))+demoBadge(S('footer_about','')));\n"
-    " set('footContact','📍 '+esc(cleanDemo(S('address','কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর')))+'<br>📞 মোবাইল / WhatsApp: '+esc(cleanDemo(S('mobile','01744-976077')))+'<br>✉️ '+esc(cleanDemo(S('email','')))+demoBadge(S('email',''))+'<br>🕘 '+esc(cleanDemo(S('office_time','')))+demoBadge(S('office_time','')));\n"
-    " var pay=[['বিকাশ',S('bkash','01730-590728')],['রকেট',S('rocket','01748-304274+1')],['নগদ',S('nagad','01744-976077 [ডেমো]')]];\n"
-    " set('footPay',pay.map(function(x){var num=cleanDemo(x[1]);return '<div class=\"footPay\"><div><small>'+x[0]+'</small><b>'+esc(num)+'</b>'+demoBadge(x[1])+'</div><button class=\"copy\" onclick=\"copyNum(this,\\''+num.replace(/[^0-9+]/g,'')+'\\')\">Copy</button></div>'}).join(''))}\n")
+    " set('footAbout',esc(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')));\n"
+    " set('footContact','📍 '+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'<br>📞 মোবাইল / WhatsApp: '+esc(S('mobile','01744-976077'))+'<br>✉️ '+esc(S('email',''))+'<br>🕘 '+esc(S('office_time','')));\n"
+    " var pay=[['বিকাশ',S('bkash','01730-590728')],['রকেট',S('rocket','01748-304274+1')],['নগদ',S('nagad','01744-976077')]];\n"
+    " set('footPay',pay.map(function(x){var num=x[1];return '<div class=\"footPay\"><div><small>'+x[0]+'</small><b>'+esc(num)+'</b>'+'</div><button class=\"copy\" onclick=\"copyNum(this,\\''+num.replace(/[^0-9+]/g,'')+'\\')\">Copy</button></div>'}).join(''))}\n")
 
 # close menu on navigation via existing click handler
 rep("document.getElementById('menu').classList.remove('open')", "closeMenu()")
@@ -246,34 +244,34 @@ rep("""return '<div class="card" style="text-align:center">'+(c.photo?'<img clas
 
 # 8) Stats from settings
 rep("""[['৫,০০০+','বিনামূল্যে বিতরণকৃত বই'],['২,৫০০+','উপকারভোগী মানুষ'],['৫০০+','শীতবস্ত্র পাওয়া পরিবার'],['১,০০০+','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['২৫','স্বেচ্ছাসেবী'],['১০,০০০+','অনলাইন অনুসারী']]""",
-    """[[S('stat_books','৫,০০০+ [ডেমো]'),'বিনামূল্যে বিতরণকৃত বই'],[S('stat_people','২,৫০০+ [ডেমো]'),'উপকারভোগী মানুষ'],[S('stat_winter','৫০০+ [ডেমো]'),'শীতবস্ত্র পাওয়া পরিবার'],[S('stat_students','১,০০০+ [ডেমো]'),'শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],[S('stat_volunteers','২৫ [ডেমো]'),'স্বেচ্ছাসেবী'],[S('stat_followers','১০,০০০+ [ডেমো]'),'অনলাইন অনুসারী']]""")
-rep("""return '<div class="stat"><b>'+s[0]+'</b>'+s[1]+' [ডেমো]</div>'""",
-    """return '<div class="stat reveal"><b>'+esc(cleanDemo(s[0]))+'</b>'+s[1]+demoBadge(s[0])+'</div>'""")
+    """[[S('stat_books','৫,০০০+'),'বিনামূল্যে বিতরণকৃত বই'],[S('stat_people','২,৫০০+'),'উপকারভোগী মানুষ'],[S('stat_winter','৫০০+'),'শীতবস্ত্র পাওয়া পরিবার'],[S('stat_students','১,০০০+'),'শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],[S('stat_volunteers','২৫'),'স্বেচ্ছাসেবী'],[S('stat_followers','১০,০০০+'),'অনলাইন অনুসারী']]""")
+rep("""return '<div class="stat"><b>'+s[0]+'</b>'+s[1]+'</div>'""",
+    """return '<div class="stat reveal"><b>'+esc(s[0])+'</b>'+s[1]+'</div>'""")
 
 # 9) Hero + director text from settings
 rep("<h1>অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</h1>",
-    "<h1>'+esc(cleanDemo(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে')))+'</h1>")
+    "<h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1>")
 rep("পবিত্র কুরআন ও সহীস হাদীসের আলোকে", "পবিত্র কুরআন ও সহীহ হাদীসের আলোকে", required=False)
 
 # 10) About table from settings
-rep("<td>কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর</td>", "<td>'+esc(cleanDemo(S('address','কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর')))+'</td>")
-rep("<td>01744-976077</td>", "<td>'+esc(cleanDemo(S('mobile','01744-976077')))+'</td>")
-rep("<td>২০২২ <span class=\"badge\">ডেমো</span></td>", "<td>'+esc(cleanDemo(S('founded','২০২২ [ডেমো]')))+demoBadge(S('founded','২০২২ [ডেমো]'))+'</td>")
-rep("<td>DINAJPUR-0000/2022 <span class=\"badge\">ডেমো — আসল নম্বর বসাতে হবে</span></td>",
-    "<td>'+esc(cleanDemo(S('registration','DINAJPUR-0000/2022 [ডেমো]')))+demoBadge(S('registration','[ডেমো]'))+'</td>")
-rep("<td>শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা <span class=\"badge\">ডেমো</span></td>",
-    "<td>'+esc(cleanDemo(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা [ডেমো]')))+demoBadge(S('office_time','[ডেমো]'))+'</td>")
+rep("<td>কামদেবপুর, বিরল, দিনাজপুর</td>", "<td>'+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'</td>")
+rep("<td>01744-976077</td>", "<td>'+esc(S('mobile','01744-976077'))+'</td>")
+rep("<td>২০২২</td>", "<td>'+esc(S('founded','২০২২'))+'</td>")
+rep("<td>DINAJPUR-0000/2022</td>",
+    "<td>'+esc(S('registration','DINAJPUR-0000/2022'))+'</td>")
+rep("<td>শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা</td>",
+    "<td>'+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</td>")
 
 # 11) Donate numbers + bank from settings
-rep("payRow('বিকাশ (পার্সোনাল)','01730-590728','')+payRow('রকেট (পার্সোনাল)','01748-304274+1','')+payRow('নগদ (পার্সোনাল)','01744-976077','ডেমো — আসল নম্বর বসাতে হবে')",
-    "payRow('বিকাশ (পার্সোনাল)',cleanDemo(S('bkash','01730-590728')),S('bkash','').indexOf('ডেমো')>=0?'ডেমো':'')+payRow('রকেট (পার্সোনাল)',cleanDemo(S('rocket','01748-304274+1')),S('rocket','').indexOf('ডেমো')>=0?'ডেমো':'')+payRow('নগদ (পার্সোনাল)',cleanDemo(S('nagad','01744-976077 [ডেমো]')),S('nagad','[ডেমো]').indexOf('ডেমো')>=0?'ডেমো — আসল নম্বর বসাতে হবে':'')")
-rep("""'<p><b>ব্যাংক:</b> ইসলামী ব্যাংক বাংলাদেশ, বিরল শাখা <span class="badge">ডেমো</span><br>অ্যাকাউন্ট: 2050-XXXX-XXXX-XXXX <span class="badge">ডেমো — আসল নম্বর ছাড়া পাঠাবেন না</span></p>'""",
-    """'<p><b>ব্যাংক:</b> '+esc(cleanDemo(S('bank','ইসলামী ব্যাংক বাংলাদেশ, বিরল শাখা — অ্যাকাউন্ট: 2050-XXXX-XXXX-XXXX [ডেমো]')))+demoBadge(S('bank','[ডেমো]'))+(S('bank','[ডেমো]').indexOf('ডেমো')>=0?' <span class="badge">আসল নম্বর ছাড়া পাঠাবেন না</span>':'')+'</p>'""")
-rep("স্ক্রিনশটসহ WhatsApp-এ জানান: 01744-976077", "স্ক্রিনশটসহ WhatsApp-এ জানান: '+esc(cleanDemo(S('mobile','01744-976077')))+'")
+rep("payRow('বিকাশ (পার্সোনাল)','01730-590728','')+payRow('রকেট (পার্সোনাল)','01748-304274+1','')+payRow('নগদ (পার্সোনাল)','01744-976077','')",
+    "payRow('বিকাশ (পার্সোনাল)',S('bkash','01730-590728'),'')+payRow('রকেট (পার্সোনাল)',S('rocket','01748-304274+1'),'')+payRow('নগদ (পার্সোনাল)',S('nagad','01744-976077'),'')")
+rep("""'<p><b>ব্যাংক:</b> ইসলামী ব্যাংক বাংলাদেশ, বিরল শাখা<br>অ্যাকাউন্ট: 2050-XXXX-XXXX-XXXX</p>'""",
+    """'<p><b>ব্যাংক:</b> '+esc(S('bank','ইসলামী ব্যাংক বাংলাদেশ, বিরল শাখা — অ্যাকাউন্ট: 2050-XXXX-XXXX-XXXX'))+'</p>'""")
+rep("স্ক্রিনশটসহ WhatsApp-এ জানান: 01744-976077", "স্ক্রিনশটসহ WhatsApp-এ জানান: '+esc(S('mobile','01744-976077'))+'")
 
 # 12) Contact info from settings
-rep("📍 কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর<br>📞 মোবাইল / WhatsApp: <a href=\"tel:+8801744976077\"><b>01744-976077</b></a><br>✉️ ইমেইল: info@darulhadeethbd.com <span class=\"badge\">ডেমো</span><br>🕘 অফিস সময়: শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা <span class=\"badge\">ডেমো</span>",
-    "📍 '+esc(cleanDemo(S('address','কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর')))+'<br>📞 মোবাইল / WhatsApp: <b>'+esc(cleanDemo(S('mobile','01744-976077')))+'</b><br>✉️ ইমেইল: '+esc(cleanDemo(S('email','info@darulhadeethbd.com [ডেমো]')))+demoBadge(S('email','[ডেমো]'))+'<br>🕘 অফিস সময়: '+esc(cleanDemo(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা [ডেমো]')))+demoBadge(S('office_time','[ডেমো]'))+'", required=False)
+rep("📍 কামদেবপুর, বিরল, দিনাজপুর<br>📞 মোবাইল / WhatsApp: <a href=\"tel:+8801744976077\"><b>01744-976077</b></a><br>✉️ ইমেইল: info@darulhadeethbd.com<br>🕘 অফিস সময়: শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা",
+    "📍 '+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'<br>📞 মোবাইল / WhatsApp: <b>'+esc(S('mobile','01744-976077'))+'</b><br>✉️ ইমেইল: '+esc(S('email','info@darulhadeethbd.com'))+'<br>🕘 অফিস সময়: '+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'", required=False)
 
 # 13) Paired buttons wrapper (about goals/committee, CTA, admin save/clear)
 s = s.replace('<p style="margin-top:20px"><a class="btn" href="/goals">', '<p class="btnPair" style="margin-top:20px"><a class="btn" href="/goals">')
@@ -282,16 +280,16 @@ s = s.replace("এখনই অনুদান করুন</a> <a class=\"btn g
 s = re.sub(r"(<p[^>]*>)(\s*<a class=\"btn\" href=\"/donate\">এখনই অনুদান করুন</a>)", r'<p class="btnPair center">\2', s, count=1)
 s = s.replace("'</button> <button type=\"button\" class=\"btn ghost\"", "'</button><button type=\"button\" class=\"btn ghost\"")
 
-# 14) Admin settings screen: Bengali grouped fields incl. new demo keys
+# 14) Admin settings screen: Bengali grouped fields incl. new settings keys
 old_settings = """if(tab==='settings'){main.innerHTML='<form class="form" onsubmit="return saveSettings(event)"><h3>ওয়েবসাইট সেটিংস</h3><div class="msg" id="smsg"></div>'+adminRows.map(function(r){return '<label>'+esc(r.key)+'</label><input name="'+esc(r.key)+'" value="'+esc(r.value)+'">'}).join('')+'<p><button class="btn">সংরক্ষণ করুন</button></p></form>';return}"""
 new_settings = """if(tab==='settings'){var vals={};adminRows.forEach(function(r){vals[r.key]=r.value});
   var FIELDS=[['প্রতিষ্ঠানের তথ্য','নাম, ঠিকানা ও যোগাযোগ',[['site_name','প্রতিষ্ঠানের নাম'],['site_name_en','ইংরেজি নাম'],['slogan','স্লোগান'],['address','ঠিকানা'],['mobile','মোবাইল / WhatsApp'],['email','ইমেইল'],['office_time','অফিস সময়'],['founded','প্রতিষ্ঠার সাল'],['registration','নিবন্ধন নম্বর'],['facebook','Facebook লিংক'],['instagram','Instagram লিংক']]],
-  ['অনুদানের নম্বর','ডেমো নম্বর বদলে আসল নম্বর বসান। ডেমো লেখা সরিয়ে দিলে ব্যাজও সরে যাবে।',[['bkash','বিকাশ নম্বর'],['rocket','রকেট নম্বর'],['nagad','নগদ নম্বর'],['bank','ব্যাংক তথ্য (ব্যাংক, শাখা, অ্যাকাউন্ট)']]],
-  ['হোমপেজ পরিসংখ্যান (ডেমো সংখ্যা)','আসল সংখ্যা পেলে এখানে বদলে দিন',[['stat_books','বিনামূল্যে বিতরণকৃত বই'],['stat_people','উপকারভোগী মানুষ'],['stat_winter','শীতবস্ত্র পাওয়া পরিবার'],['stat_students','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['stat_volunteers','স্বেচ্ছাসেবী'],['stat_followers','অনলাইন অনুসারী']]],
+  ['অনুদানের নম্বর','অনুদানের নম্বরগুলো এখান থেকে বদলানো যায়।',[['bkash','বিকাশ নম্বর'],['rocket','রকেট নম্বর'],['nagad','নগদ নম্বর'],['bank','ব্যাংক তথ্য (ব্যাংক, শাখা, অ্যাকাউন্ট)']]],
+  ['হোমপেজ পরিসংখ্যান','হোমপেজে দেখানো সংখ্যাগুলো এখান থেকে বদলানো যায়',[['stat_books','বিনামূল্যে বিতরণকৃত বই'],['stat_people','উপকারভোগী মানুষ'],['stat_winter','শীতবস্ত্র পাওয়া পরিবার'],['stat_students','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['stat_volunteers','স্বেচ্ছাসেবী'],['stat_followers','অনলাইন অনুসারী']]],
   ['ওয়েবসাইটের লেখা','হিরো, পরিচালক ও ফুটারের লেখা',[['hero_title','হিরো শিরোনাম'],['director_name','পরিচালকের নাম'],['director_title','পরিচালকের পদবি/শিক্ষা'],['director_message','পরিচালকের বাণী'],['footer_about','ফুটারের পরিচিতি লেখা']]]];
-  var seen={};var groups=FIELDS.map(function(g){return '<div class="setGroup"><h4>'+g[0]+'</h4><p class="setHint">'+g[1]+'</p>'+g[2].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];var long=(f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address');return '<label>'+f[1]+(String(v).indexOf('ডেমো')>=0?' <span class="badge">ডেমো তথ্য</span>':'')+'</label>'+(long?'<textarea name="'+f[0]+'" rows="3">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')}).join('')+'</div>'}).join('');
+  var seen={};var groups=FIELDS.map(function(g){return '<div class="setGroup"><h4>'+g[0]+'</h4><p class="setHint">'+g[1]+'</p>'+g[2].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];var long=(f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address');return '<label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="3">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')}).join('')+'</div>'}).join('');
   var extra=adminRows.filter(function(r){return !seen[r.key]}).map(function(r){return '<label>'+esc(r.key)+'</label><input name="'+esc(r.key)+'" value="'+esc(r.value)+'">'}).join('');
-  main.innerHTML='<form onsubmit="return saveSettings(event)"><div class="msg" id="smsg"></div><p class="setHint">সব ডেমো তথ্য এখান থেকে বদলানো যায়। আসল তথ্য বসিয়ে <b>[ডেমো]</b> লেখাটা মুছে দিলেই ওয়েবসাইট থেকে ডেমো ব্যাজ সরে যাবে।</p>'+groups+(extra?'<div class="setGroup"><h4>অন্যান্য সেটিংস</h4>'+extra+'</div>':'')+'<p class="btnPair"><button class="btn gold" style="flex:1">সব সেটিংস সংরক্ষণ করুন</button></p></form>';return}"""
+  main.innerHTML='<form onsubmit="return saveSettings(event)"><div class="msg" id="smsg"></div><p class="setHint">সব তথ্য এখান থেকে বদলানো যায়। বদলে সংরক্ষণ করলেই ওয়েবসাইটে দেখা যাবে।</p>'+groups+(extra?'<div class="setGroup"><h4>অন্যান্য সেটিংস</h4>'+extra+'</div>':'')+'<p class="btnPair"><button class="btn gold" style="flex:1">সব সেটিংস সংরক্ষণ করুন</button></p></form>';return}"""
 rep(old_settings, new_settings)
 
 # 15) observe reveals + apply settings after render/load
@@ -304,12 +302,12 @@ rep("adminLoad('news');", "adminLoad('news');observeReveals();", required=False)
 # 16) Director name/message/mobile from settings (both places)
 s = s.replace(
     '<h3 style="color:#f5d67b">এম ওমর ফারুক</h3>',
-    """<h3 style="color:#f5d67b">'+esc(cleanDemo(S('director_name','এম ওমর ফারুক')))+'</h3>""")
+    """<h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3>""")
 _msg = 'আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'
 s = s.replace('“' + _msg + '”',
-    """“'+esc(cleanDemo(S('director_message','""" + _msg + """')))+'”""")
+    """“'+esc(S('director_message','""" + _msg + """'))+'”""")
 s = s.replace('<p>যোগাযোগ: 01744-976077</p>',
-    """<p>যোগাযোগ: '+esc(cleanDemo(S('mobile','01744-976077')))+'</p>""")
+    """<p>যোগাযোগ: '+esc(S('mobile','01744-976077'))+'</p>""")
 
 s = s.replace('<img class="bookImg" style="width:210px;height:260px"','<img class="bookDetail" style="width:210px;height:260px;object-fit:cover;border-radius:14px;border:3px solid #C9A227"')
 s = s.replace('ভর্তির জন্য যোগাযোগ','ভর্তির যোগাযোগ')
