@@ -438,6 +438,11 @@ input,select,textarea{box-sizing:border-box;max-width:100%}
  .tileCap h3{font-size:14.5px}
  .tileCap p{font-size:12px}
 }
+
+.copy{min-height:44px}
+details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.logo{min-width:0}.logo>span{min-width:0;overflow:hidden}
+@media(max-width:1150px){.logo b{font-size:17px}.logo small{font-size:12px}.menu a{padding:8px 8px;font-size:15px}.logoImg{width:54px;height:54px;flex-basis:54px}}
 @media(max-width:380px){
  .wrap{padding:0 12px}
  .card{padding:12px 10px}
