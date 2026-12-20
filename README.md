@@ -8,7 +8,7 @@
 
 **অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে**
 
-📍 কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর
+📍 কামদেবপুর, বিরল, দিনাজপুর
 
 ![শিক্ষা](https://img.shields.io/badge/শিক্ষা-🎓-065F46)
 ![দাওয়াহ](https://img.shields.io/badge/দাওয়াহ-🕌-C9A227)
@@ -54,12 +54,26 @@
 
 ## 📞 যোগাযোগ
 
-- 📍 **ঠিকানা:** কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর
+- 📍 **ঠিকানা:** কামদেবপুর, বিরল, দিনাজপুর
 - 📞 **মোবাইল / WhatsApp:** 01744-976077
 - 📘 **Facebook:** [facebook.com/dhifb](https://www.facebook.com/dhifb)
 - 📸 **Instagram:** [@darulhadeethtv](https://www.instagram.com/darulhadeethtv)
 
-> **নোট:** ওয়েবসাইটের কিছু তথ্য এখনো **ডেমো** হিসেবে চিহ্নিত আছে। প্রতিষ্ঠানের আসল তথ্য পাওয়া গেলে সেগুলো হালনাগাদ করে দেওয়া হবে, ইনশাআল্লাহ।
+## 🌍 About this project
+
+This is the official website of **Darul Hadeeth Islamic Foundation Bangladesh (DHIFB)**, an education, research, dawah and social-reform organisation based in Kamdebpur, Biral, Dinajpur. The foundation works for **human welfare and Islamic dawah** — spreading authentic knowledge from the Qur'an and Sahih Hadith, building character and faith, publishing and freely distributing Islamic books, and standing beside poor and helpless people through humanitarian programmes such as winter clothing distribution.
+
+Through this website, visitors can learn about the foundation and its goals, meet the managing committee, explore its activities and departments, read its publications, follow ongoing projects and the latest news and events, browse the gallery and videos, and take part in the work by donating, becoming a monthly donor, or joining as a volunteer.
+
+### 👨‍💻 Made by
+
+This website was designed and developed by **Noman (FS Noman)**, a web developer from Biral, Bangladesh — made with love for the welfare of humanity and the dawah of Islam.
+
+- 🌐 **Website:** fsnoman.me
+- 📞 **Phone / WhatsApp:** +880 1767-872206
+- 💻 **GitHub:** [developer-faisal06](https://github.com/developer-faisal06)
+- 🧑‍💼 **Upwork:** Fs-Noman — Expert Web Developer (WordPress / Elementor)
+- 🎨 **Fiverr:** fs_noman
 
 ## 🛠️ যেসব প্রযুক্তি ব্যবহার করা হয়েছে
 
