@@ -3,7 +3,7 @@ import json,sys,urllib.request,urllib.error,base64,pathlib
 sys.path.insert(0,"/opt/muse/skills/custom-connector-setup/bin")
 from dynamic_credentials import add_surrogate_to_request
 ROOT=pathlib.Path("/home/hatch/workspace/dhifb-project")
-FILES=["README.md",".gitignore","worker.js","scripts/cf.py","scripts/seed.py","scripts/deploy.py","scripts/push_github.py"]
+FILES=["README.md","worker.js","scripts/cf.py","scripts/seed.py","scripts/deploy.py","scripts/push_github.py","scripts/update_images.py","scripts/patch_hero.py"]+[f"assets/{n}" for n in ["logo.webp","logo-192.webp","favicon.png","alfalah.webp","conference.webp","director-photo.webp","director.webp","donate-office.webp","tinoti-cover.webp","tinoti.webp","tv-logo.webp","viral.webp","winter.webp"]]
 class NR(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*a): raise RuntimeError("redirect refused")
 def call(method,path,body=None):
