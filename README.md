@@ -21,3 +21,11 @@ Content marked `[ডেমো]` / ডেমো badge is placeholder (founding ye
 ## Pages
 Home, About, Goals, Director, Committee, Departments, Activities, Projects + detail, Publications + detail, Education, Library, News + detail, Gallery, Video, Donate, Monthly donor, Volunteer, FAQ, Contact, Privacy, Terms, Admin.
 Forms (contact/volunteer/donation) save to D1.
+
+## Update 2026-12-20 — logo, real images, marquee, gorgeous hero, responsive audit
+- Real DHIFB circular logo from the organisation's Facebook Page (facebook.com/dhifb) profile picture, tight-cropped and optimised to WebP. Placed in header, footer, admin login/setup, favicon, Apple touch icon and OG/Twitter image.
+- Real post images from Instagram @darulhadeethtv (same organisation's media): Tinoti Shikkha book, donation/office poster, Al-Falah coaching poster, Islamic conference poster, winter programme poster, director photos. Optimised WebP (640px, lazy-loaded) in `assets/`, embedded in worker.js and served from `/img/{name}` with immutable cache headers, so they survive redeploy on both Pages and the mirror Worker. D1 image/cover/photo fields updated via `scripts/update_images.py`.
+- Header top bar is now a slow scrolling marquee (42s loop, pause on hover/touch, slower with prefers-reduced-motion).
+- Hero: animated gradient + glow, floating Islamic geometric pattern, shimmer headline, stagger text reveal, rotating gold/emerald ring around the real logo, gentle logo float, button shine sweep. Pure CSS, respects prefers-reduced-motion.
+- Responsive audit (headless Chromium, live site via local proxy): 25 page types x 8 widths (320/360/390/430/768/1024/1280/1440) = 200 checks, 0 horizontal-overflow/broken-image issues. Admin login/setup included; logged-in admin layout (sidebar tabs, CRUD form, table) mock-rendered at 320/360/390/768/1280 with no overflow (tables scroll inside their wrapper, sidebar becomes horizontal tab bar on mobile).
+- Note: book-distribution and quiz-prize photos could not be downloaded as usable files from Facebook in this pass; relevant real posters/photos above are used instead. Demo data remains labelled [ডেমো] until replaced with real institution information.
