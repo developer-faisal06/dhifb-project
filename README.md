@@ -1,31 +1,83 @@
-# DHIFB Project — দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ
+<div align="center">
 
-Live: **https://dhifb.pages.dev** (shortest domain; `dhifb.workers.dev` root is not assignable to a Worker)
-Mirror Worker: https://dhifb-project.dhifb.workers.dev
+<img src="assets/logo.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="170">
 
-- Cloudflare Pages project: `dhifb` (advanced mode `_worker.js`)
-- Cloudflare Worker: `dhifb-project`
-- Account workers.dev subdomain: `dhifb`
-- D1 database: `dhifb-db` (binding `DB`)
-- Single-file app: `worker.js` (SPA + API + admin, no secrets in code)
+# 🕌 দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ
 
-## Admin setup (one step)
-Open https://dhifb.pages.dev/admin and create the first admin username + strong password (min 8 chars). After that, /admin shows login. CRUD: news, projects, publications, gallery, committee; view messages, volunteers, donations; edit settings.
+### Darul Hadeeth Islamic Foundation Bangladesh (DHIFB)
 
-## Deploy
-`python3 scripts/deploy.py` — deploys Worker + Pages via the custom.cloudflare-dhifb surrogate (token never printed). Seed/repair DB: `python3 scripts/seed.py` (idempotent; only seeds empty tables).
+**অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে**
 
-## Replace demo data
-Content marked `[ডেমো]` / ডেমো badge is placeholder (founding year, registration, bank, Nagad, stats, committee demo names, budgets). Replace via /admin (committee/projects/settings) or edit seed + redeploy. Fake bank/registration are masked/labelled demo and must be replaced with real info before public launch. Real public numbers shown: mobile/WhatsApp 01744-976077, bKash 01730-590728, Rocket 01748-304274+1.
+📍 কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর
 
-## Pages
-Home, About, Goals, Director, Committee, Departments, Activities, Projects + detail, Publications + detail, Education, Library, News + detail, Gallery, Video, Donate, Monthly donor, Volunteer, FAQ, Contact, Privacy, Terms, Admin.
-Forms (contact/volunteer/donation) save to D1.
+![শিক্ষা](https://img.shields.io/badge/শিক্ষা-🎓-065F46)
+![দাওয়াহ](https://img.shields.io/badge/দাওয়াহ-🕌-C9A227)
+![প্রকাশনা](https://img.shields.io/badge/প্রকাশনা-📚-065F46)
+![মানবিক সেবা](https://img.shields.io/badge/মানবিক_সেবা-🤲-C9A227)
 
-## Update 2026-12-20 — logo, real images, marquee, gorgeous hero, responsive audit
-- Real DHIFB circular logo from the organisation's Facebook Page (facebook.com/dhifb) profile picture, tight-cropped and optimised to WebP. Placed in header, footer, admin login/setup, favicon, Apple touch icon and OG/Twitter image.
-- Real post images from Instagram @darulhadeethtv (same organisation's media): Tinoti Shikkha book, donation/office poster, Al-Falah coaching poster, Islamic conference poster, winter programme poster, director photos. Optimised WebP (640px, lazy-loaded) in `assets/`, embedded in worker.js and served from `/img/{name}` with immutable cache headers, so they survive redeploy on both Pages and the mirror Worker. D1 image/cover/photo fields updated via `scripts/update_images.py`.
-- Header top bar is now a slow scrolling marquee (42s loop, pause on hover/touch, slower with prefers-reduced-motion).
-- Hero: animated gradient + glow, floating Islamic geometric pattern, shimmer headline, stagger text reveal, rotating gold/emerald ring around the real logo, gentle logo float, button shine sweep. Pure CSS, respects prefers-reduced-motion.
-- Responsive audit (headless Chromium, live site via local proxy): 25 page types x 8 widths (320/360/390/430/768/1024/1280/1440) = 200 checks, 0 horizontal-overflow/broken-image issues. Admin login/setup included; logged-in admin layout (sidebar tabs, CRUD form, table) mock-rendered at 320/360/390/768/1280 with no overflow (tables scroll inside their wrapper, sidebar becomes horizontal tab bar on mobile).
-- Note: book-distribution and quiz-prize photos could not be downloaded as usable files from Facebook in this pass; relevant real posters/photos above are used instead. Demo data remains labelled [ডেমো] until replaced with real institution information.
+</div>
+
+---
+
+## 🌙 এই ওয়েবসাইট সম্পর্কে
+
+বিসমিল্লাহির রাহমানির রাহীম।
+
+এই ওয়েবসাইটটি **মানুষের কল্যাণ ও ইসলামী দাওয়াতের স্বার্থে** বানানো হয়েছে। দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক প্রতিষ্ঠান। পবিত্র কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন গঠন, বিশুদ্ধ জ্ঞান প্রচার এবং অসহায় মানুষের পাশে দাঁড়ানোই এই প্রতিষ্ঠানের অঙ্গীকার।
+
+ওয়েবসাইটটির মাধ্যমে যে কেউ সহজে প্রতিষ্ঠানটির পরিচয়, লক্ষ্য, কার্যক্রম, প্রকাশিত বই, চলমান প্রকল্প ও সর্বশেষ খবর জানতে পারবেন — আর চাইলে অনুদান ও স্বেচ্ছাসেবার মাধ্যমে এই দ্বীনি ও মানবিক কাজে শরিকও হতে পারবেন, ইনশাআল্লাহ।
+
+## ✨ ওয়েবসাইটে যা যা আছে
+
+- 🕌 **আমাদের সম্পর্কে** — প্রতিষ্ঠানের পরিচয় ও প্রতিষ্ঠাতা-পরিচালকের বাণী
+- 🎯 **লক্ষ্য ও উদ্দেশ্য** — অহিভিত্তিক জীবন ও সমাজ গড়ার মূল লক্ষ্যসমূহ
+- 👥 **পরিচালনা কমিটি** — দায়িত্বশীলদের পরিচিতি
+- 🎓 **কার্যক্রম ও বিভাগসমূহ** — শিক্ষা, দাওয়াহ, প্রকাশনা, মানবিক সেবা ও মিডিয়া
+- 🤲 **প্রকল্পসমূহ** — শীতবস্ত্র বিতরণ, বিনামূল্যে বই বিতরণসহ চলমান প্রকল্প
+- 📚 **প্রকাশনা** — দারুল হাদীছ প্রকাশনীর বইসমূহ
+- 📰 **খবর ও অনুষ্ঠান** — সর্বশেষ সংবাদ ও কর্মসূচি
+- 🖼️ **গ্যালারি ও ভিডিও** — কার্যক্রমের ছবি ও Darul Hadeeth TV
+- 💚 **অনুদান করুন / মাসিক দাতা হোন** — সাদাকায়ে জারিয়ায় শরিক হওয়ার সুযোগ
+- 🙋 **স্বেচ্ছাসেবী হোন** — সময় ও শ্রম দিয়ে দ্বীনি কাজে অংশ নিন
+- ❓ **সাধারণ প্রশ্ন** ও ✉️ **যোগাযোগ** — সরাসরি যোগাযোগের মাধ্যম
+
+## 🤲 প্রতিষ্ঠানের কাজের ক্ষেত্র
+
+| ক্ষেত্র | বিবরণ |
+|---|---|
+| 🎓 শিক্ষা ও গবেষণা | কুরআন ও সহীহ হাদীসভিত্তিক শিক্ষা, ক্লাস ও কুইজ প্রতিযোগিতা |
+| 🕌 দাওয়াহ ও প্রচার | মসজিদ, সম্মেলন ও অনলাইনের মাধ্যমে বিশুদ্ধ ইসলামের দাওয়াহ |
+| 📚 বই প্রকাশনা | আকীদা, সালাত ও মৌলিক দ্বীনি শিক্ষার বই প্রকাশ ও বিনামূল্যে বিতরণ |
+| 🤲 মানবিক সেবা | শীতবস্ত্র বিতরণসহ অসহায় ও দুস্থ মানুষের পাশে দাঁড়ানো |
+| 🌱 যুব ও ছাত্র উন্নয়ন | জ্ঞান, চরিত্র ও আল্লাহভীতিতে যোগ্য প্রজন্ম গঠন |
+| 🎥 মিডিয়া কার্যক্রম | Darul Hadith Media ও Darul Hadeeth TV-এর মাধ্যমে অনলাইন দাওয়াহ |
+
+## 📞 যোগাযোগ
+
+- 📍 **ঠিকানা:** কামদেবপুর (বানুপাড়া), বিরল, দিনাজপুর
+- 📞 **মোবাইল / WhatsApp:** 01744-976077
+- 📘 **Facebook:** [facebook.com/dhifb](https://www.facebook.com/dhifb)
+- 📸 **Instagram:** [@darulhadeethtv](https://www.instagram.com/darulhadeethtv)
+
+> **নোট:** ওয়েবসাইটের কিছু তথ্য এখনো **ডেমো** হিসেবে চিহ্নিত আছে। প্রতিষ্ঠানের আসল তথ্য পাওয়া গেলে সেগুলো হালনাগাদ করে দেওয়া হবে, ইনশাআল্লাহ।
+
+## 🛠️ যেসব প্রযুক্তি ব্যবহার করা হয়েছে
+
+- **HTML5** ও **CSS3** — আধুনিক লেআউট, গ্রেডিয়েন্ট, গ্লাস ইফেক্ট ও মসৃণ অ্যানিমেশন
+- **JavaScript** — দ্রুত, এক-পেজের (SPA) অভিজ্ঞতা ও ইন্টার‌্যাক্টিভ মেনু
+- **Responsive Design** — মোবাইল, ট্যাব ও কম্পিউটার সব স্ক্রিনে সুন্দরভাবে মানানসই
+- **Hind Siliguri** ফন্ট — পরিষ্কার ও পাঠযোগ্য বাংলা টাইপোগ্রাফি
+- **WebP** ছবি — হালকা ও দ্রুত লোড হওয়া অপটিমাইজড ইমেজ
+- মোবাইল-বান্ধব দুই-কলাম কার্ড, ৪:৩ অনুপাতের কভার ছবি ও স্ক্রল অ্যানিমেশন
+
+---
+
+<div align="center">
+
+### 🌿 তৈরি ও উপস্থাপনায়: **নোমান**
+
+মানুষের কল্যাণ ও ইসলামী দাওয়াতের উদ্দেশ্যে ভালোবাসা দিয়ে তৈরি।
+
+**আল্লাহ আমাদের সবাইকে কুরআন ও সহীহ হাদীসের আলোকে জীবন গড়ার তাওফীক দান করুন। আমীন।** 🤲
+
+</div>
