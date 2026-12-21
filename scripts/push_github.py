@@ -26,6 +26,7 @@ else:
   s,d=call("PATCH","/repos/developer-faisal06/dhifb-project",{"private":False}); print("made public",s,d.get("private"))
 s,d=call("PATCH","/repos/developer-faisal06/dhifb-project",{"description":"Darul Hadeeth Islamic Foundation Bangladesh (DHIFB) — official website for education, dawah, publications and human welfare from Kamdebpur, Biral, Dinajpur. Built by Noman (FS Noman) for human welfare and Islamic dawah.","homepage":"https://fsnoman.me"})
 print("about",s,(d.get("description") or "")[:60])
+FILES += sorted(str(x.relative_to(ROOT)) for x in (ROOT/'public/img/gallery').glob('*.webp'))
 for f in FILES:
  content=base64.b64encode((ROOT/f).read_bytes()).decode()
  s,d=call("GET",f"/repos/developer-faisal06/dhifb-project/contents/{f}")
