@@ -36,12 +36,12 @@ async function api(req,env,url){
     const [settings,projects,news,publications,gallery,committee,services,activities,goals]=await Promise.all([
       q("SELECT key,value FROM settings"),q("SELECT * FROM projects ORDER BY serial,id"),
       q("SELECT * FROM news WHERE status='published' ORDER BY date DESC,id DESC"),
-      q("SELECT * FROM publications ORDER BY id"),q("SELECT * FROM gallery ORDER BY id"),
+      q("SELECT * FROM publications ORDER BY id"),q("SELECT * FROM gallery ORDER BY id"+(url.searchParams.get("lite")?" LIMIT 12":"")),
       q("SELECT * FROM committee ORDER BY serial,id"),
       safe("SELECT * FROM services ORDER BY serial,id"),safe("SELECT * FROM activities ORDER BY serial,id"),
       safe("SELECT * FROM goals ORDER BY serial,id")]);
     const S={};settings.forEach(r=>S[r.key]=r.value);
-    return json({settings:S,projects,news,publications,gallery,committee,services,activities,goals});
+    return json({settings:S,projects,news,publications,gallery,committee,services,activities,goals},200,{"Cache-Control":"public, max-age=30, s-maxage=120, stale-while-revalidate=600"});
   }
   if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
     await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
@@ -132,5 +132,6 @@ export default{async fetch(req,env){
     const u2=new URL(req.url);u2.pathname=url.pathname.replace(/\/$/,"")+"/index.html";
     res=await env.ASSETS.fetch(new Request(u2,req));
   }
+  if(res.ok&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/img/"))){const h=new Headers(res.headers);h.set("Cache-Control","public, max-age=31536000, immutable");return new Response(res.body,{status:res.status,headers:h})}
   return res;
 }};
