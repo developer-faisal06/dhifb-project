@@ -752,3 +752,54 @@ body.adminMode #app{min-height:100vh;background:radial-gradient(720px 420px at 8
 @media(max-width:768px){.heroImgWrap{--logoSize:min(248px,70vw)}}
 @media(max-width:380px){.heroImgWrap{--logoSize:min(232px,70vw)}.heroShadow{bottom:-26px}}
 @media(prefers-reduced-motion:reduce){.heroImgWrap,.heroImg,.heroImgWrap:before,.heroRing2,.heroSpark,.heroShine:before,.heroShadow{animation:none!important}.heroImgWrap:hover,.heroImgWrap:active{transform:none}}
+
+/* ===== hero logo FULL animation: halo + orbit + tsParticles (GSAP enhances) ===== */
+.heroHalo{position:absolute;top:50%;left:50%;width:calc(var(--logoSize)*1.42);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;
+ background:conic-gradient(from 0deg,transparent 0 12%,rgba(245,214,123,.5) 20%,transparent 30% 46%,rgba(110,231,183,.45) 55%,transparent 66% 82%,rgba(201,162,39,.55) 90%,transparent 100%);
+ filter:blur(14px);animation:haloSpin 26s linear infinite,haloPulse 3.6s ease-in-out infinite}
+@keyframes haloSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes haloPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.heroOrbit{position:absolute;top:50%;left:50%;width:calc(var(--logoSize)*1.3);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid rgba(245,214,123,.34);pointer-events:none;z-index:1;animation:orbitSpin 18s linear infinite}
+.heroOrbit i{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7d6,#c9a227 70%);box-shadow:0 0 14px 4px rgba(245,214,123,.75)}
+.heroOrbit i:nth-child(1){top:-6px;left:50%;margin-left:-6px}
+.heroOrbit i:nth-child(2){bottom:9%;left:4%;width:8px;height:8px;background:radial-gradient(circle at 35% 35%,#ecfdf5,#34d399 70%);box-shadow:0 0 12px 3px rgba(110,231,183,.7)}
+.heroOrbit i:nth-child(3){bottom:9%;right:4%;width:9px;height:9px}
+@keyframes orbitSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.heroParticles{position:absolute;top:50%;left:50%;width:calc(var(--logoSize)*1.65);height:calc(var(--logoSize)*1.65);transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+.heroParticles canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+/* when GSAP drives the logo, CSS transforms on the same elements stand down */
+.heroImgWrap.gsap-on{animation:none;transition:none}
+.heroImgWrap.gsap-on:hover,.heroImgWrap.gsap-on:active{transform:none}
+.heroImgWrap.gsap-on .heroImg{animation:none}
+.heroImgWrap.gsap-on .heroRing2,.heroImgWrap.gsap-on .heroOrbit,.heroImgWrap.gsap-on .heroSpark,.heroImgWrap.gsap-on .heroHalo,.heroImgWrap.gsap-on .heroShadow{animation:none}
+.heroImgWrap.gsap-on .heroRing2,.heroImgWrap.gsap-on .heroOrbit,.heroImgWrap.gsap-on .heroSpark{transform:translate(-50%,-50%)}
+.heroImgWrap.gsap-on .heroHalo{transform:translate(-50%,-50%)}
+@media(prefers-reduced-motion:reduce){.heroHalo,.heroOrbit{animation:none!important}.heroParticles{display:none}}
+
+/* ===== whole-card clickable + share box + gallery lightbox ===== */
+.cardClickable{position:relative;cursor:pointer}
+.cardLink{position:absolute;inset:0;z-index:2;border-radius:inherit;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cardLink:focus-visible{outline:3px solid #c9a227;outline-offset:3px}
+.cardClickable a:not(.cardLink),.cardClickable button:not(.cardLink),.cardClickable input,.cardClickable select,.cardClickable textarea{position:relative;z-index:3}
+.cardClickable:active{transform:scale(.992)}
+.tile.cardClickable{position:relative}
+.shareBox{margin-top:26px;background:linear-gradient(135deg,#043f2e,#065F46 60%,#0a7a5c);border:2px solid rgba(201,162,39,.65);border-radius:22px;padding:24px 20px;text-align:center;color:#fff;box-shadow:0 20px 44px rgba(4,63,46,.35)}
+.shareBox h3{margin:0 0 6px;color:#f5d67b;font-size:23px}
+.shareBox p{margin:0 0 16px;color:#d9f2e6;font-size:15.5px}
+.shareBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.shareBtn{border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:15px;color:#fff;border-radius:999px;padding:12px 18px;min-height:48px;box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .18s ease,filter .18s ease;white-space:nowrap}
+.shareBtn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.shareBtn:active{transform:scale(.96)}
+.shareBtn.native{background:linear-gradient(135deg,#c9a227,#f5d67b);color:#043f2e}
+.shareBtn.fb{background:#1877f2}.shareBtn.wa{background:#25d366;color:#06351c}
+.shareBtn.tg{background:#229ed9}.shareBtn.ms{background:linear-gradient(135deg,#00b2ff,#a033ff)}
+.shareBtn.x{background:#000}.shareBtn.copyL{background:#fff;color:#065F46}
+@media(max-width:560px){.shareBox{padding:20px 14px}.shareBtn{flex:1 1 42%;padding:12px 8px;font-size:14.5px}.shareBtn.native{flex-basis:100%}}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(2,24,17,.93);display:none;align-items:center;justify-content:center;padding:18px}
+.lightbox.open{display:flex}
+.lightbox figure{margin:0;max-width:min(920px,100%);text-align:center}
+.lightbox img{max-width:100%;max-height:76vh;border-radius:16px;border:3px solid rgba(201,162,39,.8);box-shadow:0 30px 70px rgba(0,0,0,.6);object-fit:contain;background:#fff}
+.lightbox figcaption{color:#fff;margin-top:14px;display:flex;flex-direction:column;gap:3px}
+.lightbox figcaption b{color:#f5d67b;font-size:20px}
+.lbClose{position:absolute;top:16px;right:16px;width:50px;height:50px;border-radius:50%;border:2px solid rgba(245,214,123,.8);background:#065F46;color:#fff;font-size:22px;cursor:pointer;z-index:2}
+@media(prefers-reduced-motion:reduce){.shareBtn{transition:none}.cardClickable:active{transform:none}}
