@@ -1,5 +1,10 @@
 .env
 .secrets/
 node_modules/
+.next/
+out/
 __pycache__/
 *.pyc
+worker-backup-pre-nextjs.js
+LOCAL-NOTES.md
+next-env.d.ts
