@@ -1,0 +1,439 @@
+// @ts-nocheck
+// DHIFB page templates + admin logic (ported 1:1 from previous design, same markup/CSS classes)
+
+var D=null;function appEl(){return document.getElementById('app')} var app={set innerHTML(v){var e=appEl();if(e)e.innerHTML=v},get innerHTML(){var e=appEl();return e?e.innerHTML:''}};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function bn(n){return Number(n||0).toLocaleString('bn-BD')}
+function S(k,fb){var v=D&&D.settings?D.settings[k]:null;return (v==null||v==='')?(fb||''):v}
+window.toggleMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');var open=m.classList.toggle('open');b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন');document.body.classList.toggle('menuOpen',open)};
+window.closeMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');m.classList.remove('open');b.classList.remove('open');b.setAttribute('aria-expanded','false');document.body.classList.remove('menuOpen')};
+document.documentElement.classList.add('js-anim');
+var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:'0px 0px 60px 0px'}):null;
+function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
+function applySettings(){if(!D||!D.settings)return;var set=function(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html};
+ set('footName',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));set('footName2',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));
+ set('footAbout',esc(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')));
+ set('footContact','📍 '+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'<br>📞 মোবাইল / WhatsApp: '+esc(S('mobile','01744-976077'))+'<br>✉️ '+esc(S('email',''))+'<br>🕘 '+esc(S('office_time','')));
+ var pay=[['বিকাশ',S('bkash','01730-590728')],['রকেট',S('rocket','01748-304274+1')],['নগদ',S('nagad','01744-976077')]];
+ set('footPay',pay.map(function(x){var num=x[1];return '<div class="footPay"><div><small>'+x[0]+'</small><b>'+esc(num)+'</b>'+'</div><button class="copy" onclick="copyNum(this,\''+num.replace(/[^0-9+]/g,'')+'\')">Copy</button></div>'}).join(''))}
+
+function pct(p){return p.goal_amount?Math.min(100,Math.round(p.collected_amount*100/p.goal_amount)):0}
+function go(e,href){e.preventDefault();history.pushState({},'',href);render();window.scrollTo(0,0)}
+
+
+function head(t,sub){return '<div class="pageHero"><div class="wrap"><span class="crumb">🏠 হোম &nbsp;›&nbsp; '+t+'</span><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'<div class="archLine"></div></div></div>'}
+function sec(t,sub,inner,alt){return '<section class="'+(alt?'alt':'')+'"><div class="wrap"><div class="secHead reveal"><span class="kicker">✦ দারুল হাদীছ ইসলামিক ফাউন্ডেশন ✦</span><h2>'+t+'</h2><p>'+(sub||'')+'</p></div>'+inner+'</div></section>'}
+var SLUG_IMG={'winter-clothing-2026':'/img/winter-43.webp','free-book-distribution':'/img/tinoti-43.webp','tinoti-shikkha':'/img/tinoti-43.webp','quiz-competition':'/img/alfalah-43.webp','islamic-conference':'/img/conference-43.webp','education-plan':'/img/alfalah-43.webp','office-equipment':'/img/donate-office-43.webp','winter-2026':'/img/winter-43.webp','free-book':'/img/tinoti-43.webp','tinoti-book':'/img/tinoti-43.webp','al-falah-class':'/img/alfalah-43.webp','mahasammelan-2026':'/img/conference-43.webp','quiz-2025':'/img/alfalah-43.webp','school-plan':'/img/alfalah-43.webp','computer-camera':'/img/donate-office-43.webp','salat-shikkha':'/img/tinoti-cover-43.webp','tinoti-shikkha-book':'/img/tinoti-cover-43.webp'};
+function imgFor(o){return (o&&(o.image||o.cover))||SLUG_IMG[o&&o.slug]||'/img/logo.webp'}
+function projCard(p){return '<article class="card reveal"><img class="cardImg" src="'+imgFor(p)+'" alt="'+esc(p.title)+'" loading="lazy"><span class="badge green">'+esc(p.status)+'</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+'</p><p><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'<br><b>বাজেট:</b> ৳'+bn(p.goal_amount)+' &nbsp; <b>সংগৃহীত:</b> ৳'+bn(p.collected_amount)+'</p><div class="bar"><i style="width:'+pct(p)+'%"></i></div><small>'+bn(pct(p))+'% সম্পন্ন</small><p><a class="btn" href="/projects/'+esc(p.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
+function newsCard(n){return '<article class="card reveal"><img class="cardImg" src="'+imgFor(n)+'" alt="'+esc(n.title)+'" loading="lazy"><span class="badge green">'+esc(n.category)+'</span> <small>'+esc(n.date)+'</small><h3>'+esc(n.title)+'</h3><p>'+esc(n.summary)+'</p><a class="btn ghost" href="/news/'+esc(n.slug)+'">বিস্তারিত পড়ুন</a></article>'}
+function bookCard(b){return '<article class="card reveal" style="text-align:center"><img class="bookImg" src="'+imgFor(b)+'" alt="'+esc(b.title)+'" loading="lazy"><span class="badge">'+esc(b.status)+'</span><h3>'+esc(b.title)+'</h3><p>'+esc(b.description)+'</p><p><b>মূল্য:</b> '+esc(b.price)+'</p><a class="btn" href="/publications/'+esc(b.slug)+'">বিস্তারিত</a></article>'}
+var AREAS=[['🎓','শিক্ষা ও গবেষণা','কুরআন ও সহীহ হাদীসভিত্তিক শিক্ষা, ক্লাস, কুইজ প্রতিযোগিতা এবং শিক্ষার্থীদের দ্বীনি জ্ঞান অর্জনে সহযোগিতা।'],['🕌','দাওয়াহ ও প্রচার','মসজিদ, সম্মেলন, সামাজিক যোগাযোগমাধ্যম ও ভিডিওর মাধ্যমে বিশুদ্ধ ইসলামের দাওয়াহ পৌঁছে দেওয়া।'],['📚','বই প্রকাশনা','দারুল হাদীছ প্রকাশনীর মাধ্যমে আকীদা, সালাত ও মৌলিক দ্বীনি শিক্ষার বই প্রকাশ ও বিনামূল্যে বিতরণ।'],['🤲','মানবিক সেবা','শীতবস্ত্র বিতরণসহ অসহায়, দুস্থ ও শীতার্ত মানুষের পাশে দাঁড়ানো।'],['🌱','যুব ও ছাত্র উন্নয়ন','যুব ও ছাত্রসমাজকে জ্ঞান, চরিত্র ও আল্লাহভীতিতে গড়ে তুলে যোগ্য দাঈ হিসেবে প্রস্তুত করা।'],['🎥','মিডিয়া কার্যক্রম','Darul Hadith Media ও Darul Hadeeth TV-এর মাধ্যমে অনলাইনে ইসলামি শিক্ষা ও দাওয়াহমূলক কনটেন্ট।']];
+var GOALS=['সব মানুষের কাছে কুরআন ও সহীহ হাদীসের দাওয়াহ পৌঁছে দেওয়া।','বিশুদ্ধ আকীদা ও আমল সম্পর্কে সচেতনতা তৈরি করা।','শিক্ষামূলক ও সমাজকল্যাণমূলক কর্মসূচি পরিচালনা করা।','কুরআন-হাদীসের সঠিক অনুবাদ ও ব্যাখ্যা প্রকাশ করা।','আকীদা ও আমলের মৌলিক বই প্রকাশ করা।','আল্লাহর সন্তুষ্টি ও জান্নাত লাভের উদ্দেশ্যে কাজ করা।','অসহায় ও দুস্থ মানুষের সেবা করা।','যুব ও ছাত্রসমাজকে যোগ্য, আল্লাহভীরু দাঈ হিসেবে গড়ে তোলা।','ইসলামি শিক্ষা ও সংস্কৃতি নীতি প্রণয়ন ও বাস্তবায়নে কাজ করা।'];
+function home(){
+ var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক প্রতিষ্ঠান। পবিত্র কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন গঠন, বিশুদ্ধ জ্ঞান প্রচার এবং অসহায় মানুষের পাশে দাঁড়ানোই আমাদের অঙ্গীকার।</p><div class="heroBtns"><a class="btn gold" href="/projects">আমাদের কার্যক্রম দেখুন</a><a class="btn ghost" href="/donate">অনুদান করুন</a></div></div><div class="heroImgWrap"><img class="heroImg" src="/img/logo.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512"></div></div></div>';
+ h+=sec('দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ','কামদেবপুর, বিরল, দিনাজপুর থেকে পরিচালিত শিক্ষা, দাওয়াহ, প্রকাশনা ও মানবিক সেবামূলক প্রতিষ্ঠান।','<div class="two"><div><p style="font-size:18px">আমরা বিশ্বাস করি, ব্যক্তি ও সমাজের প্রকৃত সংস্কার সম্ভব আল্লাহর অহির সঠিক জ্ঞান, বিশুদ্ধ আকীদা, সৎ আমল ও উত্তম চরিত্রের মাধ্যমে। সেই লক্ষ্যেই আমরা বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষামূলক আয়োজন, কুইজ প্রতিযোগিতা, ইসলামি সম্মেলন, অনলাইন দাওয়াহ এবং শীতার্ত ও অসহায় মানুষের জন্য মানবিক সহযোগিতার কাজ করে যাচ্ছি।</p><a class="btn" href="/about">বিস্তারিত জানুন</a></div><div class="portrait"><img class="faceImg" src="/img/logo.webp" alt="DHIFB লোগো" loading="lazy"><h3 style="color:#f5d67b">কুরআন ও সহীহ হাদীসের আলোকে</h3><p>শিক্ষা • দাওয়াহ • প্রকাশনা • মানবিক সেবা</p></div></div>');
+ h+=sec('আমাদের কাজের ক্ষেত্র','','<div class="grid">'+AREAS.map(function(a,i){return '<div class="card reveal"><img class="cardImg" src="'+['/img/alfalah-43.webp','/img/conference-43.webp','/img/tinoti-43.webp','/img/winter-43.webp','/img/director-43.webp','/img/viral-43.webp'][i%6]+'" alt="'+a[1]+'" loading="lazy"><div class="icon">'+a[0]+'</div><h3>'+a[1]+'</h3><p>'+a[2]+'</p></div>'}).join('')+'</div>',1);
+ h+='<section class="stats"><div class="wrap"><div class="grid">'+[[S('stat_books','৫,০০০+'),'বিনামূল্যে বিতরণকৃত বই'],[S('stat_people','২,৫০০+'),'উপকারভোগী মানুষ'],[S('stat_winter','৫০০+'),'শীতবস্ত্র পাওয়া পরিবার'],[S('stat_students','১,০০০+'),'শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],[S('stat_volunteers','২৫'),'স্বেচ্ছাসেবী'],[S('stat_followers','১০,০০০+'),'অনলাইন অনুসারী']].map(function(s){return '<div class="stat reveal"><b>'+esc(s[0])+'</b>'+s[1]+'</div>'}).join('')+'</div></div></section>';
+ h+=sec('চলমান ও সাম্প্রতিক প্রকল্প','আপনার সহযোগিতায় এগিয়ে যাবে এই কাজগুলো।','<div class="grid">'+D.projects.slice(0,4).map(projCard).join('')+'</div><p style="text-align:center;margin-top:24px"><a class="btn" href="/projects">সব প্রকল্প দেখুন</a></p>');
+ h+=sec('পরিচালকের বাণী','','<div class="two"><div class="portrait"><img class="faceImg" src="/img/director-photo.webp" alt="এম ওমর ফারুক" loading="lazy"><h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3><p>প্রতিষ্ঠাতা ও পরিচালক<br>কামিল মাস্টার্স (প্রথম শ্রেণি), হাদীস বিভাগ<br>ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা</p></div><div><p class="quote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</p><a class="btn ghost" href="/director">পরিচালক সম্পর্কে</a></div></div>',1);
+ h+=sec('সর্বশেষ খবর','','<div class="grid">'+D.news.slice(0,3).map(newsCard).join('')+'</div><p style="text-align:center;margin-top:24px"><a class="btn" href="/news">সব খবর দেখুন</a></p>');
+ h+='<section class="cta"><div class="wrap reveal"><h2>আপনার সাদাকাহ হতে পারে সাদাকায়ে জারিয়া</h2><p style="font-size:19px">একটি বই, একটি শীতবস্ত্র কিংবা মাসে মাত্র ১০০ টাকার সহযোগিতাও একজন মানুষের জীবনে পরিবর্তন আনতে পারে।</p><a class="btn" href="/donate">এখনই অনুদান করুন</a><a class="btn ghost" href="/monthly-donor">মাসিক দাতা হোন</a></div></section>';
+ return h;
+}
+function simplePage(title,sub,inner){return head(title,sub)+'<section><div class="wrap" style="max-width:900px">'+inner+'</div></section>'}
+function payRow(label,num,note){return '<div class="pay"><div><small>'+label+'</small><br><b>'+num+'</b>'+(note?' <span class="badge">'+note+'</span>':'')+'</div><button class="copy" onclick="copyNum(this,\''+num.replace(/[^0-9+]/g,'')+'\')">Copy</button></div>'}
+window.copyNum=function(btn,num){navigator.clipboard.writeText(num).then(function(){btn.textContent='Copied ✓';setTimeout(function(){btn.textContent='Copy'},1800)})};
+function formMsg(id){return '<div class="msg" id="'+id+'"></div>'}
+window.submitForm=function(ev,url,msgId){ev.preventDefault();var f=ev.target,b={};new FormData(f).forEach(function(v,k){b[k]=v});
+ fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  var m=document.getElementById(msgId);m.className='msg '+(d.ok?'ok':'err');m.textContent=d.message||d.error||'সমস্যা হয়েছে';if(d.ok)f.reset();
+ }).catch(function(){var m=document.getElementById(msgId);m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'});return false};
+function render(){
+ var path=location.pathname.replace(/\/$/,'')||'/';
+ document.querySelectorAll('.menu a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===path)});
+ document.body.classList.toggle('adminMode',path==='/admin');document.body.style.overflow='';
+ if(path==='/admin')return adminPage();
+ if(!D){app.innerHTML='<section><div class="wrap"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></section>';return}
+ var parts=path.split('/').filter(Boolean),h='';
+ if(path==='/')h=home();
+ else if(path==='/about')h=simplePage('আমাদের সম্পর্কে','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে','<div class="card"><img class="detailImg" src="/img/donate-office.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ" loading="lazy"><p style="font-size:18px">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) দিনাজপুর জেলার বিরল উপজেলার কামদেবপুরভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান।</p><p>আমাদের মূল লক্ষ্য <b>অহিভিত্তিক জীবন ও সমাজ গড়া</b>। পবিত্র কুরআন ও সহীহ হাদীসের বিশুদ্ধ জ্ঞান মানুষের কাছে পৌঁছে দেওয়া, সঠিক আকীদা ও আমলের প্রতি সচেতনতা তৈরি করা, যুব ও ছাত্রসমাজকে উত্তম চরিত্রে গড়ে তোলা এবং অসহায় মানুষের সেবা করাই আমাদের কাজের প্রধান দিক।</p><p>প্রতিষ্ঠানটি বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষামূলক ক্লাস ও কুইজ প্রতিযোগিতা, ইসলামি সম্মেলনে সহযোগিতা, অনলাইন দাওয়াহ এবং শীতবস্ত্র বিতরণের মতো মানবিক কার্যক্রম পরিচালনা করে আসছে।</p><div class="tableWrap"><table><tr><th>বিষয়</th><th>তথ্য</th></tr><tr><td>ঠিকানা</td><td>'+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'</td></tr><tr><td>প্রতিষ্ঠাতা ও পরিচালক</td><td>এম ওমর ফারুক</td></tr><tr><td>মোবাইল / WhatsApp</td><td>'+esc(S('mobile','01744-976077'))+'</td></tr><tr><td>প্রতিষ্ঠার সাল</td><td>'+esc(S('founded','২০২২'))+'</td></tr><tr><td>নিবন্ধন</td><td>'+esc(S('registration','DINAJPUR-0000/2022'))+'</td></tr><tr><td>অফিস সময়</td><td>'+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</td></tr></table></div><p class="btnPair" style="margin-top:20px"><a class="btn" href="/goals">লক্ষ্য ও উদ্দেশ্য</a> <a class="btn ghost" href="/committee">কমিটি দেখুন</a></p></div>');
+ else if(path==='/goals')h=simplePage('লক্ষ্য ও উদ্দেশ্য','অহিভিত্তিক জীবন ও সমাজ গঠনের মাধ্যমে আল্লাহভীরু, জ্ঞানী ও চরিত্রবান প্রজন্ম তৈরি করা।','<div class="grid">'+GOALS.map(function(g,i){return '<div class="card"><div class="icon">'+(i+1)+'</div><p>'+g+'</p></div>'}).join('')+'</div>');
+ else if(path==='/director')h=simplePage('পরিচালকের বাণী','','<div class="two"><div class="portrait"><img class="faceImg" src="/img/director-photo.webp" alt="এম ওমর ফারুক" loading="lazy"><h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3><p>প্রতিষ্ঠাতা ও পরিচালক<br>কামিল মাস্টার্স (প্রথম শ্রেণি), হাদীস বিভাগ<br>ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা<br>ডিপ্লোমা ইন লাইব্রেরি অ্যান্ড সায়েন্স</p></div><div><p class="quote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</p><p>যোগাযোগ: '+esc(S('mobile','01744-976077'))+'</p></div></div>');
+ else if(path==='/committee')h=head('কমিটি ও দায়িত্বশীল','পরিচালনা কমিটি ও দায়িত্বশীল ব্যক্তিবর্গ')+sec('পরিচালনা কমিটি','','<div class="grid">'+D.committee.map(function(c){return '<div class="card committeeCard reveal">'+(c.photo?'<img class="cardImg" src="'+esc(c.photo)+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="avatarFallback">👤</div>')+'<h3>'+esc(c.name)+'</h3><p><b style="color:#92700c">'+esc(c.designation)+'</b><br>'+esc(c.duty||'')+(c.phone?'<br>'+esc(c.phone):'')+'</p></div>'}).join('')+'</div>');
+ else if(path==='/departments')h=head('বিভাগসমূহ','')+sec('আমাদের বিভাগ','','<div class="grid">'+[['🎓','শিক্ষা বিভাগ','ক্লাস, কোচিং, কুইজ প্রতিযোগিতা ও ভবিষ্যৎ স্কুল/মাদ্রাসা পরিকল্পনা।'],['🕌','দাওয়াহ বিভাগ','সম্মেলন, আলোচনা সভা, লিফলেট ও অনলাইন দাওয়াহ।'],['🔎','গবেষণা বিভাগ','কুরআন-হাদীস গবেষণা, অনুবাদ ও ব্যাখ্যার প্রস্তুতি।'],['📚','প্রকাশনা বিভাগ','দারুল হাদীছ প্রকাশনী — বই প্রকাশ ও বিনামূল্যে বিতরণ।'],['🤲','মানবিক সেবা বিভাগ','শীতবস্ত্র ও অসহায় মানুষের সেবা।'],['🎥','মিডিয়া বিভাগ','Darul Hadith Media / Darul Hadeeth TV।'],['📖','পাঠাগার বিভাগ','কামদেবপুর যুব কল্যাণ সমিতি ও পাঠাগার।'],['💰','অর্থ ও অনুদান বিভাগ','দাতা ব্যবস্থাপনা, রসিদ ও প্রকল্প প্রতিবেদন।']].map(function(a,i){return '<div class="card reveal"><img class="cardImg" src="'+['/img/alfalah-43.webp','/img/conference-43.webp','/img/tinoti-cover-43.webp','/img/tinoti-43.webp','/img/winter-43.webp','/img/viral-43.webp','/img/donate-office-43.webp','/img/logo.webp'][i%8]+'" alt="'+a[1]+'" loading="lazy"><div class="icon">'+a[0]+'</div><h3>'+a[1]+'</h3><p>'+a[2]+'</p></div>'}).join('')+'</div>');
+ else if(path==='/activities')h=head('কার্যক্রম','শিক্ষা, দাওয়াহ, প্রকাশনা, মানবিক সেবা ও মিডিয়া।')+sec('আমাদের কার্যক্রম','','<div class="grid">'+AREAS.map(function(a,i){return '<div class="card reveal"><img class="cardImg" src="'+['/img/alfalah-43.webp','/img/conference-43.webp','/img/tinoti-43.webp','/img/winter-43.webp','/img/director-43.webp','/img/viral-43.webp'][i%6]+'" alt="'+a[1]+'" loading="lazy"><div class="icon">'+a[0]+'</div><h3>'+a[1]+'</h3><p>'+a[2]+'</p></div>'}).join('')+'</div>')+sec('বার্ষিক কর্মসূচি','','<div class="tableWrap"><table><tr><th>সময়</th><th>কর্মসূচি</th></tr>'+[['রমজান','ইফতার ও খাদ্য সহযোগিতা, কুরআন বিতরণ'],['ঈদুল ফিতর','ঈদ উপহার বিতরণ'],['ঈদুল আজহা','কুরবানির গোশত বিতরণ'],['সারা বছর','বিনামূল্যে বই বিতরণ ও অনলাইন দাওয়াহ'],['অক্টোবর–নভেম্বর','ইসলামী মহাসম্মেলন'],['নভেম্বর–ডিসেম্বর','শীতবস্ত্র বিতরণ']].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>',1);
+ else if(path==='/projects')h=head('প্রকল্প','চলমান ও পরিকল্পনাধীন প্রকল্পসমূহ।')+sec('সব প্রকল্প','','<div class="grid">'+D.projects.map(projCard).join('')+'</div>');
+ else if(parts[0]==='projects'&&parts[1]){var p=D.projects.find(function(x){return x.slug===parts[1]});h=p?simplePage(esc(p.title),esc(p.status),'<div class="card"><img class="detailImg" src="'+imgFor(p)+'" alt="'+esc(p.title)+'"><p style="font-size:19px">'+esc(p.description)+'</p><p><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'<br><b>বাজেট:</b> ৳'+bn(p.goal_amount)+'<br><b>সংগৃহীত:</b> ৳'+bn(p.collected_amount)+'</p><div class="bar"><i style="width:'+pct(p)+'%"></i></div><p>'+bn(pct(p))+'% সম্পন্ন</p><a class="btn gold" href="/donate">এই প্রকল্পে অনুদান করুন</a></div>'):simplePage('পাওয়া যায়নি','','<p>প্রকল্পটি পাওয়া যায়নি। <a href="/projects">সব প্রকল্প</a></p>')}
+ else if(path==='/publications')h=head('প্রকাশনা','দারুল হাদীছ প্রকাশনী')+sec('আমাদের বই','','<div class="grid">'+D.publications.map(bookCard).join('')+'</div>');
+ else if(parts[0]==='publications'&&parts[1]){var b=D.publications.find(function(x){return x.slug===parts[1]});h=b?simplePage(esc(b.title),esc(b.status),'<div class="card" style="text-align:center"><img class="bookDetail" style="width:210px;height:260px;object-fit:cover;border-radius:14px;border:3px solid #C9A227" src="'+imgFor(b)+'" alt="'+esc(b.title)+'"><p style="font-size:18px">'+esc(b.description)+'</p><p><b>লেখক/প্রকাশক:</b> '+esc(b.author)+'<br><b>পৃষ্ঠা:</b> '+esc(b.pages)+'<br><b>মূল্য:</b> '+esc(b.price)+'</p><a class="btn" href="/contact">বই পেতে যোগাযোগ করুন</a></div>'):simplePage('পাওয়া যায়নি','','<p><a href="/publications">সব বই</a></p>')}
+ else if(path==='/education')h=simplePage('শিক্ষা কার্যক্রম','আল-ফালাহ মাদ্রাসা কোচিং সেন্টার ও ভবিষ্যৎ শিক্ষা প্রতিষ্ঠান।','<div class="grid"><div class="card"><h3>আল-ফালাহ মাদ্রাসা কোচিং সেন্টার</h3><p>স্থান: কামদেবপুর, বিরল, দিনাজপুর<br>শিক্ষক: এম ওমর ফারুক<br>শ্রেণি: ষষ্ঠ থেকে দাখিল<br>বিষয়: আরবি, কুরআন, হাদীস, ফিকহ, বাংলা, ইংরেজি, গণিত<br>সময়: বিকাল ৩টা – সন্ধ্যা ৭টা<br>মাসিক বেতন: ৫০০ টাকা</p><a class="btn" href="/contact">ভর্তির যোগাযোগ</a></div><div class="card"><h3>Darul Hadith Ideal School</h3><p>Knowledge, Discipline, Excellence — জ্ঞান, শৃঙ্খলা, উৎকর্ষ। বাংলা, ইংরেজি ও আরবি সমন্বয়ে আধুনিক মাদ্রাসা/স্কুল গড়ার পরিকল্পনা।</p><span class="badge">পরিকল্পনাধীন — ভর্তি শুরু হয়নি</span></div><div class="card"><h3>কুইজ প্রতিযোগিতা</h3><p>ষষ্ঠ থেকে দশম শ্রেণির শিক্ষার্থীদের জন্য কুরআন, হাদীস, সীরাত ও ইসলামি ইতিহাস বিষয়ে প্রতিযোগিতা। পুরস্কার: বই, সনদ ও ক্রেস্ট।</p></div></div>');
+ else if(path==='/library')h=simplePage('পাঠাগার','কামদেবপুর যুব কল্যাণ সমিতি ও পাঠাগার','<div class="card"><p style="font-size:18px">বই সংখ্যা: ১,০০০+<br>বিভাগ: কুরআন-হাদীস, ফিকহ, সীরাত, ইতিহাস, সাধারণ জ্ঞান, শিশু বই<br>খোলার সময়: বিকাল ৩টা – রাত ৮টা<br>সদস্য ফি: মাসে ৫০ টাকা<br>বই ধার: ৭ দিনের জন্য ২টি বই</p></div>');
+ else if(path==='/news')h=head('খবর ও অনুষ্ঠান','')+sec('সর্বশেষ খবর','','<div class="grid">'+D.news.map(newsCard).join('')+'</div>');
+ else if(parts[0]==='news'&&parts[1]){var n=D.news.find(function(x){return x.slug===parts[1]});h=n?simplePage(esc(n.title),esc(n.category)+' • '+esc(n.date),'<div class="card"><img class="detailImg" src="'+imgFor(n)+'" alt="'+esc(n.title)+'"><p style="font-size:19px">'+esc(n.content)+'</p><p><a class="btn ghost" href="/news">সব খবর</a></p></div>'):simplePage('পাওয়া যায়নি','','<p><a href="/news">সব খবর</a></p>')}
+ else if(path==='/gallery')h=head('গ্যালারি','ফাউন্ডেশনের কার্যক্রমের আসল ছবি ও পোস্টার।')+sec('ছবির অ্যালবাম','','<div class="grid">'+D.gallery.map(function(g){return '<div class="tile reveal">'+(g.image?'<img src="'+esc(g.image)+'" alt="'+esc(g.title)+'" loading="lazy">':'')+'<div class="tileCap"><small>'+esc(g.album)+'</small><h3>'+esc(g.title)+'</h3><p>'+esc(g.description||'')+'</p></div></div>'}).join('')+'</div>');
+ else if(path==='/video')h=head('ভিডিও','Darul Hadith Media / Darul Hadeeth TV')+sec('ভিডিও ও মিডিয়া','','<div class="grid">'+[['▶️','দাওয়াহ ভিডিও','Facebook পেজে দেখুন','https://www.facebook.com/dhifb'],['▶️','Darul Hadeeth TV','Instagram-এ দেখুন','https://www.instagram.com/darulhadeethtv'],['🎙️','ইসলামি আলোচনা','সম্মেলন ও আলোচনার ভিডিও শীঘ্রই যোগ হবে','/news']].map(function(v){return '<div class="card" style="text-align:center"><div style="font-size:56px">'+v[0]+'</div><h3>'+v[1]+'</h3><p>'+v[2]+'</p><a class="btn" href="'+v[3]+'" target="_blank" rel="noopener">দেখুন</a></div>'}).join('')+'</div>');
+ else if(path==='/donate'||path==='/monthly-donor'){
+  var monthly=path==='/monthly-donor';
+  h=head(monthly?'মাসিক দাতা হোন':'অনুদান করুন',monthly?'মাসে মাত্র ১০০ টাকা থেকে শুরু করে নিয়মিত সহযোগিতা করুন।':'আপনার সাদাকাহ হতে পারে সাদাকায়ে জারিয়া।')
+  +'<section><div class="wrap"><div class="two" style="align-items:start"><div class="card"><h3>অনুদান পাঠানোর নম্বর</h3>'
+  +payRow('বিকাশ (পার্সোনাল)',S('bkash','01730-590728'),'')+payRow('রকেট (পার্সোনাল)',S('rocket','01748-304274+1'),'')+payRow('নগদ (পার্সোনাল)',S('nagad','01744-976077'),'')
+  +'<p><b>ব্যাংক:</b> '+esc(S('bank','ইসলামী ব্যাংক বাংলাদেশ, বিরল শাখা — অ্যাকাউন্ট: 2050-XXXX-XXXX-XXXX'))+'</p>'
+  +'<h3>নির্দেশনা</h3><ol><li>পছন্দের মাধ্যমে টাকা পাঠান।</li><li>রেফারেন্সে খাত লিখুন: WINTER / BOOK / MONTHLY / GENERAL</li><li>স্ক্রিনশটসহ WhatsApp-এ জানান: '+esc(S('mobile','01744-976077'))+'</li><li>রসিদ/নিশ্চিতকরণ চেয়ে নিন।</li></ol><p><span class="badge">সতর্কতা</span> টাকা পাঠানোর আগে নম্বর নিশ্চিত করে নিন।</p></div>'
+  +'<form class="form" onsubmit="return submitForm(event,\'/api/donation\',\'dmsg\')"><h3>'+(monthly?'মাসিক দাতার তথ্য দিন':'অনুদানের তথ্য জানান')+'</h3>'+formMsg('dmsg')
+  +'<label>আপনার নাম</label><input name="donor_name" placeholder="নাম প্রকাশে অনিচ্ছুক হলে খালি রাখুন">'
+  +'<label>মোবাইল নম্বর *</label><input name="phone" required placeholder="01XXXXXXXXX">'
+  +'<label>অনুদানের পরিমাণ (টাকা) *</label><input name="amount" type="number" min="1" required value="'+(monthly?'100':'')+'">'
+  +'<label>মাধ্যম</label><select name="method"><option>বিকাশ</option><option>রকেট</option><option>নগদ</option><option>ব্যাংক</option><option>নগদ অর্থ</option></select>'
+  +'<label>খাত / প্রকল্প</label><select name="project"><option>'+(monthly?'মাসিক অনুদান':'সাধারণ অনুদান')+'</option>'+D.projects.map(function(p){return '<option>'+esc(p.title)+'</option>'}).join('')+'</select>'
+  +'<label>রেফারেন্স / TrxID</label><input name="reference" placeholder="WINTER / BOOK / MONTHLY">'
+  +'<p><button class="btn gold" style="width:100%">তথ্য জমা দিন</button></p></form></div></div></section>';
+ }
+ else if(path==='/volunteer')h=simplePage('আমাদের সঙ্গে যুক্ত হোন','সময়, শ্রম, দক্ষতা ও দোয়ার মাধ্যমে অংশ নিন।','<form class="form" onsubmit="return submitForm(event,\'/api/volunteer\',\'vmsg\')">'+formMsg('vmsg')+'<label>নাম *</label><input name="name" required><label>মোবাইল *</label><input name="phone" required><label>ঠিকানা / জেলা</label><input name="address"><label>কোন কাজে যুক্ত হতে চান</label><select name="interest"><option>বই বিতরণ</option><option>শীতবস্ত্র বিতরণ</option><option>কুইজ প্রতিযোগিতা</option><option>ছবি, ভিডিও ও ডিজাইন</option><option>লেখালেখি ও অনুবাদ</option><option>দাওয়াহ কার্যক্রম</option><option>মাসিক দাতা</option></select><label>বার্তা</label><textarea name="message" rows="4"></textarea><p><button class="btn" style="width:100%">জমা দিন</button></p></form>');
+ else if(path==='/faq')h=simplePage('সাধারণ প্রশ্ন','','<div>'+[['দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ কোথায় অবস্থিত?','দিনাজপুর জেলার বিরল উপজেলার কামদেবপুর এলাকায়।'],['এটি কি সরকারি ইসলামিক ফাউন্ডেশন?','না। এটি সরকারি ইসলামিক ফাউন্ডেশন বাংলাদেশ থেকে আলাদা একটি প্রতিষ্ঠান।'],['প্রতিষ্ঠানটির মূল লক্ষ্য কী?','অহিভিত্তিক জীবন ও সমাজ গড়া — কুরআন ও সহীহ হাদীসের আলোকে শিক্ষা, দাওয়াহ, প্রকাশনা ও মানবিক সেবা।'],['কীভাবে অনুদান দিতে পারি?','অনুদান পেজে দেওয়া বিকাশ/রকেট নম্বরে টাকা পাঠিয়ে WhatsApp-এ জানাতে হবে। টাকা পাঠানোর আগে নম্বর নিশ্চিত করে নিন।'],['মাসিক অনুদান দেওয়া যায় কি?','হ্যাঁ, মাসে মাত্র ১০০ টাকা থেকেও মাসিক সহযোগিতা করা যায়।'],['বিনামূল্যে বই কীভাবে পাব?','01744-976077 নম্বরে কল বা WhatsApp করে বই পাওয়া যাবে কিনা জেনে নিন।'],['স্কুল/মাদ্রাসায় ভর্তি কবে?','শিক্ষা প্রতিষ্ঠানটি এখনো পরিকল্পনাধীন। ভর্তির তথ্য নিশ্চিত হলে ওয়েবসাইটে প্রকাশ করা হবে।'],['স্বেচ্ছাসেবী হিসেবে কীভাবে যুক্ত হব?','“যুক্ত হোন” পেজের ফরম পূরণ করুন অথবা WhatsApp-এ মেসেজ করুন।']].map(function(f){return '<details><summary>'+f[0]+'</summary><p>'+f[1]+'</p></details>'}).join('')+'</div>');
+ else if(path==='/contact')h=head('যোগাযোগ করুন','')+'<section><div class="wrap"><div class="two" style="align-items:start"><div class="card"><h3>যোগাযোগের তথ্য</h3><p style="font-size:18px">📍 '+esc(S('address','কামদেবপুর, বিরল, দিনাজপুর'))+'<br>📞 মোবাইল / WhatsApp: <b>'+esc(S('mobile','01744-976077'))+'</b><br>✉️ ইমেইল: '+esc(S('email','info@darulhadeethbd.com'))+'<br>🕘 অফিস সময়: '+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</p><p><a class="btn" href="https://wa.me/8801744976077" target="_blank" rel="noopener">WhatsApp-এ মেসেজ করুন</a></p><p><a href="https://www.facebook.com/dhifb" target="_blank" rel="noopener">Facebook</a> • <a href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener">Instagram</a></p></div><form class="form" onsubmit="return submitForm(event,\'/api/contact\',\'cmsg\')"><h3>বার্তা পাঠান</h3>'+formMsg('cmsg')+'<label>আপনার নাম *</label><input name="name" required><label>মোবাইল নম্বর *</label><input name="phone" required><label>বিষয়</label><input name="subject"><label>বার্তা *</label><textarea name="message" rows="5" required></textarea><p><button class="btn" style="width:100%">পাঠান</button></p></form></div></div></section>';
+ else if(path==='/privacy')h=simplePage('গোপনীয়তা নীতি','','<div class="card"><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ ওয়েবসাইট ব্যবহারকারীদের ব্যক্তিগত তথ্যের গোপনীয়তাকে সম্মান করে। যোগাযোগ, অনুদান ও স্বেচ্ছাসেবী ফরমে দেওয়া তথ্য শুধুমাত্র প্রতিষ্ঠানের কাজে ব্যবহার করা হবে এবং তৃতীয় পক্ষের কাছে বিক্রি বা হস্তান্তর করা হবে না।</p></div>');
+ else if(path==='/terms')h=simplePage('শর্তাবলি','','<div class="card"><p>এই ওয়েবসাইটের লেখা, ছবি ও প্রকাশনা প্রতিষ্ঠানের অনুমতি ছাড়া বাণিজ্যিক কাজে ব্যবহার করা যাবে না। দ্বীনি প্রচারের উদ্দেশ্যে সূত্র উল্লেখ করে শেয়ার করা যাবে।</p><h3>অনুদান ফেরত নীতি</h3><p>ভুলবশত অনুদান পাঠালে ৭ দিনের মধ্যে প্রমাণসহ যোগাযোগ করলে যাচাই সাপেক্ষে ফেরতের ব্যবস্থা করা হবে।</p></div>');
+ else h=simplePage('পেজ পাওয়া যায়নি (404)','','<div class="card" style="text-align:center"><div style="font-size:64px">🕌</div><p>আপনি যে পেজটি খুঁজছেন তা পাওয়া যায়নি।</p><a class="btn" href="/">হোমে ফিরুন</a></div>');
+ app.innerHTML=h;observeReveals();
+}
+var ADMIN_TABLES={news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
+var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
+var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['settings','সেটিংস','gear']];
+var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
+var ADM_ICON={
+ home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+ mosque:'<path d="M12 3v3"/><path d="M12 6c2.8 1.6 4.5 3.4 4.5 5.5H7.5C7.5 9.4 9.2 7.6 12 6Z"/><path d="M6 21v-7.5M18 21v-7.5M4 21h16"/><path d="M10 21v-3.2a2 2 0 0 1 4 0V21"/><path d="M3.5 21V9m17 12V9M2.5 9h2m15 0h2"/>',
+ news:'<rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2"/><path d="M6.5 8h8M6.5 12h8M6.5 16h5"/>',
+ book:'<path d="M12 6c-1.8-1.6-4.2-2.2-8-2v14c3.8-.2 6.2.4 8 2 1.8-1.6 4.2-2.2 8-2V4c-3.8-.2-6.2.4-8 2Z"/><path d="M12 6v14"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.8 15.3c2 .7 3.2 2.2 3.7 4.7"/>',
+ heart:'<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.9 5 5 7.6 5c1.7 0 3.4 1 4.4 2.5C13 6 14.7 5 16.4 5 19 5 21 6.9 21 9.6c0 3.7-3 6.9-9 10.9Z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+ hand:'<path d="M8 12V5.8a1.6 1.6 0 0 1 3.2 0V11m0-6.2v-1a1.6 1.6 0 0 1 3.2 0V11m0-5.6a1.6 1.6 0 0 1 3.2 0V13m0-4.4a1.6 1.6 0 0 1 3.2 0v5.2c0 4-2.8 7.2-7 7.2-3.4 0-5.2-1.5-7.2-4.6L4 12.6c-.6-1 .1-2.2 1.2-2.2.6 0 1.1.3 1.5.9L8 13.5"/>',
+ gear:'<path d="M4 7h8.5M17.5 7H20M4 12h2.5M11.5 12H20M4 17h10.5M19.5 17H20"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="12" r="2.3"/><circle cx="17" cy="17" r="2.3"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+ logout:'<path d="M14 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20h-5"/><path d="m10 8-4 4 4 4M6 12h11"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.7 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.7-3.9-9S9.4 5.6 12 3Z"/>',
+ edit:'<path d="M14.5 5.5 18.5 9.5 9 19H5v-4l9.5-9.5Z"/><path d="m12.8 7.2 4 4"/>',
+ trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/>',
+ check:'<path d="m4.5 12.5 5 5 10-11"/>',
+ cal:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
+ doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h5M10 17h5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5"/>'
+};
+function admIco(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ADM_ICON[n]||ADM_ICON.doc)+'</svg>'}
+function admTabName(t){var f=ADM_TABS.find(function(x){return x[0]===t});return f?f[1]:t}
+function admTabIcon(t){var f=ADM_TABS.find(function(x){return x[0]===t});return f?f[2]:'doc'}
+function admThumb(src){src=String(src||'');if(/^\/img\/[^\/]+\.webp$/.test(src)&&src.indexOf('-43.webp')<0)return src.replace(/\.webp$/,'-43.webp');return src}
+function admImg(src,alt,cls){var full=src||'/img/logo.webp';var th=admThumb(full);return '<img class="'+cls+'" src="'+esc(th)+'" alt="'+esc(alt||'')+'" loading="lazy" onerror="this.onerror=null;this.src=\''+esc(full)+'\'">'}
+var ADM_AVA=['linear-gradient(145deg,#2BC48D,#065F46)','linear-gradient(145deg,#5B9BFF,#1D4ED8)','linear-gradient(145deg,#E9C85C,#92700C)','linear-gradient(145deg,#C084FC,#7E22CE)','linear-gradient(145deg,#F08BB4,#BE185D)','linear-gradient(145deg,#38BDF8,#0369A1)'];
+function admAva(name,i){var ch=String(name||'?').trim().charAt(0)||'?';return '<span class="admRowAva" style="background:'+ADM_AVA[(i||0)%ADM_AVA.length]+'">'+esc(ch)+'</span>'}
+function admDateBn(v){if(!v)return '';var s=String(v);var d=new Date(s.replace(' ','T')+(s.indexOf('T')<0&&s.length>10?'Z':''));if(isNaN(d))return s;try{return new Intl.DateTimeFormat('bn-BD',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch(e){return s}}
+function admIsToday(v){if(!v)return false;var s=String(v);var d=new Date(s.replace(' ','T')+(s.indexOf('T')<0&&s.length>10?'Z':''));if(isNaN(d))return false;var n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
+function admStatusPill(st){var s=String(st||'').trim();if(!s)return '';var low=s.toLowerCase();var cls='gray',label=s;
+ if(low==='pending'||s==='অপেক্ষমাণ'){cls='amber';label='অপেক্ষমাণ'}
+ else if(low==='new'){cls='pink';label='নতুন'}
+ else if(low==='published'){cls='green';label='প্রকাশিত'}
+ else if(low==='draft'){cls='amber';label='খসড়া'}
+ else if(low==='completed'||low==='confirmed'||low==='paid'||low==='done'||s==='সম্পন্ন'){cls='green';label='সম্পন্ন'}
+ else if(s.indexOf('চলমান')>=0)cls='green';
+ else if(s.indexOf('পরিকল্পনা')>=0)cls='amber';
+ else if(s.indexOf('সম্পন্ন')>=0)cls='blue';
+ return '<span class="admPill '+cls+'">'+esc(label)+'</span>'}
+function adminPage(){
+ document.body.classList.add('adminMode');
+ app.innerHTML='<div class="adm"><div class="admAuthWrap"><div style="width:100%;max-width:470px"><div class="admSkel"></div><div class="admSkel" style="height:120px"></div></div></div></div>';
+ fetch('/api/admin/status').then(function(r){return r.json()}).then(function(s){
+  if(s.needsSetup){admAuthForm('/api/admin/setup','প্রথমবার অ্যাডমিন তৈরি করুন','নিজের ইউজারনেম ও শক্তিশালী পাসওয়ার্ড সেট করুন','অ্যাডমিন তৈরি করুন',true);return}
+  if(!s.loggedIn){admAuthForm('/api/admin/login','অ্যাডমিন লগইন','আসসালামু আলাইকুম, স্বাগতম','লগইন করুন',false);return}
+  adminUser=s.username||'admin';admShell();adminLoad('dashboard');
+ }).catch(function(){app.innerHTML='<div class="adm"><div class="admAuthWrap"><div class="admEmpty" style="max-width:470px;width:100%"><b>তথ্য লোড করা যায়নি</b>পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।<p><button class="admBtn" onclick="adminPage()">আবার চেষ্টা করুন</button></p></div></div></div>'});
+}
+function admAuthForm(url,title,sub,btn,setup){
+ app.innerHTML='<div class="adm"><div class="admAuthWrap"><form class="admAuth admAnim" onsubmit="return adminAuth(event,\''+url+'\')">'
+ +'<div class="admAuthTop"><img src="/img/logo-192.webp" alt="DHIFB লোগো"><h2>'+title+'</h2><p>'+sub+'</p></div>'
+ +'<div class="admAuthBody"><div class="msg" id="amsg"></div>'
+ +(setup?'<p style="color:var(--mut);font-weight:600;margin:16px 0 0">এই পাসওয়ার্ড কারও সঙ্গে শেয়ার করবেন না।</p>':'')
+ +'<label>ইউজারনেম</label><input name="username" required autocomplete="username" placeholder="ইউজারনেম লিখুন">'
+ +'<label>পাসওয়ার্ড'+(setup?' <small>(কমপক্ষে ৮ অক্ষর)</small>':'')+'</label><input name="password" type="password" required autocomplete="'+(setup?'new-password':'current-password')+'"'+(setup?' minlength="8"':'')+' placeholder="পাসওয়ার্ড লিখুন">'
+ +'<button class="admBtn gold">'+btn+' →</button>'
+ +'<p class="admAuthFoot">📍 কামদেবপুর, বিরল, দিনাজপুর<br><a href="/">← ওয়েবসাইটে ফিরুন</a></p></div></form></div></div>';
+}
+window.adminAuth=function(ev,url){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){adminPage()}else{var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}}).catch(function(){var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+window.adminLogout=function(){admCloseSheets();fetch('/api/admin/logout',{method:'POST'}).then(adminPage)};
+function admShell(){
+ var nav=ADM_TABS.map(function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'}).join('');
+ app.innerHTML='<div class="adm"><div class="admShell">'
+ +'<aside class="admSide"><div class="admSideBrand"><img src="/img/logo-192.webp" alt="DHIFB লোগো"><span><b>অ্যাডমিন প্যানেল</b><small>ইসলামিক ফাউন্ডেশন • DHIFB</small></span></div>'
+ +'<div class="admSideUser"><span class="admAvatar">'+esc(String(adminUser||'A').charAt(0).toUpperCase())+'</span><span><b>স্বাগতম, '+esc(adminUser)+'</b><small>অ্যাডমিন হিসেবে লগইন</small></span></div>'
+ +'<div class="admNavLabel">মেনু</div><nav class="admNav">'+nav+'</nav>'
+ +'<div class="admNavLabel">অন্যান্য</div><nav class="admNav"><button onclick="location.href=\'/\'">'+admIco('globe')+'<span>ওয়েবসাইট দেখুন</span></button><button onclick="adminLogout()">'+admIco('logout')+'<span>লগআউট</span></button></nav>'
+ +'<div class="admSideFoot">🕌 দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ<br>📍 কামদেবপুর, বিরল, দিনাজপুর</div></aside>'
+ +'<div class="admMainCol"><div class="admTop"><img class="admTopLogo" src="/img/logo-192.webp" alt="DHIFB লোগো">'
+ +'<div class="admTopTitle"><b id="admTopTitle">অ্যাডমিন প্যানেল</b><small id="admTopSub">ইসলামিক ফাউন্ডেশন • DHIFB</small></div>'
+ +'<button class="admIconBtn" onclick="adminLoad(\'messages\')" aria-label="বার্তা দেখুন">'+admIco('bell')+'<span class="admBellBadge" id="admBellBadge" style="display:none"></span></button>'
+ +'<span class="admAvatar admTopAvatar" title="'+esc(adminUser)+'">'+esc(String(adminUser||'A').charAt(0).toUpperCase())+'</span></div>'
+ +'<div class="admContent" id="adminMain"><div class="admSkel"></div><div class="admSkel" style="height:130px"></div></div></div></div>'
+ +'<nav class="admBottom" aria-label="অ্যাডমিন নেভিগেশন">'
+ +'<button data-btab="dashboard" onclick="adminLoad(\'dashboard\')">'+admIco('home')+'হোম</button>'
+ +'<button data-btab="projects" onclick="adminLoad(\'projects\')">'+admIco('mosque')+'প্রকল্প</button>'
+ +'<span class="admPlusWrap"><button class="admPlus" onclick="admOpenSheet(\'add\')" aria-label="নতুন যোগ করুন">'+admIco('plus')+'</button><span class="admPlusLbl">যোগ করুন</span></span>'
+ +'<button data-btab="donations" onclick="adminLoad(\'donations\')">'+admIco('heart')+'দান</button>'
+ +'<button data-btab="more" onclick="admOpenSheet(\'more\')">'+admIco('grid')+'আরও</button></nav>'
+ +'<div class="admSheetWrap" id="admSheetWrap"><div class="admSheetBg" onclick="admCloseSheets()"></div><div class="admSheet" id="admSheet"></div></div>'
+ +'</div>';
+}
+window.admOpenSheet=function(kind){
+ var w=document.getElementById('admSheetWrap'),sh=document.getElementById('admSheet');if(!w||!sh)return;
+ if(kind==='add'){
+  var items=[['news','খবর যোগ','doc',''],['projects','প্রকল্প যোগ','mosque','gold'],['publications','বই যোগ','book','blue'],['gallery','গ্যালারি যোগ','image','pink'],['committee','কমিটি যোগ','users','']];
+  sh.innerHTML='<div class="admSheetGrip"></div><h3>নতুন যোগ করুন</h3><p class="admSheetSub">কী যোগ করতে চান, বেছে নিন</p><div class="admSheetGrid">'
+   +items.map(function(x){return '<button class="'+x[3]+'" onclick="admQuickAdd(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
+ }else{
+  var items2=[['news','খবর','news','blue'],['publications','প্রকাশনা','book','gold'],['gallery','গ্যালারি','image','pink'],['committee','কমিটি','users',''],['messages','বার্তা','mail','pink'],['volunteers','স্বেচ্ছাসেবী','hand',''],['settings','সেটিংস','gear','gray'],['__site','ওয়েবসাইট দেখুন','globe','gold'],['__logout','লগআউট','logout','red']];
+  sh.innerHTML='<div class="admSheetGrip"></div><h3>আরও অপশন</h3><p class="admSheetSub">সব বিভাগ এখানে পাবেন</p><div class="admSheetGrid">'
+   +items2.map(function(x){return '<button class="'+x[3]+'" onclick="admMoreGo(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
+ }
+ w.classList.add('open');document.body.style.overflow='hidden';
+};
+window.admCloseSheets=function(){var w=document.getElementById('admSheetWrap');if(w)w.classList.remove('open');document.body.style.overflow=''};
+window.admQuickAdd=function(tab){admCloseSheets();adminPendingAdd=true;adminLoad(tab)};
+window.admMoreGo=function(tab){admCloseSheets();if(tab==='__site'){location.href='/';return}if(tab==='__logout'){adminLogout();return}adminLoad(tab)};
+window.adminGoEdit=function(tab,id){adminPendingEdit={tab:tab,id:id};adminLoad(tab)};
+function admSetNav(tab){
+ document.querySelectorAll('.admNav button[data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
+ document.querySelectorAll('.admBottom button[data-btab]').forEach(function(b){b.classList.toggle('on',b.dataset.btab===tab||(b.dataset.btab==='more'&&['news','publications','gallery','committee','messages','volunteers','settings'].indexOf(tab)>=0))});
+ var t=document.getElementById('admTopTitle'),s=document.getElementById('admTopSub');
+ if(t)t.textContent=(tab==='dashboard'?'অ্যাডমিন প্যানেল':admTabName(tab));
+ if(s)s.textContent=(tab==='dashboard'?'ইসলামিক ফাউন্ডেশন • DHIFB':ADM_SUB[tab]||'');
+}
+function admSetCounts(){
+ ADM_TABS.forEach(function(t){var el=document.getElementById('admCount-'+t[0]);if(!el)return;var rows=adminCache[t[0]];
+  if(rows&&t[0]!=='dashboard'&&t[0]!=='settings'){el.textContent=bn(rows.length);el.style.display=''}else el.style.display='none'});
+ var msgs=adminCache.messages||[];var unread=msgs.filter(function(m){return String(m.status||'new')==='new'}).length;
+ var bell=document.getElementById('admBellBadge');if(bell){bell.textContent=bn(unread);bell.style.display=unread?'grid':'none'}
+}
+function admFetchRows(tab){return fetch('/api/admin/'+tab).then(function(r){return r.json()}).then(function(d){var rows=d.rows||[];adminCache[tab]=rows;return rows}).catch(function(){return adminCache[tab]||[]})}
+window.adminLoad=function(tab){
+ adminTab=tab;admCloseSheets();admSetNav(tab);
+ var main=document.getElementById('adminMain');if(!main)return;
+ main.innerHTML='<div class="admSkel"></div><div class="admSkel" style="height:130px"></div><div class="admSkel" style="height:130px"></div>';
+ window.scrollTo(0,0);
+ if(tab==='dashboard'){
+  Promise.all(['projects','news','publications','messages','donations','volunteers','gallery','committee'].map(admFetchRows)).then(function(){
+   admSetCounts();if(adminTab==='dashboard')admDashboard(main)});
+  return;
+ }
+ admFetchRows(tab).then(function(rows){
+  if(adminTab!==tab)return;
+  adminRows=rows;admSetCounts();
+  if(tab==='settings'){admSettings(main,rows);return}
+  admListPage(main,tab,rows);
+  if(adminPendingEdit&&adminPendingEdit.tab===tab){var pid=adminPendingEdit.id;adminPendingEdit=null;editRow(pid)}
+  else if(adminPendingAdd){adminPendingAdd=false;admFocusForm()}
+ });
+};
+function admFocusForm(){var f=document.getElementById('crudForm');if(!f)return;f.scrollIntoView({behavior:'smooth',block:'start'});f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash');
+ var first=f.querySelector('input:not([type=hidden]),textarea,select');if(first)setTimeout(function(){first.focus({preventScroll:true})},450)}
+window.admScrollForm=function(){admFocusForm()};
+function admDashboard(main){
+ var projects=adminCache.projects||[],news=adminCache.news||[],pubs=adminCache.publications||[],msgs=adminCache.messages||[],dons=adminCache.donations||[],vols=adminCache.volunteers||[];
+ var unread=msgs.filter(function(m){return String(m.status||'new')==='new'}).length;
+ var running=projects.filter(function(p){return String(p.status||'').indexOf('চলমান')>=0}).length;
+ var published=news.filter(function(n){return String(n.status||'published')==='published'}).length;
+ var todayDons=dons.filter(function(d){return admIsToday(d.date)});
+ var todayTotal=todayDons.reduce(function(a,d){return a+(Number(d.amount)||0)},0);
+ var totalDon=dons.reduce(function(a,d){return a+(Number(d.amount)||0)},0);
+ var chipLabel=todayDons.length?'আজকের দান':'মোট দান',chipVal=todayDons.length?todayTotal:totalDon;
+ var dateStr='';try{dateStr=new Intl.DateTimeFormat('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch(e){dateStr=admDateBn(new Date().toISOString())}
+ var recentProj=projects.slice().sort(function(a,b){return (b.id||0)-(a.id||0)}).slice(0,4);
+ var recentDon=dons.slice(0,5);
+ var stats=[
+  ['projects','s-em','mosque',projects.length,'প্রকল্প','মোট '+bn(projects.length)+'টি প্রকল্প'+(running?' • '+bn(running)+'টি চলমান':'')],
+  ['news','s-blue','news',news.length,'খবর','মোট '+bn(news.length)+'টি খবর'+(published?' • '+bn(published)+'টি প্রকাশিত':'')],
+  ['publications','s-gold','book',pubs.length,'প্রকাশনা','মোট '+bn(pubs.length)+'টি বই ও পত্রিকা'],
+  ['messages','s-pink','mail',msgs.length,'বার্তা',unread?bn(unread)+'টি অপঠিত বার্তা ●':'সব বার্তা পড়া হয়েছে ✓']
+ ];
+ var h='<div class="admAnim">'
+ +'<div class="admGreet"><div class="admGreetIn"><div class="admGreetTxt"><div class="admSalam">আসসালামু আলাইকুম 🌙</div><h2>স্বাগতম, অ্যাডমিন</h2>'
+ +'<div class="admGreetDate">'+admIco('cal')+'<span>আজ '+esc(dateStr)+'</span></div>'
+ +'<div class="admGreetBtns"><button class="admGoldBtn" onclick="adminLoad(\'projects\')">প্রকল্প দেখুন →</button><button class="admGlassBtn" onclick="admOpenSheet(\'add\')">'+admIco('plus')+' নতুন যোগ করুন</button></div></div>'
+ +'<div class="admTodayChip"><span class="admChipIco">'+admIco('heart')+'</span><span><small>'+chipLabel+'</small><b>৳ '+bn(chipVal)+'</b></span></div>'
+ +'</div></div>'
+ +'<div class="admStats">'+stats.map(function(s){return '<button class="admStat '+s[1]+'" onclick="adminLoad(\''+s[0]+'\')"><span class="admStatIco">'+admIco(s[2])+'</span><span class="admStatNum">'+bn(s[3])+'</span><span class="admStatName">'+s[4]+'</span><span class="admStatSub">'+s[5]+'</span></button>'}).join('')+'</div>'
+ +'<div class="admMiniStats">'
+ +'<button class="admMini" onclick="adminLoad(\'donations\')"><span class="admStatIco" style="background:linear-gradient(145deg,#12A173,#065F46)">'+admIco('heart')+'</span><span><small>মোট অনুদান ('+bn(dons.length)+'টি)</small><b>৳ '+bn(totalDon)+'</b></span><span class="admGo">›</span></button>'
+ +'<button class="admMini" onclick="adminLoad(\'volunteers\')"><span class="admStatIco" style="background:linear-gradient(145deg,#E9C85C,#92700C)">'+admIco('hand')+'</span><span><small>স্বেচ্ছাসেবী আবেদন</small><b>'+bn(vols.length)+' জন</b></span><span class="admGo">›</span></button>'
+ +'</div>'
+ +'<div class="admSecHead"><h3>দ্রুত অ্যাকশন</h3><button class="admSeeAll" onclick="admOpenSheet(\'more\')">সব দেখুন ›</button></div>'
+ +'<div class="admQuick">'
+ +'<button onclick="admQuickAdd(\'news\')"><span class="admQTile">'+admIco('doc')+'</span>খবর যোগ</button>'
+ +'<button onclick="adminLoad(\'projects\')"><span class="admQTile">'+admIco('mosque')+'</span>প্রকল্প</button>'
+ +'<button onclick="adminLoad(\'gallery\')"><span class="admQTile">'+admIco('image')+'</span>গ্যালারি</button>'
+ +'<button onclick="adminLoad(\'settings\')"><span class="admQTile">'+admIco('gear')+'</span>সেটিংস</button>'
+ +'</div>'
+ +'<div class="admSecHead"><h3>সাম্প্রতিক প্রকল্প</h3><button class="admSeeAll" onclick="adminLoad(\'projects\')">দেখুন সব ›</button></div>';
+ if(recentProj.length){
+  h+='<div class="admProjGrid">'+recentProj.map(function(p){
+   return '<article class="admProj">'+admImg(imgFor(p),p.title,'')
+    +'<div class="admProjBody"><h4>'+esc(p.title)+'</h4><div>'+admStatusPill(p.status||'চলমান')+'</div>'
+    +'<div class="admBar"><i style="width:'+pct(p)+'%"></i></div>'
+    +'<div class="admProjMeta"><span>সংগৃহীত <b>৳ '+bn(p.collected_amount)+'</b></span><span>/ লক্ষ্য <b>৳ '+bn(p.goal_amount)+'</b></span><span class="admProjPct">'+bn(pct(p))+'%</span></div>'
+    +'<div class="admProjFoot"><button class="admBtn sm" onclick="adminGoEdit(\'projects\','+Number(p.id)+')">'+admIco('edit')+' সম্পাদনা</button></div>'
+    +'</div></article>'}).join('')+'</div>';
+ }else{
+  h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco('mosque')+'</span><b>এখনো কোনো প্রকল্প নেই</b>প্রথম প্রকল্পটি যোগ করে শুরু করুন।<p><button class="admBtn gold" onclick="admQuickAdd(\'projects\')">＋ প্রকল্প যোগ করুন</button></p></div>';
+ }
+ h+='<div class="admSecHead"><h3>সাম্প্রতিক দান</h3><button class="admSeeAll" onclick="adminLoad(\'donations\')">দেখুন সব ›</button></div>';
+ if(recentDon.length){
+  h+='<div class="admListCard">'+recentDon.map(function(d,i){
+   return '<div class="admRow">'+admAva(d.donor_name,i)
+    +'<div class="admRowMain"><b>'+esc(d.donor_name||'নাম প্রকাশে অনিচ্ছুক')+'</b><small>'+esc(d.project||'সাধারণ অনুদান')+(d.date?' • '+esc(admDateBn(d.date)):'')+(d.method?' • '+esc(d.method):'')+'</small></div>'
+    +'<div class="admRowAmt"><b>৳ '+bn(d.amount)+'</b>'+admStatusPill(d.status||'pending')+'</div></div>'}).join('')+'</div>';
+ }else{
+  h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco('heart')+'</span><b>এখনো কোনো অনুদানের তথ্য আসেনি</b>ওয়েবসাইট থেকে অনুদানের তথ্য জমা হলেই এখানে দেখা যাবে।</div>';
+ }
+ h+='</div>';
+ main.innerHTML=h;
+}
+var ADM_FIELD_LABEL={title:'শিরোনাম',slug:'স্লাগ (ইংরেজি লিংক)',category:'বিভাগ',image:'ছবির লিংক',summary:'সংক্ষিপ্ত বিবরণ',content:'বিস্তারিত লেখা',date:'তারিখ',status:'অবস্থা',description:'বিবরণ',goal_amount:'লক্ষ্য বাজেট (টাকা)',collected_amount:'সংগৃহীত (টাকা)',goal_label:'লক্ষ্যের বিবরণ',serial:'ক্রমিক নম্বর',author:'লেখক / প্রকাশক',cover:'প্রচ্ছদের ছবির লিংক',pages:'পৃষ্ঠা সংখ্যা',price:'মূল্য',album:'অ্যালবাম',name:'নাম',designation:'পদবি',photo:'ছবির লিংক',phone:'মোবাইল নম্বর',duty:'দায়িত্ব'};
+var ADM_FIELD_HINT={slug:'খালি রাখলে শিরোনাম থেকে নিজে তৈরি হবে',image:'যেমন: /img/winter.webp',cover:'যেমন: /img/tinoti-cover.webp',photo:'যেমন: /img/director.webp',status:'যেমন: চলমান / পরিকল্পনাধীন / সম্পন্ন',date:'যেমন: ২০২৬-১২-২০'};
+function admFieldHtml(tab,c){
+ var label=ADM_FIELD_LABEL[c]||c,hint=ADM_FIELD_HINT[c];
+ if(tab==='news'&&c==='status')hint='published = প্রকাশিত, draft = খসড়া';
+ var wide=(c==='description'||c==='content'||c==='summary'||c==='title'||c==='goal_label'||c==='duty');
+ var input;
+ if(c==='description'||c==='content'||c==='summary')input='<textarea name="'+c+'" rows="'+(c==='content'?6:3)+'" placeholder="'+esc(label)+' লিখুন"></textarea>';
+ else if(c==='goal_amount'||c==='collected_amount'||c==='serial')input='<input name="'+c+'" type="number" min="0" inputmode="numeric" placeholder="0">';
+ else input='<input name="'+c+'" placeholder="'+esc(label)+' লিখুন">';
+ return '<div class="admField'+(wide?' wide':'')+'"><label>'+esc(label)+(hint?' <small>— '+esc(hint)+'</small>':'')+'</label>'+input+'</div>';
+}
+function admCardHtml(tab,r,i){
+ var search=esc(Object.keys(r).map(function(k){return r[k]==null?'':String(r[k])}).join(' ').toLowerCase());
+ var head='',meta='',extra='';
+ if(tab==='projects'){
+  head=admImg(imgFor(r),r.title,'admThumb');
+  meta='<div>'+admStatusPill(r.status)+'</div><div class="admBar"><i style="width:'+pct(r)+'%"></i></div>'
+   +'<div class="admProjMeta"><span>সংগৃহীত <b>৳ '+bn(r.collected_amount)+'</b></span><span>/ লক্ষ্য <b>৳ '+bn(r.goal_amount)+'</b></span><span class="admProjPct">'+bn(pct(r))+'%</span></div>'
+   +(r.goal_label?'<div class="admMeta">🎯 '+esc(r.goal_label)+'</div>':'');
+ }else if(tab==='news'){
+  head=admImg(imgFor(r),r.title,'admThumb');
+  meta='<div class="admMeta">'+(r.category?'🗂️ '+esc(r.category):'')+(r.date?' • 📅 '+esc(r.date):'')+'</div><div style="margin-top:5px">'+admStatusPill(r.status||'published')+'</div>'
+   +(r.summary?'<div class="admMeta">'+esc(String(r.summary).slice(0,110))+'</div>':'');
+ }else if(tab==='publications'){
+  head=admImg(imgFor(r),r.title,'admThumb');
+  meta='<div class="admMeta">'+(r.author?'✍️ '+esc(r.author)+'<br>':'')+(r.pages?'📄 পৃষ্ঠা: '+esc(r.pages)+' • ':'')+(r.price?'💰 মূল্য: '+esc(r.price):'')+'</div><div style="margin-top:5px">'+admStatusPill(r.status)+'</div>';
+ }else if(tab==='gallery'){
+  head=admImg(r.image||'/img/logo.webp',r.title,'admThumb');
+  meta='<div class="admMeta">'+(r.album?'🗂️ অ্যালবাম: '+esc(r.album)+'<br>':'')+esc(String(r.description||'').slice(0,110))+'</div>';
+ }else if(tab==='committee'){
+  head=r.photo?admImg(r.photo,r.name,'admThumb'):admAva(r.name,i);
+  meta='<div class="admMeta">'+(r.designation?'<b style="color:#92700C">'+esc(r.designation)+'</b><br>':'')+(r.duty?esc(r.duty)+'<br>':'')+(r.phone?'📞 <a href="tel:'+esc(String(r.phone).replace(/[^0-9+]/g,''))+'">'+esc(r.phone)+'</a>':'')+'</div>';
+ }else if(tab==='messages'){
+  head=admAva(r.name,i);
+  meta='<div class="admMeta">'+(r.subject?'📌 <b>'+esc(r.subject)+'</b><br>':'')+esc(String(r.message||'').slice(0,220))+'<br>📞 <a href="tel:'+esc(String(r.phone||'').replace(/[^0-9+]/g,''))+'">'+esc(r.phone||'')+'</a>'+(r.date?' • 📅 '+esc(admDateBn(r.date)):'')+'</div><div style="margin-top:5px">'+admStatusPill(r.status||'new')+'</div>';
+ }else if(tab==='volunteers'){
+  head=admAva(r.name,i);
+  meta='<div class="admMeta">'+(r.interest?'🙋 '+esc(r.interest)+'<br>':'')+(r.address?'📍 '+esc(r.address)+'<br>':'')+(r.message?esc(String(r.message).slice(0,180))+'<br>':'')+'📞 <a href="tel:'+esc(String(r.phone||'').replace(/[^0-9+]/g,''))+'">'+esc(r.phone||'')+'</a>'+(r.date?' • 📅 '+esc(admDateBn(r.date)):'')+'</div><div style="margin-top:5px">'+admStatusPill(r.status||'new')+'</div>';
+ }else if(tab==='donations'){
+  head=admAva(r.donor_name,i);
+  meta='<div class="admMeta"><b style="color:var(--deep);font-size:18px">৳ '+bn(r.amount)+'</b>'+(r.method?' • '+esc(r.method):'')+'<br>'+esc(r.project||'সাধারণ অনুদান')+(r.reference?'<br>রেফারেন্স: '+esc(r.reference):'')+'<br>📞 <a href="tel:'+esc(String(r.phone||'').replace(/[^0-9+]/g,''))+'">'+esc(r.phone||'')+'</a>'+(r.date?' • 📅 '+esc(admDateBn(r.date)):'')+'</div><div style="margin-top:5px">'+admStatusPill(r.status||'pending')+'</div>';
+ }
+ var title=r.title||r.name||r.donor_name||('#'+r.id);
+ var cols=ADMIN_TABLES[tab];
+ return '<article class="admCard" data-search="'+search+'">'+head
+  +'<div class="admCardBody"><h4>'+esc(title)+'</h4>'+meta
+  +'<div class="admCardFoot">'+(cols?'<button class="admBtn sm" onclick="editRow('+Number(r.id)+')">'+admIco('edit')+' সম্পাদনা</button>':'')
+  +'<button class="admBtn sm danger" onclick="delRow('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button>'
+  +'<span class="admIdChip">ID '+bn(r.id)+'</span></div></div></article>';
+}
+function admListPage(main,tab,rows){
+ var cols=ADMIN_TABLES[tab];
+ var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco(admTabIcon(tab))+'</span>'
+  +'<span><h2>'+admTabName(tab)+'</h2><p>'+(ADM_SUB[tab]||'')+' • মোট '+bn(rows.length)+'টি</p></span>'
+  +(cols?'<button class="admBtn gold" onclick="admScrollForm()">＋ নতুন যোগ করুন</button>':'')+'</div>';
+ if(rows.length>3)h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="খুঁজুন…" oninput="admFilter(this.value)" aria-label="খুঁজুন"></div>';
+ if(rows.length){
+  h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){return admCardHtml(tab,r,i)}).join('')+'</div>'
+   +'<div class="admEmpty" id="admNoMatch" style="display:none;margin-top:16px"><b>কিছু পাওয়া যায়নি</b>অন্য শব্দ দিয়ে খুঁজে দেখুন।</div>';
+ }else{
+  h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco(admTabIcon(tab))+'</span><b>কোনো তথ্য নেই</b>'+(cols?'নিচের ফরম থেকে প্রথমটি যোগ করুন।':'ওয়েবসাইট থেকে তথ্য এলেই এখানে দেখা যাবে।')+'</div>';
+ }
+ if(cols){
+  h+='<form class="admFormCard" id="crudForm" onsubmit="return saveRow(event)"><div class="admFormHead"><span class="admPHIco">'+admIco('edit')+'</span><span><h3 id="crudTitle">নতুন '+admTabName(tab)+' যোগ করুন</h3><p>সব তথ্য ঠিকভাবে লিখে সংরক্ষণ করুন</p></span></div>'
+   +'<input type="hidden" name="id"><div class="msg" id="crudMsg"></div>'
+   +'<div class="admFields">'+cols.map(function(c){return admFieldHtml(tab,c)}).join('')+'</div>'
+   +'<div class="admFormBtns"><button class="admBtn">'+admIco('check')+' সংরক্ষণ করুন</button>'
+   +'<button type="button" class="admBtn ghost" onclick="admClearForm()">পরিষ্কার করুন</button></div></form>';
+ }
+ h+='</div>';
+ main.innerHTML=h;
+}
+window.admFilter=function(q){q=String(q||'').trim().toLowerCase();var shown=0;
+ document.querySelectorAll('#admCards .admCard').forEach(function(c){var ok=!q||(c.dataset.search||'').indexOf(q)>=0;c.style.display=ok?'':'none';if(ok)shown++});
+ var nm=document.getElementById('admNoMatch');if(nm)nm.style.display=shown?'none':'block'};
+window.admClearForm=function(){var f=document.getElementById('crudForm');if(!f)return;f.reset();var idEl=f.elements['id'];if(idEl)idEl.value='';
+ document.getElementById('crudTitle').textContent='নতুন '+admTabName(adminTab)+' যোগ করুন';
+ var m=document.getElementById('crudMsg');if(m){m.className='msg';m.textContent=''}};
+window.editRow=function(id){var r=adminRows.find(function(x){return Number(x.id)===Number(id)});var f=document.getElementById('crudForm');if(!r||!f)return;
+ Object.keys(r).forEach(function(k){if(f.elements[k])f.elements[k].value=r[k]==null?'':r[k]});
+ document.getElementById('crudTitle').textContent='সম্পাদনা করুন — '+(r.title||r.name||('ID '+id));
+ admFocusForm()};
+window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){if(v!=='')b[k]=v});
+ var id=b.id;delete b.id;
+ fetch('/api/admin/'+adminTab+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+ .then(function(r){return r.json()}).then(function(d){if(d.ok){adminLoad(adminTab);loadData()}else{var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}})
+ .catch(function(){var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+window.delRow=function(id){if(!confirm('নিশ্চিতভাবে মুছে ফেলবেন? এই তথ্য আর ফেরত পাওয়া যাবে না।'))return;
+ fetch('/api/admin/'+adminTab+'/'+id,{method:'DELETE'}).then(function(){adminLoad(adminTab);loadData()})};
+function admSettings(main,rows){
+ var vals={};rows.forEach(function(r){vals[r.key]=r.value});
+ var FIELDS=[['প্রতিষ্ঠানের তথ্য','নাম, ঠিকানা ও যোগাযোগ','mosque',[['site_name','প্রতিষ্ঠানের নাম'],['site_name_en','ইংরেজি নাম'],['slogan','স্লোগান'],['address','ঠিকানা'],['mobile','মোবাইল / WhatsApp'],['email','ইমেইল'],['office_time','অফিস সময়'],['founded','প্রতিষ্ঠার সাল'],['registration','নিবন্ধন নম্বর'],['facebook','Facebook লিংক'],['instagram','Instagram লিংক']]],
+ ['অনুদানের নম্বর','অনুদানের নম্বরগুলো এখান থেকে বদলানো যায়।','heart',[['bkash','বিকাশ নম্বর'],['rocket','রকেট নম্বর'],['nagad','নগদ নম্বর'],['bank','ব্যাংক তথ্য (ব্যাংক, শাখা, অ্যাকাউন্ট)']]],
+ ['হোমপেজ পরিসংখ্যান','হোমপেজে দেখানো সংখ্যাগুলো এখান থেকে বদলানো যায়','doc',[['stat_books','বিনামূল্যে বিতরণকৃত বই'],['stat_people','উপকারভোগী মানুষ'],['stat_winter','শীতবস্ত্র পাওয়া পরিবার'],['stat_students','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['stat_volunteers','স্বেচ্ছাসেবী'],['stat_followers','অনলাইন অনুসারী']]],
+ ['ওয়েবসাইটের লেখা','হিরো, পরিচালক ও ফুটারের লেখা','edit',[['hero_title','হিরো শিরোনাম'],['director_name','পরিচালকের নাম'],['director_title','পরিচালকের পদবি/শিক্ষা'],['director_message','পরিচালকের বাণী'],['footer_about','ফুটারের পরিচিতি লেখা']]]];
+ var seen={};
+ var groups=FIELDS.map(function(g){return '<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco(g[2])+'</span><span><h4>'+g[0]+'</h4><p>'+g[1]+'</p></span></div><div class="admFields">'
+  +g[3].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];
+   var long=(f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address'||f[0]==='site_name'||f[0]==='slogan'||f[0]==='hero_title'||f[0]==='director_title');
+   return '<div class="admField'+(long?' wide':'')+'"><label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="'+(f[0]==='director_message'?5:2)+'">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')+'</div>'}).join('')
+  +'</div></div>'}).join('');
+ var extra=rows.filter(function(r){return !seen[r.key]}).map(function(r){return '<div class="admField"><label>'+esc(r.key)+'</label><input name="'+esc(r.key)+'" value="'+esc(r.value)+'"></div>'}).join('');
+ main.innerHTML='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('gear')+'</span><span><h2>সেটিংস</h2><p>সব তথ্য এখান থেকে বদলানো যায়। বদলে সংরক্ষণ করলেই ওয়েবসাইটে দেখা যাবে।</p></span><button class="admBtn gold" type="submit" form="admSettingsForm">✓ সংরক্ষণ করুন</button></div>'
+  +'<form id="admSettingsForm" onsubmit="return saveSettings(event)"><div class="msg" id="smsg"></div>'+groups
+  +(extra?'<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('grid')+'</span><span><h4>অন্যান্য সেটিংস</h4><p>অতিরিক্ত তথ্যসমূহ</p></span></div><div class="admFields">'+extra+'</div></div>':'')
+  +'<div class="admSaveBar"><button class="admBtn gold">'+admIco('check')+' সব সেটিংস সংরক্ষণ করুন</button></div></form></div>';
+}
+window.saveSettings=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  var m=document.getElementById('smsg');if(m){m.className='msg '+(d.ok?'ok':'err');m.textContent=d.ok?'সংরক্ষণ হয়েছে ✓':(d.error||'সমস্যা হয়েছে')}
+  if(d.ok){loadData();window.scrollTo({top:0,behavior:'smooth'})}}).catch(function(){var m=document.getElementById('smsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+
+function loadData(){return fetch('/api/bootstrap').then(function(r){return r.json()}).then(function(d){D=d;applySettings();if(location.pathname.replace(/\/$/,'')!=='/admin')render();else observeReveals()}).catch(function(){if(location.pathname.replace(/\/$/,'')!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
+
+/* bold digits everywhere */
+function boldDigits(root){if(!root)return;var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+ if(!/[0-9০-৯]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+ var p=n.parentNode;if(!p)return NodeFilter.FILTER_REJECT;
+ var tag=p.nodeName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA'||tag==='OPTION'||tag==='INPUT')return NodeFilter.FILTER_REJECT;
+ if(p.classList&&p.classList.contains('num'))return NodeFilter.FILTER_REJECT;
+ return NodeFilter.FILTER_ACCEPT}});
+ var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(function(n){var frag=document.createDocumentFragment();
+  n.nodeValue.split(/([0-9০-৯]+)/).forEach(function(part){if(!part)return;
+   if(/^[0-9০-৯]+$/.test(part)){var b=document.createElement('b');b.className='num';b.textContent=part;frag.appendChild(b)}
+   else frag.appendChild(document.createTextNode(part))});
+  n.parentNode.replaceChild(frag,n)})}
+var boldGuard=false;
+function boldAll(){if(boldGuard)return;boldGuard=true;try{boldDigits(document.body)}finally{setTimeout(function(){boldGuard=false},50)}}
+if('MutationObserver' in window){var boldTimer=null;new MutationObserver(function(){if(boldGuard)return;clearTimeout(boldTimer);boldTimer=setTimeout(boldAll,120)}).observe(document.body,{childList:true,subtree:true})}
+
+
+export function bootSite(){document.documentElement.classList.add('js-anim');boldAll();render();loadData();}
+export function renderSite(){render();if(D)applySettings();boldAll();}
