@@ -1,0 +1,85 @@
+const ROOT_HTML=/*ROOT_HTML*/"";
+// DHIFB — Darul Hadeeth Islamic Foundation Bangladesh
+// API for the Next.js site (Pages advanced mode _worker.js). No secrets in code.
+const TABLES = {
+  news:["title","slug","category","image","summary","content","date","status"],
+  projects:["title","slug","image","description","goal_amount","collected_amount","goal_label","status","serial"],
+  publications:["title","slug","author","cover","pages","price","description","status"],
+  gallery:["title","album","image","description"],
+  committee:["name","designation","photo","phone","duty","serial"],
+};
+const READ_TABLES = ["donations","messages","volunteers"];
+function json(o,s=200,extra={}){return new Response(JSON.stringify(o),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extra}})}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function rnd(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function body(req){try{return await req.json()}catch{return{}}}
+async function auth(req,env){
+  const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);if(!m)return null;
+  const r=await env.DB.prepare("SELECT s.admin_id,a.username FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token=? AND s.expires_at>?").bind(m[1],Date.now()).first();
+  return r||null;
+}
+async function api(req,env,url){
+  const p=url.pathname;
+  if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
+  if(p==="/api/bootstrap"){
+    const q=async(sql)=>{const r=await env.DB.prepare(sql).all();return r.results};
+    const [settings,projects,news,publications,gallery,committee]=await Promise.all([
+      q("SELECT key,value FROM settings"),q("SELECT * FROM projects ORDER BY serial,id"),
+      q("SELECT * FROM news WHERE status='published' ORDER BY date DESC,id DESC"),
+      q("SELECT * FROM publications ORDER BY id"),q("SELECT * FROM gallery ORDER BY id"),
+      q("SELECT * FROM committee ORDER BY serial,id")]);
+    const S={};settings.forEach(r=>S[r.key]=r.value);
+    return json({settings:S,projects,news,publications,gallery,committee});
+  }
+  if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
+    await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
+  if(req.method==="POST"&&p==="/api/volunteer"){const b=await body(req);if(!b.name||!b.phone)return json({error:"নাম ও মোবাইল আবশ্যক"},400);
+    await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
+  if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);if(!b.phone||!b.amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
+    await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project) VALUES(?,?,?,?,?,?)").bind(String(b.donor_name||"নাম প্রকাশে অনিচ্ছুক").slice(0,120),String(b.phone).slice(0,30),parseInt(b.amount)||0,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200)).run();return json({ok:true,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
+  if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null})}
+  if(req.method==="POST"&&p==="/api/admin/setup"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();if(r.c>0)return json({error:"অ্যাডমিন ইতিমধ্যে তৈরি হয়েছে"},400);
+    const b=await body(req);if(!b.username||!b.password||String(b.password).length<8)return json({error:"ইউজারনেম ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন"},400);
+    const salt=rnd(16);const hash=await sha(salt+":"+b.password);
+    const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(String(b.username).slice(0,60),hash,salt).run();
+    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+7*864e5).run();
+    return json({ok:true},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
+  if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
+    if(!a||await sha(a.salt+":"+String(b.password||""))!==a.password_hash)return json({error:"ইউজারনেম বা পাসওয়ার্ড ভুল"},401);
+    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,a.id,Date.now()+7*864e5).run();
+    return json({ok:true,username:a.username},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
+  if(req.method==="POST"&&p==="/api/admin/logout"){const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);if(m)await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(m[1]).run();
+    return json({ok:true},200,{"Set-Cookie":"dhifb_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"})}
+  if(p.startsWith("/api/admin/")){
+    const a=await auth(req,env);if(!a)return json({error:"লগইন প্রয়োজন"},401);
+    const parts=p.split("/").filter(Boolean); // api,admin,table,id?
+    const table=parts[2],id=parts[3];
+    if(table==="settings"&&req.method==="GET"){const r=await env.DB.prepare("SELECT key,value FROM settings").all();return json({rows:r.results})}
+    if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();return json({ok:true})}
+    if(READ_TABLES.includes(table)&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC LIMIT 200").all();return json({rows:r.results})}
+    if(READ_TABLES.includes(table)&&req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
+    if(!TABLES[table])return json({error:"অজানা টেবিল"},404);
+    if(req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC").all();return json({rows:r.results})}
+    const b=await body(req);const cols=TABLES[table].filter(c=>b[c]!==undefined);
+    if(req.method==="POST"&&!id){if(!cols.length)return json({error:"তথ্য নেই"},400);
+      if(b.title&&cols.includes("slug")&&!b.slug)b.slug=String(b.title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36),cols.push("slug");
+      const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();return json({ok:true,id:ins.meta.last_row_id})}
+    if((req.method==="PUT"||req.method==="POST")&&id){if(!cols.length)return json({error:"তথ্য নেই"},400);
+      await env.DB.prepare("UPDATE "+table+" SET "+cols.map(c=>c+"=?").join(",")+" WHERE id=?").bind(...cols.map(c=>b[c]),id).run();return json({ok:true})}
+    if(req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
+  }
+  return json({error:"Not found"},404);
+}
+export default{async fetch(req,env){
+  const url=new URL(req.url);
+  if(url.pathname.startsWith("/api/")){try{return await api(req,env,url)}catch(e){return json({error:"সার্ভার সমস্যা",detail:String(e).slice(0,200)},500)}}
+  if(url.pathname==="/robots.txt")return new Response("User-agent: *\nAllow: /\n",{headers:{"Content-Type":"text/plain"}});
+  let res;
+  if(url.pathname==="/")return new Response(ROOT_HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300"}});
+  else res=await env.ASSETS.fetch(req);
+  if(res.status===404&&!url.pathname.includes(".")){
+    const u2=new URL(req.url);u2.pathname=url.pathname.replace(/\/$/,"")+"/index.html";
+    res=await env.ASSETS.fetch(new Request(u2,req));
+  }
+  return res;
+}};
