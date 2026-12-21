@@ -53,31 +53,47 @@ export function Footer() {
   return (
     <>
       <footer>
+        <div className="footArch" aria-hidden="true"><span>✦</span></div>
         <div className="wrap">
-          <div className="footGrid">
+          <div className="footCta">
             <div>
+              <h3>🤲 মাসিক দাতা হয়ে দ্বীনি কাজের অংশীদার হোন</h3>
+              <p>মাসে মাত্র ১০০ টাকা থেকে শুরু — আপনার নিয়মিত সহযোগিতায় চলবে দাওয়াহ, বই বিতরণ ও মানবিক সেবা, ইনশাআল্লাহ।</p>
+            </div>
+            <div className="footCtaBtns">
+              <a className="btn gold" href="/monthly-donor">মাসিক দাতা হোন</a>
+              <a className="btn footGhost" href="/donate">অনুদান করুন</a>
+            </div>
+          </div>
+          <div className="footGrid">
+            <div className="footBrand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="footLogo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width={92} height={92} />
               <h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</h3>
+              <span className="footSlogan">🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
               <p id="footAbout">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।</p>
-              <div className="socialRow">
-                <a href="https://www.facebook.com/dhifb" target="_blank" rel="noopener">📘 Facebook</a>
-                <a href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener">📸 Instagram</a>
-                <a href="https://wa.me/8801744976077" target="_blank" rel="noopener">💬 WhatsApp</a>
+              <div className="socialRow" id="socialRow">
+                <a id="socFb" className="socPill fb" href="https://www.facebook.com/dhifb" target="_blank" rel="noopener" aria-label="Facebook পেজ"><span className="socIco">f</span>Facebook</a>
+                <a id="socIg" className="socPill ig" href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener" aria-label="Instagram"><span className="socIco">◎</span>Instagram</a>
+                <a id="socYt" className="socPill yt" href="/video" aria-label="YouTube — Darul Hadeeth TV"><span className="socIco">▶</span>YouTube</a>
+                <a id="socWa" className="socPill wa" href="https://wa.me/8801744976077" target="_blank" rel="noopener" aria-label="WhatsApp"><span className="socIco">💬</span>WhatsApp</a>
               </div>
             </div>
             <div>
               <h3>দ্রুত লিংক</h3>
               <div className="footLinks">
-                <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/departments">সেবা সমূহ</a><a href="/activities">কার্যক্রম</a><a href="/committee">কমিটি</a>
+                <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/activities">কার্যক্রম</a><a href="/committee">কমিটি</a>
                 <a href="/projects">প্রকল্প</a><a href="/publications">প্রকাশনা</a><a href="/news">খবর</a>
                 <a href="/gallery">গ্যালারি</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a><a href="/faq">সাধারণ প্রশ্ন</a>
               </div>
             </div>
             <div>
-              <h3>অনুদান পাঠান</h3>
-              <div id="footPay" />
-              <p style={{ fontSize: 14 }}>টাকা পাঠিয়ে স্ক্রিনশটসহ WhatsApp-এ জানান।</p>
+              <h3>আমাদের সেবা</h3>
+              <div className="footLinks">
+                <a href="/departments">সেবা সমূহ</a><a href="/education">প্রাইভেট ও কোচিং সেন্টার</a><a href="/library">দারুল হাদীছ লাইব্রেরী</a>
+                <a href="/video">দারুল হাদীছ মিডিয়া</a><a href="/publications">প্রকাশনা বিভাগ</a><a href="/contact">ফৎওয়া হটলাইন</a>
+                <a href="/education">কুইজ প্রতিযোগিতা</a><a href="/projects">ভবিষ্যৎ পরিকল্পনা</a>
+              </div>
             </div>
             <div>
               <h3>যোগাযোগ</h3>
