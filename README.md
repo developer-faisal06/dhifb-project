@@ -79,6 +79,7 @@ This website was designed and developed by **Noman (FS Noman)**, a web developer
 
 - **Next.js** (App Router) ও **React** — আধুনিক, দ্রুত ও নির্ভরযোগ্য ওয়েবসাইট কাঠামো
 - **TypeScript** — নিরাপদ ও পরিষ্কার কোড
+- **GSAP** ও **tsParticles** — হিরো লোগোর মসৃণ অ্যানিমেশন, মোশন ও পার্টিকল ইফেক্ট
 - **HTML5** ও **CSS3** — আধুনিক লেআউট, গ্রেডিয়েন্ট, গ্লাস ইফেক্ট ও মসৃণ অ্যানিমেশন
 - **Responsive Design** — মোবাইল, ট্যাব ও কম্পিউটার সব স্ক্রিনে সুন্দরভাবে মানানসই
 - **Hind Siliguri** ফন্ট — পরিষ্কার ও পাঠযোগ্য বাংলা টাইপোগ্রাফি
