@@ -177,21 +177,43 @@ function aboutPage(){
  h+=aboutSec('আমাদের কার্যক্রম','কার্যক্রম সমূহ',
   aboutList(actList().map(function(a){return esc(a[2]||a[1])}),2),'সব কার্যক্রম দেখুন','/activities',0);
  /* ৬ পরিসংখ্যান */
- var stats=[[S('stat_books','৩,০০০+'),'বই বিতরণ'],[S('stat_people','২,৫০০+'),'উপকারভোগী'],[S('stat_winter','৫০০+'),'শীতবস্ত্র পাওয়া পরিবার'],[S('stat_students','১,০০০+'),'শিক্ষার্থী'],[S('stat_volunteers','২৫'),'স্বেচ্ছাসেবী'],[S('stat_followers','১০,০০০+'),'অনলাইন অনুসারী']];
+ var stats=[['📚',S('stat_books','৩,০০০+'),'বই বিতরণ'],['🤲',S('stat_people','২,৫০০+'),'উপকারভোগী'],['🧣',S('stat_winter','৫০০+'),'শীতবস্ত্র পাওয়া পরিবার'],['🎓',S('stat_students','১,০০০+'),'শিক্ষার্থী'],['💚',S('stat_volunteers','২৫'),'স্বেচ্ছাসেবী'],['🌐',S('stat_followers','১০,০০০+'),'অনলাইন অনুসারী']];
  h+=aboutSec('এক নজরে','আমাদের অর্জন এক নজরে',
-  '<div class="aboutStats">'+stats.map(function(s){return '<div class="aboutStat"><b>'+esc(bnDigits(s[0]))+'</b><span>'+s[1]+'</span></div>'}).join('')+'</div>',
-  'আমাদের প্রকল্প দেখুন','/projects',1);
+  '<div class="aboutStats">'+stats.map(function(s){
+   var raw=String(s[1]).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)});
+   var num=parseFloat(raw.replace(/[^0-9.]/g,''))||0;
+   var suffix=/\+/.test(raw)?'+':'';
+   return '<div class="aboutStat"><span class="aboutStatIcon" aria-hidden="true">'+s[0]+'</span><b class="aboutStatNum" data-count="'+num+'" data-suffix="'+suffix+'">'+esc(bnDigits(s[1]))+'</b><span class="aboutStatLabel">'+s[2]+'</span></div>'}).join('')+'</div>',
+  'আমাদের প্রকল্প দেখুন','/projects',1,'aboutStatsSec');
  /* ৭ পরিচালক */
  h+=aboutSec('পরিচালকের বাণী',esc(S('director_name','এম ওমর ফারুক'))+' — '+esc(S('director_title','প্রতিষ্ঠাতা ও পরিচালক')),
   '<blockquote class="aboutQuote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</blockquote>'
   +'<p class="aboutEdu">কামিল মাস্টার্স প্রথম শ্রেণি, হাদীস বিভাগ, ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা।</p>',
   'পরিচালক সম্পর্কে জানুন','/director',0);
- /* ৮ কমিটি */
- var comm=(D.committee||[]).map(function(c){
-  if(!c.name||c.name==='নাম শীঘ্রই প্রকাশিত হবে')return '<b>'+esc(c.designation)+'</b> — নাম শীঘ্রই প্রকাশিত হবে';
-  return '<b>'+esc(c.name)+'</b> — '+esc(c.designation)});
+ /* ৮ কমিটি — card carousel + developer credit card */
+ var commCards=(D.committee||[]).map(function(c,ci){
+  var hasName=c.name&&c.name!=='নাম শীঘ্রই প্রকাশিত হবে';
+  var photo=c.photo||'/img/committee-avatar.webp';
+  return '<article class="commCard cardClickable"><a class="cardLink" href="/committee/'+(ci+1)+'" aria-label="'+esc(hasName?c.name:c.designation)+' — বিস্তারিত"></a>'
+   +'<span class="commNum">'+bn(ci+1)+'</span>'
+   +'<span class="commPhoto"><img src="'+esc(photo)+'" alt="'+esc(hasName?c.name:'পরিচালনা কমিটির সদস্য')+'" width="560" height="560" loading="lazy"></span>'
+   +'<h3>'+esc(hasName?c.name:'নাম শীঘ্রই প্রকাশিত হবে')+'</h3>'
+   +'<p class="commRole">'+esc(c.designation)+'</p>'
+   +(c.duty?'<p class="commDuty">'+esc(c.duty)+'</p>':'')
+   +'<span class="commGo">বিস্তারিত →</span></article>'}).join('');
+ var devCard='<article class="commCard commDevCard"><a class="cardLink" href="https://fsnoman.me" target="_blank" rel="noopener" aria-label="Noman (FS Noman) — fsnoman.me"></a>'
+  +'<span class="commNum">✦</span>'
+  +'<span class="commPhoto"><img src="/img/developer-noman.webp" alt="Noman (FS Noman), Web Developer" width="360" height="360" loading="lazy"></span>'
+  +'<h3>Noman (FS Noman)</h3>'
+  +'<p class="commRole">ওয়েবসাইট তৈরি করেছেন — Web Developer</p>'
+  +'<p class="commDuty">মানুষের কল্যাণ ও ইসলামী দাওয়াতের স্বার্থে তৈরি</p>'
+  +'<span class="commGo">fsnoman.me →</span></article>';
  h+=aboutSec('আমাদের কমিটি','পরিচালনা কমিটি',
-  aboutList(comm,2),'সব কমিটি দেখুন','/committee',1);
+  '<div class="commCarousel"><button type="button" class="commArrow commPrev" aria-label="আগের কমিটি সদস্য">‹</button>'
+  +'<div class="commTrack" tabindex="0" aria-label="পরিচালনা কমিটির সদস্যগণ">'+commCards+devCard+'</div>'
+  +'<button type="button" class="commArrow commNext" aria-label="পরের কমিটি সদস্য">›</button>'
+  +'<div class="commDots" aria-label="কমিটি ক্যারোজেল পেজ"></div></div>',
+  'সব কমিটি দেখুন','/committee',1,'aboutCommSec');
  /* ৯ যোগাযোগ */
  h+=aboutSec('যোগাযোগ করুন','যোগাযোগের তথ্য',
   '<ul class="aboutContact">'
