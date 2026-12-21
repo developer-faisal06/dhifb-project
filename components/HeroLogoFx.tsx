@@ -92,7 +92,10 @@ export default function HeroLogoFx() {
 
       /* tsParticles gold/emerald sparkles around the logo */
       let container: { destroy: () => void; pause: () => void; play: () => void } | undefined;
+      const conn = (navigator as any).connection;
+      const lowEnd = conn?.saveData || /2g/.test(conn?.effectiveType || "") || (navigator.hardwareConcurrency || 8) <= 4;
       try {
+        if (lowEnd) throw new Error("skip particles on low-end");
         await loadSlim(tsParticles);
         if (!cancelled && document.getElementById("heroParticles")) {
           container = (await tsParticles.load({
@@ -103,7 +106,7 @@ export default function HeroLogoFx() {
               detectRetina: false,
               background: { color: "transparent" },
               particles: {
-                number: { value: small ? 34 : 55, density: { enable: false } },
+                number: { value: small ? 16 : 36, density: { enable: false } },
                 color: { value: ["#f5d67b", "#fff7d6", "#a7f3d0", "#c9a227"] },
                 shape: { type: ["circle", "star"] },
                 opacity: {
@@ -157,7 +160,7 @@ export default function HeroLogoFx() {
       };
     };
 
-    const t = setTimeout(start, 60);
+    const t = setTimeout(start, 900);
     return () => { cancelled = true; clearTimeout(t); cleanup?.(); };
   }, [pathname]);
 
