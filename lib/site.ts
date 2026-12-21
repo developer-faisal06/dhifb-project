@@ -31,7 +31,7 @@ var SLUG_IMG={'winter-clothing-2026':'/img/winter-43.webp','free-book-distributi
 function imgFor(o){return (o&&(o.image||o.cover))||SLUG_IMG[o&&o.slug]||'/img/logo.webp'}
 
 function cardLink(href,label){return '<a class="cardLink" href="'+href+'" aria-label="'+esc(label)+'"></a>'}
-function shareBox(){return '<div class="shareBox reveal"><h3>📤 এই পেজটি শেয়ার করুন</h3><p>দ্বীনি কাজের প্রচারে শেয়ার করে সওয়াবের অংশীদার হোন, ইনশাআল্লাহ।</p><div class="shareBtns">'
+function shareBox(plain){var btns='<div class="shareBtns">'
  +'<button type="button" class="shareBtn native" onclick="shareNative()">📱 শেয়ার করুন</button>'
  +'<button type="button" class="shareBtn fb" onclick="shareTo(\'facebook\')" aria-label="Facebook-এ শেয়ার">f Facebook</button>'
  +'<button type="button" class="shareBtn wa" onclick="shareTo(\'whatsapp\')" aria-label="WhatsApp-এ শেয়ার">💬 WhatsApp</button>'
@@ -39,7 +39,9 @@ function shareBox(){return '<div class="shareBox reveal"><h3>📤 এই পে�
  +'<button type="button" class="shareBtn ms" onclick="shareTo(\'messenger\')" aria-label="Messenger-এ শেয়ার">💙 Messenger</button>'
  +'<button type="button" class="shareBtn x" onclick="shareTo(\'x\')" aria-label="X-এ শেয়ার">𝕏 X</button>'
  +'<button type="button" class="shareBtn copyL" onclick="shareCopy(this)">🔗 লিংক কপি</button>'
- +'</div></div>'}
+ +'</div>';
+ if(plain)return btns;
+ return '<div class="shareBox reveal"><h3>📤 এই পেজটি শেয়ার করুন</h3><p>দ্বীনি কাজের প্রচারে শেয়ার করে সওয়াবের অংশীদার হোন, ইনশাআল্লাহ।</p>'+btns+'</div>'}
 window.shareNative=function(){var d={title:document.title,text:document.title,url:location.href};if(navigator.share){navigator.share(d).catch(function(){})}else{shareCopy(null)}};
 window.shareTo=function(net){var u=encodeURIComponent(location.href),t=encodeURIComponent(document.title),url='';
  if(net==='facebook')url='https://www.facebook.com/sharer/sharer.php?u='+u;
@@ -132,6 +134,79 @@ function appealSection(compact){var pts=[S('appeal_1','সত্য প্রক
 function servicesSection(alt,compact){return sec('আমাদের সেবা সমূহ',compact?'':'দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ-এর সেবা সমূহ','<div class="grid">'+svcList().map(svcCard).join('')+'</div>'+(compact?'<p class="appealSign" style="color:#065F46"><b>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</b></p>':'<p class="appealSign" style="color:#065F46"><b>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</b><br>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</p>'),alt,compact?'✦ আমাদের সেবা ✦':undefined)}
 function activitiesSection(alt,compact){return sec('কার্যক্রম সমূহ',compact?'':'দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ-এর কার্যক্রম','<div class="grid">'+actList().map(actCard).join('')+'</div>'+(compact?'':'<p style="text-align:center;margin-top:18px"><b>'+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'</b><br>মোবাইল: <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a></p>'),alt,compact?'✦ আমাদের কার্যক্রম ✦':undefined)}
 function goalsSection(alt,compact){return sec('লক্ষ্য ও উদ্দেশ্য',compact?'':'দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ-এর লক্ষ্য ও উদ্দেশ্য','<div class="grid">'+goalList().map(goalCard).join('')+'</div>'+(compact?'':'<p style="text-align:center;margin-top:18px"><b>'+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'</b><br>মোবাঃ <a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a></p>'),alt,compact?'✦ আমাদের লক্ষ্য ✦':undefined)}
+/* ===== About page: section-wise, no cards (badge + title + description + button) ===== */
+function bnDigits(s){return String(s==null?'':s).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d]})}
+function aboutSec(badge,title,body,btnText,btnHref,alt,cls){
+ return '<section class="aboutSec'+(alt?' aboutAlt':'')+(cls?' '+cls:'')+'"><div class="wrap aboutWrap">'
+ +'<div class="aboutHead reveal"><span class="aboutBadge">✦ '+badge+' ✦</span><h2>'+title+'</h2></div>'
+ +'<div class="aboutBody reveal">'+body+'</div>'
+ +(btnText?'<p class="aboutBtnRow reveal"><a class="btn aboutBtn" href="'+btnHref+'">'+btnText+' →</a></p>':'')
+ +'</div></section>'}
+function aboutList(items,cols){return '<ol class="aboutList'+(cols?' cols'+cols:'')+'">'+items.map(function(it,i){
+ return '<li><span class="aboutNum">'+bn(i+1)+'</span><span class="aboutItemText">'+it+'</span></li>'}).join('')+'</ol>'}
+function aboutPage(){
+ var h='<div class="pageHero aboutHero"><div class="wrap"><span class="crumb">🏠 হোম &nbsp;›&nbsp; আমাদের সম্পর্কে</span>'
+ +'<span class="aboutBadge aboutHeroBadge">✦ আমাদের সম্পর্কে ✦</span>'
+ +'<h1>'+esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ'))+'</h1>'
+ +'<p>'+esc(S('slogan','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+' পরিচালিত শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান।</p>'
+ +'<div class="archLine"></div><p class="aboutBtnRow"><a class="btn gold aboutBtn" href="/">হোমে ফিরুন</a></p></div></div>';
+ /* ১ পরিচিতি */
+ var intro1=S('about_intro_1','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ দিনাজপুর জেলার বিরল উপজেলাভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান। আমরা বিশ্বাস করি, ব্যক্তি ও সমাজের প্রকৃত সংস্কার সম্ভব আল্লাহর অহির সঠিক জ্ঞান, বিশুদ্ধ আকীদা, সৎ আমল ও উত্তম চরিত্রের মাধ্যমে।');
+ var intro2=S('about_intro_2','');
+ var intro2Html=intro2?esc(intro2):'সেই লক্ষ্যেই আমরা বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষামূলক আয়োজন, কুইজ প্রতিযোগিতা, ইসলামি সম্মেলন, অনলাইন দাওয়াহ এবং শীতার্ত ও অসহায় মানুষের জন্য মানবিক সহযোগিতার কাজ করে যাচ্ছি। পবিত্র কুরআন ও সহীহ হাদীসের বিশুদ্ধ জ্ঞান মানুষের কাছে পৌঁছে দেওয়া, সঠিক আকীদা ও আমলের প্রতি সচেতনতা তৈরি করা, যুব ও ছাত্রসমাজকে উত্তম চরিত্রে গড়ে তোলা এবং অসহায় মানুষের সেবা করাই আমাদের কাজের প্রধান দিক। প্রতিষ্ঠানটি <b>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</b>-এর সঙ্গেও সম্পৃক্ত।';
+ h+=aboutSec('আমাদের পরিচিতি',esc(S('about_intro_title','কুরআন ও সহীহ হাদীসের আলোকে জীবন ও সমাজ গড়া')),
+  '<p>'+esc(intro1)+'</p><p>'+intro2Html+'</p>','আমাদের কার্যক্রম দেখুন','/activities',0);
+ /* ২ আহ্বান */
+ var pts=[S('appeal_1','সত্য প্রকাশে ও প্রতিষ্ঠায় সর্বদা অবিচল থাকুন।'),S('appeal_2','তরুণ প্রজন্ম এগিয়ে চল মহা সত্যের সন্ধানে, এ জাতি তোমার অপেক্ষায়।'),S('appeal_3','এসো হে যুবক! কুরআন ও সহীহ হাদীছের পথে হৃদয়ে জ্বালো অহি-র আলো যদি চাও জান্নাতে যেতে।')];
+ h+=aboutSec('আমাদের আহ্বান',esc(S('appeal_title','দেশবাসীর প্রতি আমাদের আহ্বান')),
+  '<ul class="aboutAppeal">'+pts.map(function(p){return '<li><span class="appealDiamond">🔹</span><span>'+esc(p)+'</span></li>'}).join('')+'</ul>',
+  'স্বেচ্ছাসেবী হোন','/volunteer',1);
+ /* ৩ লক্ষ্য */
+ h+=aboutSec('আমাদের লক্ষ্য','লক্ষ্য ও উদ্দেশ্য',
+  aboutList(goalList().map(function(g){return esc(g)}),2),'বিস্তারিত লক্ষ্য দেখুন','/goals',0);
+ /* ৪ সেবা */
+ h+=aboutSec('আমাদের সেবা','সেবা সমূহ',
+  aboutList(svcList().map(function(s){return '<b>'+esc(s[1])+'</b> — '+esc(s[2])}),2),'সব সেবা ও বিভাগ দেখুন','/departments',1);
+ /* ৫ কার্যক্রম */
+ h+=aboutSec('আমাদের কার্যক্রম','কার্যক্রম সমূহ',
+  aboutList(actList().map(function(a){return esc(a[2]||a[1])}),2),'সব কার্যক্রম দেখুন','/activities',0);
+ /* ৬ পরিসংখ্যান */
+ var stats=[[S('stat_books','৩,০০০+'),'বই বিতরণ'],[S('stat_people','২,৫০০+'),'উপকারভোগী'],[S('stat_winter','৫০০+'),'শীতবস্ত্র পাওয়া পরিবার'],[S('stat_students','১,০০০+'),'শিক্ষার্থী'],[S('stat_volunteers','২৫'),'স্বেচ্ছাসেবী'],[S('stat_followers','১০,০০০+'),'অনলাইন অনুসারী']];
+ h+=aboutSec('এক নজরে','আমাদের অর্জন এক নজরে',
+  '<div class="aboutStats">'+stats.map(function(s){return '<div class="aboutStat"><b>'+esc(bnDigits(s[0]))+'</b><span>'+s[1]+'</span></div>'}).join('')+'</div>',
+  'আমাদের প্রকল্প দেখুন','/projects',1);
+ /* ৭ পরিচালক */
+ h+=aboutSec('পরিচালকের বাণী',esc(S('director_name','এম ওমর ফারুক'))+' — '+esc(S('director_title','প্রতিষ্ঠাতা ও পরিচালক')),
+  '<blockquote class="aboutQuote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</blockquote>'
+  +'<p class="aboutEdu">কামিল মাস্টার্স প্রথম শ্রেণি, হাদীস বিভাগ, ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা।</p>',
+  'পরিচালক সম্পর্কে জানুন','/director',0);
+ /* ৮ কমিটি */
+ var comm=(D.committee||[]).map(function(c){
+  if(!c.name||c.name==='নাম শীঘ্রই প্রকাশিত হবে')return '<b>'+esc(c.designation)+'</b> — নাম শীঘ্রই প্রকাশিত হবে';
+  return '<b>'+esc(c.name)+'</b> — '+esc(c.designation)});
+ h+=aboutSec('আমাদের কমিটি','পরিচালনা কমিটি',
+  aboutList(comm,2),'সব কমিটি দেখুন','/committee',1);
+ /* ৯ যোগাযোগ */
+ h+=aboutSec('যোগাযোগ করুন','যোগাযোগের তথ্য',
+  '<ul class="aboutContact">'
+  +'<li><b>ঠিকানা:</b> '+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'</li>'
+  +'<li><b>মোবাইল:</b> <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a></li>'
+  +'<li><b>দারুল হাদীছ মিডিয়া:</b> <a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a></li>'
+  +'<li><b>সম্পৃক্ত প্রতিষ্ঠান:</b> '+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</li>'
+  +'<li><b>অফিস সময়:</b> '+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</li>'
+  +'</ul>','যোগাযোগ পেজে যান','/contact',0);
+ /* ১০ CTA */
+ h+='<section class="aboutSec aboutCta"><div class="wrap aboutWrap">'
+  +'<div class="aboutHead reveal"><span class="aboutBadge">✦ সহযোগিতা করুন ✦</span><h2>'+esc(S('about_cta_title','এই দাওয়াহ ও মানবসেবার কাজে আপনিও শরিক হোন'))+'</h2></div>'
+  +'<div class="aboutBody reveal"><p>'+esc(S('about_cta_text','আপনার অনুদান, দোয়া ও সহযোগিতায় বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষা কার্যক্রম এবং শীতার্ত ও অসহায় মানুষের সেবা এগিয়ে যাবে, ইনশাআল্লাহ। মাসিক দাতা হয়ে নিয়মিত এই কাজের পাশে দাঁড়াতে পারেন।'))+'</p></div>'
+  +'<p class="aboutBtnRow reveal"><a class="btn gold aboutBtn" href="/donate">অনুদান করুন →</a><a class="btn aboutBtn aboutBtnGhost" href="/monthly-donor">মাসিক দাতা হোন →</a></p>'
+  +'</div></section>';
+ /* ১১ শেয়ার */
+ h+=aboutSec('শেয়ার করুন','এই পেজটি শেয়ার করুন',
+  '<p>দাওয়াহর এই বার্তা আরও মানুষের কাছে পৌঁছে দিতে পেজটি Facebook, WhatsApp, Telegram ও অন্যান্য মাধ্যমে শেয়ার করুন।</p>'+shareBox(1),
+  '','',1,'aboutShare');
+ return h;
+}
 function home(){
  var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক প্রতিষ্ঠান। পবিত্র কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন গঠন, বিশুদ্ধ জ্ঞান প্রচার এবং অসহায় মানুষের পাশে দাঁড়ানোই আমাদের অঙ্গীকার।</p><div class="heroBtns"><a class="btn gold" href="/projects">আমাদের কার্যক্রম দেখুন</a><a class="btn ghost" href="/donate">অনুদান করুন</a></div></div><div class="heroImgWrap"><span class="heroHalo" aria-hidden="true"></span><span class="heroParticles" id="heroParticles" aria-hidden="true"></span><span class="heroRing2" aria-hidden="true"></span><span class="heroOrbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="heroSpark" aria-hidden="true"></span><img class="heroImg" src="/img/logo.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512"><span class="heroShine" aria-hidden="true"></span><span class="heroShadow" aria-hidden="true"></span></div></div></div>';
  h+='<section class="introSec"><div class="wrap"><div class="introGrid">'
@@ -167,9 +242,7 @@ function render(){
  if(!D){app.innerHTML='<section><div class="wrap"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></section>';return}
  var parts=path.split('/').filter(Boolean),h='';
  if(path==='/')h=home();
- else if(path==='/about')h=head('আমাদের সম্পর্কে','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে')
-  +sec('দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ',esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০')),'<div class="two"><div><p style="font-size:18px">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ দিনাজপুর জেলার বিরল উপজেলার কামদেবপুর বাজারভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান। আমাদের মূল লক্ষ্য <b>অহিভিত্তিক জীবন ও সমাজ গড়া</b>।</p><p>পবিত্র কুরআন ও সহীহ হাদীসের বিশুদ্ধ জ্ঞান মানুষের কাছে পৌঁছে দেওয়া, সঠিক আকীদা ও আমলের প্রতি সচেতনতা তৈরি করা, যুব ও ছাত্রসমাজকে উত্তম চরিত্রে গড়ে তোলা এবং অসহায় মানুষের সেবা করাই আমাদের কাজের প্রধান দিক। প্রতিষ্ঠানটি <b>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</b>-এর সঙ্গেও সম্পৃক্ত।</p><div class="tableWrap"><table><tr><th>বিষয়</th><th>তথ্য</th></tr><tr><td>ঠিকানা</td><td>'+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'</td></tr><tr><td>প্রতিষ্ঠাতা ও পরিচালক</td><td>এম ওমর ফারুক</td></tr><tr><td>মোবাইল</td><td><a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a></td></tr><tr><td>দারুল হাদীছ মিডিয়া</td><td><a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a></td></tr><tr><td>সম্পৃক্ত প্রতিষ্ঠান</td><td>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</td></tr><tr><td>অফিস সময়</td><td>'+esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা'))+'</td></tr></table></div></div><div class="portrait"><img class="faceImg" src="/img/logo.webp" alt="DHIFB লোগো" loading="lazy"><h3 style="color:#f5d67b">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</h3><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ<br>'+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'</p></div></div>')
-  +appealSection()+servicesSection()+activitiesSection(1)+goalsSection();
+ else if(path==='/about')h=aboutPage();
  else if(path==='/goals')h=head('লক্ষ্য ও উদ্দেশ্য','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে')+goalsSection();
  else if(path==='/director')h=simplePage('পরিচালকের বাণী','','<div class="two"><div class="portrait"><img class="faceImg" src="/img/director-photo.webp" alt="এম ওমর ফারুক" loading="lazy"><h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3><p>প্রতিষ্ঠাতা ও পরিচালক<br>কামিল মাস্টার্স (প্রথম শ্রেণি), হাদীস বিভাগ<br>ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা<br>ডিপ্লোমা ইন লাইব্রেরি অ্যান্ড সায়েন্স</p></div><div><p class="quote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</p><p>যোগাযোগ: '+esc(S('mobile','01744-976077'))+'</p></div></div>');
  else if(path==='/committee')h=head('কমিটি ও দায়িত্বশীল','পরিচালনা কমিটি ও দায়িত্বশীল ব্যক্তিবর্গ')+sec('পরিচালনা কমিটি','','<div class="grid">'+D.committee.map(function(c,ci){return '<div class="card committeeCard cardClickable reveal">'+cardLink('/committee/'+(ci+1),c.name+' — বিস্তারিত')+(c.photo?'<img class="cardImg" src="'+esc(c.photo)+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="avatarFallback">👤</div>')+'<h3>'+esc(c.name)+'</h3><p><b style="color:#92700c">'+esc(c.designation)+'</b><br>'+esc(c.duty||'')+(c.phone?'<br>'+esc(c.phone):'')+'</p></div>'}).join('')+'</div>');
@@ -536,11 +609,12 @@ function admSettings(main,rows){
  ['অনুদানের নম্বর','অনুদানের নম্বরগুলো এখান থেকে বদলানো যায়।','heart',[['bkash','বিকাশ নম্বর'],['rocket','রকেট নম্বর'],['nagad','নগদ নম্বর'],['bank','ব্যাংক তথ্য (ব্যাংক, শাখা, অ্যাকাউন্ট)']]],
  ['হোমপেজ পরিসংখ্যান','হোমপেজে দেখানো সংখ্যাগুলো এখান থেকে বদলানো যায়','doc',[['stat_books','বিনামূল্যে বিতরণকৃত বই'],['stat_people','উপকারভোগী মানুষ'],['stat_winter','শীতবস্ত্র পাওয়া পরিবার'],['stat_students','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['stat_volunteers','স্বেচ্ছাসেবী'],['stat_followers','অনলাইন অনুসারী']]],
  ['দেশবাসীর প্রতি আহ্বান','হোমপেজ ও অ্যাবাউট পেজের আহ্বান সেকশন','hand',[['appeal_title','আহ্বানের শিরোনাম'],['appeal_1','আহ্বান ১'],['appeal_2','আহ্বান ২'],['appeal_3','আহ্বান ৩']]],
- ['ওয়েবসাইটের লেখা','হিরো, পরিচালক ও ফুটারের লেখা','edit',[['hero_title','হিরো শিরোনাম'],['director_name','পরিচালকের নাম'],['director_title','পরিচালকের পদবি/শিক্ষা'],['director_message','পরিচালকের বাণী'],['footer_about','ফুটারের পরিচিতি লেখা']]]];
+ ['ওয়েবসাইটের লেখা','হিরো, পরিচালক ও ফুটারের লেখা','edit',[['hero_title','হিরো শিরোনাম'],['director_name','পরিচালকের নাম'],['director_title','পরিচালকের পদবি/শিক্ষা'],['director_message','পরিচালকের বাণী'],['footer_about','ফুটারের পরিচিতি লেখা']]],
+ ['অ্যাবাউট পেজ','আমাদের সম্পর্কে পেজের পরিচিতি ও অনুদান আহ্বান','doc',[['about_intro_title','পরিচিতি শিরোনাম'],['about_intro_1','পরিচিতি অনুচ্ছেদ ১'],['about_intro_2','পরিচিতি অনুচ্ছেদ ২ (খালি রাখলে মূল লেখা)'],['about_cta_title','অনুদান আহ্বান শিরোনাম'],['about_cta_text','অনুদান আহ্বান বিবরণ']]]];
  var seen={social_links:1};
  var groups=FIELDS.map(function(g){return '<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco(g[2])+'</span><span><h4>'+g[0]+'</h4><p>'+g[1]+'</p></span></div><div class="admFields">'
   +g[3].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];
-   var long=(f[0]==='appeal_1'||f[0]==='appeal_2'||f[0]==='appeal_3'||f[0]==='youth_library'||f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address'||f[0]==='site_name'||f[0]==='slogan'||f[0]==='hero_title'||f[0]==='director_title');
+   var long=(f[0]==='appeal_1'||f[0]==='appeal_2'||f[0]==='appeal_3'||f[0]==='youth_library'||f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address'||f[0]==='site_name'||f[0]==='slogan'||f[0]==='hero_title'||f[0]==='director_title'||f[0].indexOf('about_')===0);
    return '<div class="admField'+(long?' wide':'')+'"><label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="'+(f[0]==='director_message'?5:2)+'">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')+'</div>'}).join('')
   +'</div></div>'}).join('');
 
