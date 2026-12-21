@@ -441,7 +441,7 @@ window.adminLoad=function(tab){
  main.innerHTML='<div class="admSkel"></div><div class="admSkel" style="height:130px"></div><div class="admSkel" style="height:130px"></div>';
  window.scrollTo(0,0);
  if(tab==='dashboard'){
-  Promise.all(['projects','news','publications','messages','donations','volunteers','gallery','committee','services','activities','goals'].map(admFetchRows)).then(function(){
+  Promise.all(['projects','news','publications','messages','donations','volunteers','gallery','committee','services','activities','goals','audit'].map(admFetchRows)).then(function(){
    admSetCounts();if(adminTab==='dashboard')admDashboard(main)});
   return;
  }
@@ -517,6 +517,18 @@ function admDashboard(main){
  }else{
   h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco('heart')+'</span><b>এখনো কোনো অনুদানের তথ্য আসেনি</b>ওয়েবসাইট থেকে অনুদানের তথ্য জমা হলেই এখানে দেখা যাবে।</div>';
  }
+ var auditRows=(adminCache.audit||[]).slice(0,8);
+ h+='<div class="admSecHead"><h3>সাম্প্রতিক কার্যকলাপ</h3></div>';
+ if(auditRows.length){
+  var actLabel={login:'🔐 লগইন',login_failed:'⚠️ ভুল লগইন চেষ্টা',create:'➕ যোগ',update:'✏️ সম্পাদনা',delete:'🗑️ মুছুন',settings:'⚙️ সেটিংস',upload:'📤 ছবি আপলোড'};
+  h+='<div class="admListCard">'+auditRows.map(function(r){
+   var when='';try{when=new Intl.DateTimeFormat('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(Number(r.created_at)))}catch(e){}
+   return '<div class="admRow"><span class="admRowAva" style="background:linear-gradient(145deg,#2BC48D,#065F46);font-size:17px">•</span>'
+    +'<div class="admRowMain"><b>'+esc(actLabel[r.action]||r.action)+'</b><small>'+esc(r.detail||'')+(r.username?' • '+esc(r.username):'')+'</small></div>'
+    +'<div class="admRowAmt"><small>'+esc(when)+'</small></div></div>'}).join('')+'</div>';
+ }else{
+  h+='<div class="admEmpty"><b>এখনো কোনো কার্যকলাপ রেকর্ড হয়নি</b>অ্যাডমিনে কাজ করলেই এখানে ইতিহাস দেখা যাবে।</div>';
+ }
  h+='</div>';
  main.innerHTML=h;
 }
@@ -581,7 +593,7 @@ window.admUploadFile=function(fileInp){
   st.textContent='আপলোড হচ্ছে…';
   return fetch('/api/admin/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataUrl:dataUrl})})
    .then(function(r){return r.json()}).then(function(d){
-     if(d.ok&&d.url){inp.value=d.url;admUploadUrlSync(inp);st.textContent='✓ ছবি আপলোড হয়েছে — সংরক্ষণ করলেই ওয়েবসাইটে দেখা যাবে'}
+     if(d.ok&&d.url){inp.value=d.url;admUploadUrlSync(inp);st.textContent='✓ ছবি আপলোড হয়েছে — সংরক্ষণ করলেই ওয়েবসাইটে দেখা যাবে';if(window.admToast)admToast('ছবি আপলোড হয়েছে ✓')}
      else st.textContent=d.error||'আপলোড হয়নি, আবার চেষ্টা করুন';
    });
  }).catch(function(){st.textContent='ছবিটি পড়া যায়নি, অন্য ছবি চেষ্টা করুন'});
@@ -645,11 +657,34 @@ function admCardHtml(tab,r,i){
   +'<button class="admBtn sm danger" onclick="delRow('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button>'
   +'<span class="admIdChip">ID '+bn(r.id)+'</span></div></div></article>';
 }
+
+/* ===== Admin toast + CSV export ===== */
+window.admToast=function(msg,type){
+ var box=document.getElementById('admToasts');
+ if(!box){box=document.createElement('div');box.id='admToasts';box.className='admToasts';document.body.appendChild(box)}
+ var t=document.createElement('div');t.className='admToast '+(type||'ok');
+ t.innerHTML='<span>'+(type==='err'?'⚠️':'✅')+'</span><span>'+esc(msg)+'</span>';
+ box.appendChild(t);
+ requestAnimationFrame(function(){t.classList.add('show')});
+ setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},350)},3400);
+};
+window.admExportCsv=function(){
+ var rows=adminRows||[];if(!rows.length){admToast('এক্সপোর্ট করার মতো তথ্য নেই','err');return}
+ var cols=Object.keys(rows[0]);
+ var csv='﻿'+cols.join(',')+'\n'+rows.map(function(r){return cols.map(function(c){
+   var v=r[c]==null?'':String(r[c]);return '"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download='dhifb-'+adminTab+'-'+new Date().toISOString().slice(0,10)+'.csv';
+ document.body.appendChild(a);a.click();a.remove();
+ admToast('CSV ডাউনলোড হয়েছে ✓');
+};
+
 function admListPage(main,tab,rows){
  var cols=ADMIN_TABLES[tab];
  var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco(admTabIcon(tab))+'</span>'
   +'<span><h2>'+admTabName(tab)+'</h2><p>'+(ADM_SUB[tab]||'')+' • মোট '+bn(rows.length)+'টি</p></span>'
-  +(cols?'<button class="admBtn gold" onclick="admScrollForm()">＋ নতুন যোগ করুন</button>':'')+'</div>';
+  +'<span class="admHeadBtns"><button class="admBtn ghost" onclick="admExportCsv()">⬇ CSV</button>'+(cols?'<button class="admBtn gold" onclick="admScrollForm()">＋ নতুন যোগ করুন</button>':'')+'</span></div>';
  if(rows.length>3)h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="খুঁজুন…" oninput="admFilter(this.value)" aria-label="খুঁজুন"></div>';
  if(rows.length){
   h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){return admCardHtml(tab,r,i)}).join('')+'</div>'
@@ -680,10 +715,10 @@ window.editRow=function(id){var r=adminRows.find(function(x){return Number(x.id)
 window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){if(v!=='')b[k]=v});
  var id=b.id;delete b.id;
  fetch('/api/admin/'+adminTab+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
- .then(function(r){return r.json()}).then(function(d){if(d.ok){adminLoad(adminTab);loadData()}else{var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}})
+ .then(function(r){return r.json()}).then(function(d){if(d.ok){admToast('সংরক্ষণ হয়েছে ✓');adminLoad(adminTab);loadData()}else{admToast(d.error||'সমস্যা হয়েছে','err');var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}})
  .catch(function(){var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 window.delRow=function(id){if(!confirm('নিশ্চিতভাবে মুছে ফেলবেন? এই তথ্য আর ফেরত পাওয়া যাবে না।'))return;
- fetch('/api/admin/'+adminTab+'/'+id,{method:'DELETE'}).then(function(){adminLoad(adminTab);loadData()})};
+ fetch('/api/admin/'+adminTab+'/'+id,{method:'DELETE'}).then(function(){admToast('মুছে ফেলা হয়েছে');adminLoad(adminTab);loadData()})};
 
 function admSocSync(){var h=document.getElementById('socLinksJson');if(h)h.value=JSON.stringify(window._socRows||[])}
 function admSocRender(){var box=document.getElementById('socRepeater');if(!box)return;var rows=window._socRows||[];
@@ -734,7 +769,7 @@ function admSettings(main,rows){
 window.saveSettings=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
   var m=document.getElementById('smsg');if(m){m.className='msg '+(d.ok?'ok':'err');m.textContent=d.ok?'সংরক্ষণ হয়েছে ✓':(d.error||'সমস্যা হয়েছে')}
-  if(d.ok){loadData();window.scrollTo({top:0,behavior:'smooth'})}}).catch(function(){var m=document.getElementById('smsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+  if(d.ok){admToast('সব সেটিংস সংরক্ষণ হয়েছে ✓');loadData();window.scrollTo({top:0,behavior:'smooth'})}else admToast(d.error||'সমস্যা হয়েছে','err')}).catch(function(){var m=document.getElementById('smsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 
 function loadData(){return fetch('/api/bootstrap').then(function(r){return r.json()}).then(function(d){D=d;applySettings();if(location.pathname.replace(/\/$/,'')!=='/admin')render();else observeReveals()}).catch(function(){if(location.pathname.replace(/\/$/,'')!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
 
