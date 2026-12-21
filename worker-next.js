@@ -2,6 +2,9 @@ const ROOT_HTML=/*ROOT_HTML*/"";
 // DHIFB — Darul Hadeeth Islamic Foundation Bangladesh
 // API for the Next.js site (Pages advanced mode _worker.js). No secrets in code.
 const TABLES = {
+  services:["title","description","icon","link","serial"],
+  activities:["title","description","icon","link","serial"],
+  goals:["title","serial"],
   news:["title","slug","category","image","summary","content","date","status"],
   projects:["title","slug","image","description","goal_amount","collected_amount","goal_label","status","serial"],
   publications:["title","slug","author","cover","pages","price","description","status"],
@@ -23,13 +26,16 @@ async function api(req,env,url){
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
   if(p==="/api/bootstrap"){
     const q=async(sql)=>{const r=await env.DB.prepare(sql).all();return r.results};
-    const [settings,projects,news,publications,gallery,committee]=await Promise.all([
+    const safe=async(sql)=>{try{return await q(sql)}catch(e){return[]}};
+    const [settings,projects,news,publications,gallery,committee,services,activities,goals]=await Promise.all([
       q("SELECT key,value FROM settings"),q("SELECT * FROM projects ORDER BY serial,id"),
       q("SELECT * FROM news WHERE status='published' ORDER BY date DESC,id DESC"),
       q("SELECT * FROM publications ORDER BY id"),q("SELECT * FROM gallery ORDER BY id"),
-      q("SELECT * FROM committee ORDER BY serial,id")]);
+      q("SELECT * FROM committee ORDER BY serial,id"),
+      safe("SELECT * FROM services ORDER BY serial,id"),safe("SELECT * FROM activities ORDER BY serial,id"),
+      safe("SELECT * FROM goals ORDER BY serial,id")]);
     const S={};settings.forEach(r=>S[r.key]=r.value);
-    return json({settings:S,projects,news,publications,gallery,committee});
+    return json({settings:S,projects,news,publications,gallery,committee,services,activities,goals});
   }
   if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
     await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
