@@ -803,3 +803,7 @@ body.adminMode #app{min-height:100vh;background:radial-gradient(720px 420px at 8
 .lightbox figcaption b{color:#f5d67b;font-size:20px}
 .lbClose{position:absolute;top:16px;right:16px;width:50px;height:50px;border-radius:50%;border:2px solid rgba(245,214,123,.8);background:#065F46;color:#fff;font-size:22px;cursor:pointer;z-index:2}
 @media(prefers-reduced-motion:reduce){.shareBtn{transition:none}.cardClickable:active{transform:none}}
+/* Gallery tiles: full 4:3 image visible, caption below */
+.tile{display:block;height:auto;min-height:0;aspect-ratio:auto;background:linear-gradient(160deg,#065F46,#043f2e)}
+.tile img{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.tile .tileCap{margin-top:0;padding:14px 16px 16px;background:linear-gradient(160deg,rgba(6,95,70,.96),rgba(4,63,46,.98))}
