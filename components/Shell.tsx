@@ -29,7 +29,7 @@ export function Header() {
           <a className="logo" href="/">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="logoImg" src="/img/logo-192.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের লোগো" width={58} height={58} />
-            <span><b>দারুল হাদীছ ইসলামিক ফাউন্ডেশন</b><small>বাংলাদেশ (DHIFB) • অহিভিত্তিক জীবন ও সমাজ</small></span>
+            <span className="logoText"><b><span>দারুল হাদীছ</span><span>ইসলামিক ফাউন্ডেশন</span></b><small><span>বাংলাদেশ (DHIFB)</span><span className="logoSlogan"> • অহিভিত্তিক জীবন ও সমাজ</span></small></span>
           </a>
           <button className="burger" id="burgerBtn" onClick={() => (window as any).toggleMenu?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
             <span className="lines"><i /><i /><i /></span>
