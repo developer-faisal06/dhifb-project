@@ -10,12 +10,16 @@ window.closeMenu=function(){var m=document.getElementById('menu'),b=document.get
 document.documentElement.classList.add('js-anim');
 var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:'0px 0px 60px 0px'}):null;
 function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
+
+var SOC_PLATFORMS={facebook:['f','Facebook'],instagram:['◎','Instagram'],youtube:['▶','YouTube'],whatsapp:['💬','WhatsApp'],telegram:['✈️','Telegram'],x:['𝕏','X'],tiktok:['♪','TikTok'],linkedin:['in','LinkedIn'],custom:['🔗','লিংক']};
+var SOC_DEFAULTS=[{platform:'facebook',label:'Facebook',url:'https://www.facebook.com/dhifb'},{platform:'instagram',label:'Instagram',url:'https://www.instagram.com/darulhadeethtv'},{platform:'youtube',label:'YouTube',url:'/video'},{platform:'whatsapp',label:'WhatsApp',url:'https://wa.me/8801744976077'}];
+function socList(){try{var v=D&&D.settings?D.settings.social_links:null;if(v){var a=JSON.parse(v);if(Array.isArray(a)&&a.length)return a.filter(function(x){return x&&x.url})}}catch(e){}return SOC_DEFAULTS}
+function renderSocial(){var el=document.getElementById('socialRow');if(!el)return;el.innerHTML=socList().map(function(x){var pf=SOC_PLATFORMS[x.platform]||SOC_PLATFORMS.custom;var ext=/^https?:/.test(x.url);return '<a class="socPill '+(SOC_PLATFORMS[x.platform]?x.platform:'custom')+'" href="'+esc(x.url)+'"'+(ext?' target="_blank" rel="noopener"':'')+' aria-label="'+esc(x.label||pf[1])+'"><span class="socIco">'+pf[0]+'</span>'+esc(x.label||pf[1])+'</a>'}).join('')}
 function applySettings(){if(!D||!D.settings)return;var set=function(id,html){var el=document.getElementById(id);if(el)el.innerHTML=html};
  set('footName',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));set('footName2',esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ')));
  set('footAbout',esc(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')));
- set('footContact','📍 '+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'<br>📞 মোবাইল: <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a><br>🎥 দারুল হাদীছ মিডিয়া: <a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a><br>✉️ '+esc(S('email',''))+'<br>🕘 '+esc(S('office_time','')));
- var pay=[['বিকাশ',S('bkash','01730-590728')],['রকেট',S('rocket','01748-304274+1')],['নগদ',S('nagad','01744-976077')]];
- set('footPay',pay.map(function(x){var num=x[1];return '<div class="footPay"><div><small>'+x[0]+'</small><b>'+esc(num)+'</b>'+'</div><button class="copy" onclick="copyNum(this,\''+num.replace(/[^0-9+]/g,'')+'\')">Copy</button></div>'}).join(''))}
+ renderSocial();
+ set('footContact','📍 '+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'<br>📞 মোবাইল: <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a><br>🎥 দারুল হাদীছ মিডিয়া: <a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a><br>✉️ '+esc(S('email',''))+'<br>🕘 '+esc(S('office_time','')));}
 
 function pct(p){return p.goal_amount?Math.min(100,Math.round(p.collected_amount*100/p.goal_amount)):0}
 function go(e,href){e.preventDefault();history.pushState({},'',href);render();window.scrollTo(0,0)}
@@ -45,12 +49,45 @@ window.shareTo=function(net){var u=encodeURIComponent(location.href),t=encodeURI
  else if(net==='x')url='https://twitter.com/intent/tweet?url='+u+'&text='+t;
  if(url)window.open(url,'_blank','noopener,width=640,height=560')};
 window.shareCopy=function(btn){navigator.clipboard.writeText(location.href).then(function(){if(btn){var o=btn.innerHTML;btn.innerHTML='✓ কপি হয়েছে';setTimeout(function(){btn.innerHTML=o},1800)}})};
-window.openLightbox=function(src,title,desc){var lb=document.getElementById('lightbox');if(!lb){lb=document.createElement('div');lb.id='lightbox';lb.className='lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');document.body.appendChild(lb)}
- lb.innerHTML='<button class="lbClose" aria-label="বন্ধ করুন" onclick="closeLightbox()">✕</button><figure><img src="'+src+'" alt="'+esc(title)+'"><figcaption><b>'+esc(title)+'</b>'+(desc?'<span>'+esc(desc)+'</span>':'')+'</figcaption></figure>';
- lb.classList.add('open');document.body.style.overflow='hidden';var c=lb.querySelector('.lbClose');if(c)c.focus()};
-window.closeLightbox=function(){var lb=document.getElementById('lightbox');if(lb)lb.classList.remove('open');document.body.style.overflow=''};
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLightbox()});
-document.addEventListener('click',function(e){if(e.target&&e.target.id==='lightbox')closeLightbox()});
+/* ===== Gallery lightbox carousel ===== */
+var LB={items:[],i:0,open:false,touchX:null,touchY:null,lastFocus:null};
+function lbEl(){var lb=document.getElementById('lightbox');if(!lb){lb=document.createElement('div');lb.id='lightbox';lb.className='lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label','ছবির গ্যালারি');document.body.appendChild(lb)}return lb}
+function lbRender(dir){
+ var lb=lbEl(),it=LB.items[LB.i];if(!it)return;
+ var thumbs=LB.items.map(function(g,j){return '<button type="button" class="lbThumb'+(j===LB.i?' on':'')+'" data-lbi="'+j+'" aria-label="'+esc(g.title||'ছবি')+'"><img src="'+esc(g.image)+'" alt="" loading="lazy"></button>'}).join('');
+ lb.innerHTML='<div class="lbBackdrop" onclick="closeLightbox()"></div>'
+ +'<div class="lbBox" role="document">'
+ +'<div class="lbTop"><span class="lbCounter"><b>'+bn(LB.i+1)+'</b> / <b>'+bn(LB.items.length)+'</b></span>'
+ +'<span class="lbActions"><button type="button" class="lbAct" onclick="lbShare()" aria-label="ছবি শেয়ার করুন" title="শেয়ার">📤</button>'
+ +'<a class="lbAct" href="'+esc(it.image)+'" download aria-label="ছবি ডাউনলোড করুন" title="ডাউনলোড">⬇️</a>'
+ +'<button type="button" class="lbClose" aria-label="বন্ধ করুন" onclick="closeLightbox()">✕</button></span></div>'
+ +'<div class="lbStage" id="lbStage"><div class="lbSpin" id="lbSpin"></div>'
+ +'<img id="lbImg" class="lbImg '+(dir>0?'slideR':dir<0?'slideL':'fadeIn')+'" src="'+esc(it.image)+'" alt="'+esc(it.title||'')+'" draggable="false">'
+ +(LB.items.length>1?'<button type="button" class="lbNav prev" aria-label="আগের ছবি" onclick="lbGo(-1)">‹</button><button type="button" class="lbNav next" aria-label="পরের ছবি" onclick="lbGo(1)">›</button>':'')
+ +'</div>'
+ +'<div class="lbCap"><b>'+esc(it.title||'')+'</b>'+(it.album?'<small>'+esc(it.album)+'</small>':'')+(it.description?'<span>'+esc(it.description)+'</span>':'')+'</div>'
+ +(LB.items.length>1?'<div class="lbThumbs" id="lbThumbs">'+thumbs+'</div>':'')
+ +'</div>';
+ var img=document.getElementById('lbImg'),spin=document.getElementById('lbSpin');
+ function done(){if(spin)spin.style.display='none';img.classList.add('loaded')}
+ if(img.complete&&img.naturalWidth)done();else{img.onload=done;img.onerror=done}
+ // preload neighbours
+ [LB.i-1,LB.i+1].forEach(function(j){var k=(j+LB.items.length)%LB.items.length;if(LB.items[k]){var im=new Image();im.src=LB.items[k].image}});
+ // thumb click + scroll active into view
+ lb.querySelectorAll('.lbThumb').forEach(function(b){b.addEventListener('click',function(){var j=+b.dataset.lbi;if(j!==LB.i){var d=j>LB.i?1:-1;LB.i=j;lbRender(d)}})});
+ var on=lb.querySelector('.lbThumb.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+ // swipe / drag
+ var stage=document.getElementById('lbStage');
+ stage.addEventListener('pointerdown',function(e){LB.touchX=e.clientX;LB.touchY=e.clientY});
+ stage.addEventListener('pointerup',function(e){if(LB.touchX==null)return;var dx=e.clientX-LB.touchX,dy=e.clientY-LB.touchY;LB.touchX=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))lbGo(dx<0?1:-1)});
+}
+window.lbGo=function(d){if(!LB.open||LB.items.length<2)return;LB.i=(LB.i+d+LB.items.length)%LB.items.length;lbRender(d)};
+window.lbShare=function(){var it=LB.items[LB.i];if(!it)return;var url=new URL(it.image,location.href).href;var data={title:it.title||document.title,text:it.title||'',url:url};if(navigator.share){navigator.share(data).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(url)}};
+function lbShow(){var lb=lbEl();LB.open=true;LB.lastFocus=document.activeElement;lbRender(0);lb.classList.add('open');document.body.style.overflow='hidden';document.body.classList.add('lbOpen');var c=lb.querySelector('.lbClose');if(c)c.focus()}
+window.openGallery=function(i){var all=(D&&D.gallery?D.gallery:[]);var items=all.filter(function(g){return g.image});if(!items.length)return;LB.items=items;var pos=items.indexOf(all[i]);LB.i=pos>=0?pos:0;lbShow()};
+window.openLightbox=function(src,title,desc){LB.items=[{image:src,title:title,description:desc}];LB.i=0;lbShow()};
+window.closeLightbox=function(){var lb=document.getElementById('lightbox');if(lb)lb.classList.remove('open');LB.open=false;document.body.style.overflow='';document.body.classList.remove('lbOpen');if(LB.lastFocus&&LB.lastFocus.focus)LB.lastFocus.focus()};
+document.addEventListener('keydown',function(e){if(!LB.open)return;if(e.key==='Escape')closeLightbox();else if(e.key==='ArrowRight')lbGo(1);else if(e.key==='ArrowLeft')lbGo(-1)});
 function projCard(p){return '<article class="card cardClickable reveal">'+cardLink('/projects/'+esc(p.slug),p.title+' — বিস্তারিত দেখুন')+'<img class="cardImg" src="'+imgFor(p)+'" alt="'+esc(p.title)+'" loading="lazy"><span class="badge green">'+esc(p.status)+'</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.description)+'</p><p><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'<br><b>বাজেট:</b> ৳'+bn(p.goal_amount)+' &nbsp; <b>সংগৃহীত:</b> ৳'+bn(p.collected_amount)+'</p><div class="bar"><i style="width:'+pct(p)+'%"></i></div><small>'+bn(pct(p))+'% সম্পন্ন</small><p><a class="btn" href="/projects/'+esc(p.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
 function newsCard(n){return '<article class="card cardClickable reveal">'+cardLink('/news/'+esc(n.slug),n.title+' — বিস্তারিত পড়ুন')+'<img class="cardImg" src="'+imgFor(n)+'" alt="'+esc(n.title)+'" loading="lazy"><span class="badge green">'+esc(n.category)+'</span> <small>'+esc(n.date)+'</small><h3>'+esc(n.title)+'</h3><p>'+esc(n.summary)+'</p><a class="btn ghost" href="/news/'+esc(n.slug)+'">বিস্তারিত পড়ুন</a></article>'}
 function bookCard(b){return '<article class="card cardClickable reveal" style="text-align:center">'+cardLink('/publications/'+esc(b.slug),b.title+' — বিস্তারিত')+'<img class="bookImg" src="'+imgFor(b)+'" alt="'+esc(b.title)+'" loading="lazy"><span class="badge">'+esc(b.status)+'</span><h3>'+esc(b.title)+'</h3><p>'+esc(b.description)+'</p><p><b>মূল্য:</b> '+esc(b.price)+'</p><a class="btn" href="/publications/'+esc(b.slug)+'">বিস্তারিত</a></article>'}
@@ -143,7 +180,7 @@ function render(){
  else if(path==='/library')h=simplePage('পাঠাগার','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার','<div class="card"><p style="font-size:18px">বই সংখ্যা: ১,০০০+<br>বিভাগ: কুরআন-হাদীস, ফিকহ, সীরাত, ইতিহাস, সাধারণ জ্ঞান, শিশু বই<br>খোলার সময়: বিকাল ৩টা – রাত ৮টা<br>সদস্য ফি: মাসে ৫০ টাকা<br>বই ধার: ৭ দিনের জন্য ২টি বই</p></div>');
  else if(path==='/news')h=head('খবর ও অনুষ্ঠান','')+sec('সর্বশেষ খবর','','<div class="grid">'+D.news.map(newsCard).join('')+'</div>');
  else if(parts[0]==='news'&&parts[1]){var n=D.news.find(function(x){return x.slug===parts[1]});h=n?simplePage(esc(n.title),esc(n.category)+' • '+esc(n.date),'<div class="card"><img class="detailImg" src="'+imgFor(n)+'" alt="'+esc(n.title)+'"><p style="font-size:19px">'+esc(n.content)+'</p><p><a class="btn ghost" href="/news">সব খবর</a></p></div>'+shareBox()):simplePage('পাওয়া যায়নি','','<p><a href="/news">সব খবর</a></p>')}
- else if(path==='/gallery')h=head('গ্যালারি','ফাউন্ডেশনের কার্যক্রমের আসল ছবি ও পোস্টার।')+sec('ছবির অ্যালবাম','','<div class="grid">'+D.gallery.map(function(g){return '<div class="tile cardClickable reveal">'+(g.image?'<button type="button" class="cardLink" aria-label="'+esc(g.title)+' — বড় করে দেখুন" onclick="openLightbox(\''+esc(g.image)+'\',\''+esc(g.title).replace(/'/g,'')+'\',\''+esc(g.description||'').replace(/'/g,'')+'\')"></button><img src="'+esc(g.image)+'" alt="'+esc(g.title)+'" loading="lazy">':'')+'<div class="tileCap"><small>'+esc(g.album)+'</small><h3>'+esc(g.title)+'</h3><p>'+esc(g.description||'')+'</p></div></div>'}).join('')+'</div>');
+ else if(path==='/gallery')h=head('গ্যালারি','ফাউন্ডেশনের কার্যক্রমের আসল ছবি ও পোস্টার।')+sec('ছবির অ্যালবাম','','<div class="grid">'+D.gallery.map(function(g,gi){return '<div class="tile cardClickable reveal">'+(g.image?'<button type="button" class="cardLink" aria-label="'+esc(g.title)+' — বড় করে দেখুন" onclick="openGallery('+gi+')"></button><img src="'+esc(g.image)+'" alt="'+esc(g.title)+'" loading="lazy">':'')+'<div class="tileCap"><small>'+esc(g.album)+'</small><h3>'+esc(g.title)+'</h3><p>'+esc(g.description||'')+'</p></div></div>'}).join('')+'</div>');
  else if(path==='/video')h=head('ভিডিও','Darul Hadith Media / Darul Hadeeth TV')+sec('ভিডিও ও মিডিয়া','','<div class="grid">'+[['▶️','দাওয়াহ ভিডিও','Facebook পেজে দেখুন','https://www.facebook.com/dhifb'],['▶️','Darul Hadeeth TV','Instagram-এ দেখুন','https://www.instagram.com/darulhadeethtv'],['🎙️','ইসলামি আলোচনা','সম্মেলন ও আলোচনার ভিডিও শীঘ্রই যোগ হবে','/news']].map(function(v){return '<div class="card" style="text-align:center"><div style="font-size:56px">'+v[0]+'</div><h3>'+v[1]+'</h3><p>'+v[2]+'</p><a class="btn" href="'+v[3]+'" target="_blank" rel="noopener">দেখুন</a></div>'}).join('')+'</div>');
  else if(path==='/donate'||path==='/monthly-donor'){
   var monthly=path==='/monthly-donor';
@@ -473,24 +510,49 @@ window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target)
  .catch(function(){var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 window.delRow=function(id){if(!confirm('নিশ্চিতভাবে মুছে ফেলবেন? এই তথ্য আর ফেরত পাওয়া যাবে না।'))return;
  fetch('/api/admin/'+adminTab+'/'+id,{method:'DELETE'}).then(function(){adminLoad(adminTab);loadData()})};
+
+function admSocSync(){var h=document.getElementById('socLinksJson');if(h)h.value=JSON.stringify(window._socRows||[])}
+function admSocRender(){var box=document.getElementById('socRepeater');if(!box)return;var rows=window._socRows||[];
+ box.innerHTML=rows.map(function(r,i){
+  var opts=Object.keys(SOC_PLATFORMS).map(function(k){return '<option value="'+k+'"'+(r.platform===k?' selected':'')+'>'+SOC_PLATFORMS[k][1]+'</option>'}).join('');
+  return '<div class="socRepRow"><span class="socRepIco '+(SOC_PLATFORMS[r.platform]?r.platform:'custom')+'">'+(SOC_PLATFORMS[r.platform]||SOC_PLATFORMS.custom)[0]+'</span>'
+  +'<select aria-label="প্ল্যাটফর্ম" onchange="admSocSet('+i+',\'platform\',this.value)">'+opts+'</select>'
+  +'<input aria-label="নাম" placeholder="নাম (যেমন Facebook)" value="'+esc(r.label||'')+'" oninput="admSocSet('+i+',\'label\',this.value)">'
+  +'<input aria-label="লিংক" placeholder="https://..." value="'+esc(r.url||'')+'" oninput="admSocSet('+i+',\'url\',this.value)">'
+  +'<span class="socRepBtns"><button type="button" title="উপরে" onclick="admSocMove('+i+',-1)">↑</button><button type="button" title="নিচে" onclick="admSocMove('+i+',1)">↓</button><button type="button" class="del" title="মুছুন" onclick="admSocRemove('+i+')">✕</button></span></div>'}).join('')
+  ||'<p style="color:#64748b">কোনো সোশ্যাল লিংক নেই — নিচের বাটনে যোগ করুন।</p>';
+ admSocSync()}
+window.admSocSet=function(i,k,v){window._socRows[i][k]=v;if(k==='platform')admSocRender();else admSocSync()};
+window.admSocAdd=function(){window._socRows.push({platform:'facebook',label:'',url:''});admSocRender()};
+window.admSocRemove=function(i){window._socRows.splice(i,1);admSocRender()};
+window.admSocMove=function(i,d){var j=i+d;if(j<0||j>=window._socRows.length)return;var t=window._socRows[i];window._socRows[i]=window._socRows[j];window._socRows[j]=t;admSocRender()};
 function admSettings(main,rows){
  var vals={};rows.forEach(function(r){vals[r.key]=r.value});
- var FIELDS=[['প্রতিষ্ঠানের তথ্য','নাম, ঠিকানা ও যোগাযোগ','mosque',[['site_name','প্রতিষ্ঠানের নাম'],['site_name_en','ইংরেজি নাম'],['slogan','স্লোগান'],['address','ঠিকানা'],['mobile','মোবাইল ১'],['mobile2','মোবাইল ২'],['media_phone','দারুল হাদীছ মিডিয়া নম্বর'],['youth_library','যুব কল্যাণ সংঘ ও পাঠাগার'],['email','ইমেইল'],['office_time','অফিস সময়'],['founded','প্রতিষ্ঠার সাল'],['registration','নিবন্ধন নম্বর'],['facebook','Facebook লিংক'],['instagram','Instagram লিংক']]],
+ var FIELDS=[['প্রতিষ্ঠানের তথ্য','নাম, ঠিকানা ও যোগাযোগ','mosque',[['site_name','প্রতিষ্ঠানের নাম'],['site_name_en','ইংরেজি নাম'],['slogan','স্লোগান'],['address','ঠিকানা'],['mobile','মোবাইল ১'],['mobile2','মোবাইল ২'],['media_phone','দারুল হাদীছ মিডিয়া নম্বর'],['youth_library','যুব কল্যাণ সংঘ ও পাঠাগার'],['email','ইমেইল'],['office_time','অফিস সময়'],['founded','প্রতিষ্ঠার সাল'],['registration','নিবন্ধন নম্বর'],['facebook','Facebook লিংক'],['instagram','Instagram লিংক'],['youtube','YouTube লিংক (Darul Hadeeth TV)'],['whatsapp','WhatsApp লিংক']]],
  ['অনুদানের নম্বর','অনুদানের নম্বরগুলো এখান থেকে বদলানো যায়।','heart',[['bkash','বিকাশ নম্বর'],['rocket','রকেট নম্বর'],['nagad','নগদ নম্বর'],['bank','ব্যাংক তথ্য (ব্যাংক, শাখা, অ্যাকাউন্ট)']]],
  ['হোমপেজ পরিসংখ্যান','হোমপেজে দেখানো সংখ্যাগুলো এখান থেকে বদলানো যায়','doc',[['stat_books','বিনামূল্যে বিতরণকৃত বই'],['stat_people','উপকারভোগী মানুষ'],['stat_winter','শীতবস্ত্র পাওয়া পরিবার'],['stat_students','শিক্ষার্থী ও কুইজ অংশগ্রহণকারী'],['stat_volunteers','স্বেচ্ছাসেবী'],['stat_followers','অনলাইন অনুসারী']]],
  ['দেশবাসীর প্রতি আহ্বান','হোমপেজ ও অ্যাবাউট পেজের আহ্বান সেকশন','hand',[['appeal_title','আহ্বানের শিরোনাম'],['appeal_1','আহ্বান ১'],['appeal_2','আহ্বান ২'],['appeal_3','আহ্বান ৩']]],
  ['ওয়েবসাইটের লেখা','হিরো, পরিচালক ও ফুটারের লেখা','edit',[['hero_title','হিরো শিরোনাম'],['director_name','পরিচালকের নাম'],['director_title','পরিচালকের পদবি/শিক্ষা'],['director_message','পরিচালকের বাণী'],['footer_about','ফুটারের পরিচিতি লেখা']]]];
- var seen={};
+ var seen={social_links:1};
  var groups=FIELDS.map(function(g){return '<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco(g[2])+'</span><span><h4>'+g[0]+'</h4><p>'+g[1]+'</p></span></div><div class="admFields">'
   +g[3].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];
    var long=(f[0]==='appeal_1'||f[0]==='appeal_2'||f[0]==='appeal_3'||f[0]==='youth_library'||f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address'||f[0]==='site_name'||f[0]==='slogan'||f[0]==='hero_title'||f[0]==='director_title');
    return '<div class="admField'+(long?' wide':'')+'"><label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="'+(f[0]==='director_message'?5:2)+'">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')+'</div>'}).join('')
   +'</div></div>'}).join('');
+
+ var socRows=[];try{socRows=JSON.parse(vals.social_links||'[]')}catch(e){socRows=[]}
+ if(!Array.isArray(socRows)||!socRows.length)socRows=[{platform:'facebook',label:'Facebook',url:vals.facebook||'https://www.facebook.com/dhifb'},{platform:'instagram',label:'Instagram',url:vals.instagram||'https://www.instagram.com/darulhadeethtv'},{platform:'youtube',label:'YouTube',url:vals.youtube||'/video'},{platform:'whatsapp',label:'WhatsApp',url:vals.whatsapp||'https://wa.me/8801744976077'}];
+ window._socRows=socRows;
+ var socGroup='<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('globe')+'</span><span><h4>সোশ্যাল মিডিয়া লিংক</h4><p>ফুটারে দেখানো সোশ্যাল লিংক — যত খুশি যোগ, বাদ ও সাজানো যায়</p></span></div>'
+  +'<input type="hidden" name="social_links" id="socLinksJson" value="'+esc(JSON.stringify(socRows))+'">'
+  +'<div id="socRepeater"></div>'
+  +'<button type="button" class="admBtn" onclick="admSocAdd()">＋ নতুন সোশ্যাল লিংক যোগ করুন</button></div>';
  var extra=rows.filter(function(r){return !seen[r.key]}).map(function(r){return '<div class="admField"><label>'+esc(r.key)+'</label><input name="'+esc(r.key)+'" value="'+esc(r.value)+'"></div>'}).join('');
  main.innerHTML='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('gear')+'</span><span><h2>সেটিংস</h2><p>সব তথ্য এখান থেকে বদলানো যায়। বদলে সংরক্ষণ করলেই ওয়েবসাইটে দেখা যাবে।</p></span><button class="admBtn gold" type="submit" form="admSettingsForm">✓ সংরক্ষণ করুন</button></div>'
   +'<form id="admSettingsForm" onsubmit="return saveSettings(event)"><div class="msg" id="smsg"></div>'+groups
-  +(extra?'<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('grid')+'</span><span><h4>অন্যান্য সেটিংস</h4><p>অতিরিক্ত তথ্যসমূহ</p></span></div><div class="admFields">'+extra+'</div></div>':'')
+  +socGroup+(extra?'<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('grid')+'</span><span><h4>অন্যান্য সেটিংস</h4><p>অতিরিক্ত তথ্যসমূহ</p></span></div><div class="admFields">'+extra+'</div></div>':'')
   +'<div class="admSaveBar"><button class="admBtn gold">'+admIco('check')+' সব সেটিংস সংরক্ষণ করুন</button></div></form></div>';
+ admSocRender();
 }
 window.saveSettings=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
