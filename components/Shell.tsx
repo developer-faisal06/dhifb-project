@@ -3,9 +3,11 @@
 export function TopBar() {
   const items = (
     <>
-      <span>📍 কামদেবপুর, বিরল, দিনাজপুর</span>
+      <span>📍 কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</span>
       <span>🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
-      <span>📞 মোবাইল / WhatsApp: <a href="tel:+8801744976077">01744-976077</a></span>
+      <span>📞 মোবাইল: <a href="tel:+8801744976077">০১৭৪৪-৯৭৬০৭৭</a>; <a href="tel:+8801944976077">০১৯৪৪-৯৭৬০৭৭</a></span>
+      <span>🎥 দারুল হাদীছ মিডিয়া: <a href="tel:+8801730905928">০১৭৩০-৯০৫৯২৮</a></span>
+      <span>🔹 সত্য প্রকাশে ও প্রতিষ্ঠায় সর্বদা অবিচল থাকুন</span>
       <span>🤲 শীতবস্ত্র বিতরণ কর্মসূচি-২০২৬ চলমান — আসুন শীতার্তদের পাশে দাঁড়াই</span>
       <span>📚 বিনামূল্যে বই বিতরণ চলছে</span>
       <span>💚 মাসে মাত্র ১০০ টাকায় মাসিক দাতা হোন</span>
@@ -67,7 +69,7 @@ export function Footer() {
             <div>
               <h3>দ্রুত লিংক</h3>
               <div className="footLinks">
-                <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/committee">কমিটি</a>
+                <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/departments">সেবা সমূহ</a><a href="/activities">কার্যক্রম</a><a href="/committee">কমিটি</a>
                 <a href="/projects">প্রকল্প</a><a href="/publications">প্রকাশনা</a><a href="/news">খবর</a>
                 <a href="/gallery">গ্যালারি</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a><a href="/faq">সাধারণ প্রশ্ন</a>
               </div>
@@ -79,7 +81,7 @@ export function Footer() {
             </div>
             <div>
               <h3>যোগাযোগ</h3>
-              <p id="footContact">📍 কামদেবপুর, বিরল, দিনাজপুর<br />📞 মোবাইল / WhatsApp: 01744-976077</p>
+              <p id="footContact">📍 কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০<br />📞 মোবাইল: ০১৭৪৪-৯৭৬০৭৭; ০১৯৪৪-৯৭৬০৭৭<br />🎥 দারুল হাদীছ মিডিয়া: ০১৭৩০-৯০৫৯২৮</p>
               <div className="footLinks">
                 <a href="/contact">যোগাযোগ করুন</a><a href="/donate">অনুদান করুন</a><a href="/monthly-donor">মাসিক দাতা হোন</a>
                 <a href="/privacy">গোপনীয়তা নীতি</a><a href="/terms">শর্তাবলি</a><a href="/admin">অ্যাডমিন লগইন</a>
