@@ -2,7 +2,7 @@ const ROOT_HTML=/*ROOT_HTML*/"";
 // DHIFB — Darul Hadeeth Islamic Foundation Bangladesh
 // API for the Next.js site (Pages advanced mode _worker.js). No secrets in code.
 const TABLES = {
-  services:["title","description","icon","link","serial"],
+  services:["title","description","icon","link","serial","image"],
   activities:["title","description","icon","link","serial"],
   goals:["title","serial"],
   news:["title","slug","category","image","summary","content","date","status"],
@@ -43,6 +43,15 @@ async function api(req,env,url){
     await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
   if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);if(!b.phone||!b.amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
     await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project) VALUES(?,?,?,?,?,?)").bind(String(b.donor_name||"নাম প্রকাশে অনিচ্ছুক").slice(0,120),String(b.phone).slice(0,30),parseInt(b.amount)||0,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200)).run();return json({ok:true,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
+  if(req.method==="GET"&&p.startsWith("/api/media/")){
+    const mid=p.split("/")[3];
+    if(!/^\d+$/.test(mid||""))return json({error:"Not found"},404);
+    const r=await env.DB.prepare("SELECT mime,data FROM media WHERE id=?").bind(mid).first();
+    if(!r)return json({error:"Not found"},404);
+    const bin=atob(r.data);const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return new Response(bytes,{headers:{"Content-Type":r.mime,"Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff"}});
+  }
   if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null})}
   if(req.method==="POST"&&p==="/api/admin/setup"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();if(r.c>0)return json({error:"অ্যাডমিন ইতিমধ্যে তৈরি হয়েছে"},400);
     const b=await body(req);if(!b.username||!b.password||String(b.password).length<8)return json({error:"ইউজারনেম ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন"},400);
@@ -60,6 +69,22 @@ async function api(req,env,url){
     const a=await auth(req,env);if(!a)return json({error:"লগইন প্রয়োজন"},401);
     const parts=p.split("/").filter(Boolean); // api,admin,table,id?
     const table=parts[2],id=parts[3];
+    if(table==="upload"&&req.method==="POST"){
+      const b=await body(req);const m=String(b.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+      if(!m)return json({error:"শুধু JPG, PNG, WebP বা GIF ছবি দেওয়া যাবে"},400);
+      const approx=Math.floor(m[2].length*3/4);
+      if(approx>950000)return json({error:"ছবি অনেক বড় — ৯৫০KB-এর নিচে দিন"},400);
+      let bin;try{bin=atob(m[2])}catch(e){return json({error:"ছবির ডেটা ঠিক নেই"},400)}
+      const magic=[...bin.slice(0,12)].map(c=>c.charCodeAt(0));
+      const okMagic=(m[1]==="image/jpeg"&&magic[0]===0xff&&magic[1]===0xd8)||(m[1]==="image/png"&&magic[0]===0x89&&magic[1]===0x50)||(m[1]==="image/gif"&&bin.startsWith("GIF8"))||(m[1]==="image/webp"&&bin.startsWith("RIFF")&&bin.slice(8,12)==="WEBP");
+      if(!okMagic)return json({error:"ফাইলটি আসল ছবি নয়"},400);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY AUTOINCREMENT,mime TEXT NOT NULL,data TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL)").run();
+      const ins=await env.DB.prepare("INSERT INTO media(mime,data,size,created_at) VALUES(?,?,?,?)").bind(m[1],m[2],bin.length,Date.now()).run();
+      return json({ok:true,id:ins.meta.last_row_id,url:"/api/media/"+ins.meta.last_row_id,size:bin.length});
+    }
+    if(table==="media"&&req.method==="DELETE"&&id){
+      await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();return json({ok:true});
+    }
     if(table==="settings"&&req.method==="GET"){const r=await env.DB.prepare("SELECT key,value FROM settings").all();return json({rows:r.results})}
     if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();return json({ok:true})}
     if(READ_TABLES.includes(table)&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC LIMIT 200").all();return json({rows:r.results})}
