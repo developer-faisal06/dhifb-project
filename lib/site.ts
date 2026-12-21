@@ -146,10 +146,9 @@ function aboutList(items,cols){return '<ol class="aboutList'+(cols?' cols'+cols:
  return '<li><span class="aboutNum">'+bn(i+1)+'</span><span class="aboutItemText">'+it+'</span></li>'}).join('')+'</ol>'}
 function aboutPage(){
  var h='<div class="pageHero aboutHero"><div class="wrap"><span class="crumb">🏠 হোম &nbsp;›&nbsp; আমাদের সম্পর্কে</span>'
- +'<span class="aboutBadge aboutHeroBadge">✦ আমাদের সম্পর্কে ✦</span>'
  +'<h1>'+esc(S('site_name','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ'))+'</h1>'
  +'<p>'+esc(S('slogan','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+' পরিচালিত শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান।</p>'
- +'<div class="archLine"></div><p class="aboutBtnRow"><a class="btn gold aboutBtn" href="/">হোমে ফিরুন</a></p></div></div>';
+ +'<div class="archLine"></div></div></div>';
  /* ১ পরিচিতি */
  var intro1=S('about_intro_1','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ দিনাজপুর জেলার বিরল উপজেলাভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান। আমরা বিশ্বাস করি, ব্যক্তি ও সমাজের প্রকৃত সংস্কার সম্ভব আল্লাহর অহির সঠিক জ্ঞান, বিশুদ্ধ আকীদা, সৎ আমল ও উত্তম চরিত্রের মাধ্যমে।');
  var intro2=S('about_intro_2','');
