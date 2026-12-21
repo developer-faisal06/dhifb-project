@@ -1214,3 +1214,10 @@ footer .footLinks a:hover{background:linear-gradient(90deg,rgba(245,214,123,.16)
 .svcImg{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .aboutSvcGrid .svcCard .icon:has(.svcImg){padding:0;overflow:hidden}
 @media(max-width:560px){.admUpload{flex-direction:column}.admUploadPrev{flex:none;width:100%;max-width:280px}.admUploadBtns .admBtn{flex:1;justify-content:center}}
+/* Admin toast + list head buttons */
+.admToasts{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9999;display:grid;gap:9px;width:min(92vw,430px);pointer-events:none}
+.admToast{display:flex;gap:10px;align-items:center;background:linear-gradient(145deg,#0a7a5c,#043f2e);color:#fff;font-weight:800;padding:14px 18px;border-radius:16px;border:1.5px solid #C9A227;box-shadow:0 20px 44px rgba(4,63,46,.4);opacity:0;transform:translateY(14px);transition:all .32s ease}
+.admToast.err{background:linear-gradient(145deg,#b91c1c,#7f1d1d)}
+.admToast.show{opacity:1;transform:translateY(0)}
+.admHeadBtns{display:inline-flex;gap:9px;flex-wrap:wrap;margin-left:auto}
+@media(min-width:821px){.admToasts{bottom:28px}}
