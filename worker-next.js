@@ -21,6 +21,12 @@ async function auth(req,env){
   const r=await env.DB.prepare("SELECT s.admin_id,a.username FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token=? AND s.expires_at>?").bind(m[1],Date.now()).first();
   return r||null;
 }
+async function audit(env,username,action,detail){
+  try{
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,action TEXT,detail TEXT,created_at INTEGER)").run();
+    await env.DB.prepare("INSERT INTO audit_log(username,action,detail,created_at) VALUES(?,?,?,?)").bind(username||"",action,String(detail||"").slice(0,300),Date.now()).run();
+  }catch(e){}
+}
 async function api(req,env,url){
   const p=url.pathname;
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
@@ -59,8 +65,18 @@ async function api(req,env,url){
     const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(String(b.username).slice(0,60),hash,salt).run();
     const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+7*864e5).run();
     return json({ok:true},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
-  if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
-    if(!a||await sha(a.salt+":"+String(b.password||""))!==a.password_hash)return json({error:"ইউজারনেম বা পাসওয়ার্ড ভুল"},401);
+  if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);
+    const ip=req.headers.get("CF-Connecting-IP")||"unknown";
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,ip TEXT,ok INTEGER,created_at INTEGER)").run();
+    const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE ip=? AND ok=0 AND created_at>?").bind(ip,Date.now()-15*60000).first();
+    if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
+    const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
+    if(!a||await sha(a.salt+":"+String(b.password||""))!==a.password_hash){
+      await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,0,?)").bind(String(b.username||"").slice(0,60),ip,Date.now()).run();
+      await audit(env,String(b.username||""),"login_failed","ভুল লগইন চেষ্টা");
+      return json({error:"ইউজারনেম বা পাসওয়ার্ড ভুল"},401);}
+    await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,1,?)").bind(a.username,ip,Date.now()).run();
+    await audit(env,a.username,"login","অ্যাডমিন লগইন");
     const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,a.id,Date.now()+7*864e5).run();
     return json({ok:true,username:a.username},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
   if(req.method==="POST"&&p==="/api/admin/logout"){const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);if(m)await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(m[1]).run();
@@ -69,6 +85,10 @@ async function api(req,env,url){
     const a=await auth(req,env);if(!a)return json({error:"লগইন প্রয়োজন"},401);
     const parts=p.split("/").filter(Boolean); // api,admin,table,id?
     const table=parts[2],id=parts[3];
+    if(table==="audit"&&req.method==="GET"){
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,action TEXT,detail TEXT,created_at INTEGER)").run();
+      const r=await env.DB.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 30").all();return json({rows:r.results});
+    }
     if(table==="upload"&&req.method==="POST"){
       const b=await body(req);const m=String(b.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
       if(!m)return json({error:"শুধু JPG, PNG, WebP বা GIF ছবি দেওয়া যাবে"},400);
@@ -80,13 +100,13 @@ async function api(req,env,url){
       if(!okMagic)return json({error:"ফাইলটি আসল ছবি নয়"},400);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY AUTOINCREMENT,mime TEXT NOT NULL,data TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL)").run();
       const ins=await env.DB.prepare("INSERT INTO media(mime,data,size,created_at) VALUES(?,?,?,?)").bind(m[1],m[2],bin.length,Date.now()).run();
-      return json({ok:true,id:ins.meta.last_row_id,url:"/api/media/"+ins.meta.last_row_id,size:bin.length});
+      await audit(env,a.username,"upload","ছবি আপলোড /api/media/"+ins.meta.last_row_id);return json({ok:true,id:ins.meta.last_row_id,url:"/api/media/"+ins.meta.last_row_id,size:bin.length});
     }
     if(table==="media"&&req.method==="DELETE"&&id){
       await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();return json({ok:true});
     }
     if(table==="settings"&&req.method==="GET"){const r=await env.DB.prepare("SELECT key,value FROM settings").all();return json({rows:r.results})}
-    if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();return json({ok:true})}
+    if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();await audit(env,a.username,"settings","সেটিংস আপডেট: "+Object.keys(b).slice(0,8).join(", "));return json({ok:true})}
     if(READ_TABLES.includes(table)&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC LIMIT 200").all();return json({rows:r.results})}
     if(READ_TABLES.includes(table)&&req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
     if(!TABLES[table])return json({error:"অজানা টেবিল"},404);
@@ -94,10 +114,10 @@ async function api(req,env,url){
     const b=await body(req);const cols=TABLES[table].filter(c=>b[c]!==undefined);
     if(req.method==="POST"&&!id){if(!cols.length)return json({error:"তথ্য নেই"},400);
       if(b.title&&cols.includes("slug")&&!b.slug)b.slug=String(b.title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36),cols.push("slug");
-      const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();return json({ok:true,id:ins.meta.last_row_id})}
+      const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();await audit(env,a.username,"create",table+" #"+ins.meta.last_row_id+" "+(b.title||b.name||""));return json({ok:true,id:ins.meta.last_row_id})}
     if((req.method==="PUT"||req.method==="POST")&&id){if(!cols.length)return json({error:"তথ্য নেই"},400);
-      await env.DB.prepare("UPDATE "+table+" SET "+cols.map(c=>c+"=?").join(",")+" WHERE id=?").bind(...cols.map(c=>b[c]),id).run();return json({ok:true})}
-    if(req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
+      await env.DB.prepare("UPDATE "+table+" SET "+cols.map(c=>c+"=?").join(",")+" WHERE id=?").bind(...cols.map(c=>b[c]),id).run();await audit(env,a.username,"update",table+" #"+id+" "+(b.title||b.name||""));return json({ok:true})}
+    if(req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();await audit(env,a.username,"delete",table+" #"+id);return json({ok:true})}
   }
   return json({error:"Not found"},404);
 }
