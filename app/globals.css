@@ -1092,3 +1092,57 @@ footer .footLinks a:hover{background:linear-gradient(90deg,rgba(245,214,123,.16)
 }
 .aboutHero .crumb{display:inline-block}
 .aboutHeroBadge{display:table;margin:16px auto 4px}
+/* About intro — text left, gorgeous arch image right */
+.aboutIntroSec{position:relative;overflow:hidden;background:radial-gradient(720px 420px at 88% 18%,rgba(201,162,39,.18),transparent 65%),radial-gradient(560px 380px at 4% 90%,rgba(6,95,70,.10),transparent 65%),linear-gradient(180deg,#fff,#fffdf4);padding:64px 0 70px}
+.aboutIntroGrid{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(34px,5vw,68px);align-items:center;max-width:1180px}
+.aboutIntroText .aboutHead{text-align:left;margin:0 0 22px;max-width:none}
+.aboutIntroText .aboutBody{margin:0;max-width:none}
+.aboutIntroText .aboutBtnRow{justify-content:flex-start}
+.aboutIntroMedia{position:relative;justify-self:center;width:min(100%,470px);padding:14px 10px 22px}
+.aboutIntroGlow{position:absolute;inset:8% -4% 4%;background:radial-gradient(circle at 50% 38%,rgba(245,214,123,.75),rgba(201,162,39,.22) 42%,transparent 72%);filter:blur(24px);animation:aboutIntroGlow 4.5s ease-in-out infinite;pointer-events:none}
+.aboutIntroRing{position:absolute;inset:0 4% 8%;border:2px dashed rgba(201,162,39,.65);border-radius:999px 999px 34px 34px;transform:rotate(1.4deg);pointer-events:none}
+.aboutIntroArch{position:relative;margin:0;border-radius:999px 999px 30px 30px;overflow:hidden;border:4px solid #C9A227;box-shadow:0 34px 70px rgba(4,63,46,.38),0 0 0 8px rgba(255,249,222,.9),0 0 0 10px rgba(201,162,39,.55);animation:aboutIntroFloat 6s ease-in-out infinite;background:#043f2e}
+.aboutIntroArch>img{display:block;width:100%;height:auto;aspect-ratio:760/1111;object-fit:cover;transform:scale(1.02);transition:transform .8s ease}
+.aboutIntroMedia:hover .aboutIntroArch>img{transform:scale(1.07)}
+.aboutIntroShade{position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(180deg,transparent,rgba(3,43,31,.88));pointer-events:none}
+.aboutIntroCaption{position:absolute;left:18px;right:18px;bottom:16px;display:flex;align-items:center;gap:12px;color:#fff;text-align:left}
+.aboutIntroCaption img{width:54px;height:54px;border-radius:50%;border:2.5px solid #f5d67b;box-shadow:0 8px 20px rgba(0,0,0,.35);flex:0 0 auto;background:#fff}
+.aboutIntroCaption b{display:block;color:#f5d67b;font-size:17px;line-height:1.35;white-space:nowrap}
+.aboutIntroCaption small{display:block;color:#eafff3;font-size:14px;font-weight:700}
+.aboutIntroChip{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#043f2e;border:1.5px solid #C9A227;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14.5px;box-shadow:0 14px 30px rgba(4,63,46,.24);white-space:nowrap;animation:aboutIntroChip 4.8s ease-in-out infinite}
+.aboutIntroChip.chipA{top:34px;left:-8px}
+.aboutIntroChip.chipB{right:-6px;bottom:92px;animation-delay:1.4s}
+@keyframes aboutIntroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes aboutIntroGlow{0%,100%{opacity:.75;transform:scale(.98)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes aboutIntroChip{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:900px){
+ .aboutIntroGrid{grid-template-columns:1fr;gap:38px}
+ .aboutIntroMedia{order:-1;width:min(100%,430px)}
+ .aboutIntroText .aboutHead,.aboutIntroText .aboutBtnRow{text-align:center;justify-content:center}
+ .aboutIntroSec{padding:48px 0 56px}
+}
+@media(max-width:480px){
+ .aboutIntroMedia{width:min(100%,360px);padding:10px 4px 18px}
+ .aboutIntroChip{font-size:13px;padding:7px 12px}
+ .aboutIntroChip.chipA{left:0;top:24px}
+ .aboutIntroChip.chipB{right:0;bottom:82px}
+ .aboutIntroCaption{left:12px;right:12px;bottom:12px}
+ .aboutIntroCaption img{width:44px;height:44px}
+ .aboutIntroCaption b{font-size:14.5px}
+}
+@media(prefers-reduced-motion:reduce){.aboutIntroArch,.aboutIntroGlow,.aboutIntroChip{animation:none}}
+/* About services — gorgeous equal-height cards (only this section) */
+.aboutSvcSec .aboutWrap{max-width:1180px}
+.aboutSvcSec .aboutBody{max-width:none}
+.aboutSvcGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:stretch;grid-auto-rows:1fr}
+.aboutSvcGrid .svcCard{height:100%;display:flex;flex-direction:column;padding:28px 22px 22px;border-radius:24px;background:linear-gradient(165deg,#fff,#fffdf2 55%,#fdf3d7);border:1.5px solid rgba(201,162,39,.55);box-shadow:0 16px 36px rgba(4,63,46,.13),inset 0 1px 0 #fff;overflow:hidden;transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.aboutSvcGrid .svcCard:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#065F46,#C9A227,#f5d67b)}
+.aboutSvcGrid .svcCard:after{content:"";position:absolute;right:-44px;top:-44px;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(245,214,123,.55),transparent 70%);pointer-events:none}
+.aboutSvcGrid .svcCard:hover{transform:translateY(-8px);border-color:#C9A227;box-shadow:0 28px 54px rgba(4,63,46,.24),0 0 0 3px rgba(201,162,39,.18)}
+.aboutSvcGrid .svcCard .icon{position:relative;width:62px;height:62px;display:grid;place-items:center;font-size:31px;border-radius:20px;background:linear-gradient(145deg,#0a7a5c,#043f2e);border:2px solid #C9A227;box-shadow:0 12px 24px rgba(6,95,70,.32);margin-bottom:16px}
+.aboutSvcGrid .svcCard h3{position:relative;color:#043f2e;font-size:19px;line-height:1.45;margin:0 0 9px;min-height:2.9em}
+.aboutSvcGrid .svcCard p{position:relative;color:#475569;font-size:15.5px;line-height:1.75;margin:0}
+.aboutSvcGrid .svcGo{position:relative}
+@media(max-width:1080px){.aboutSvcGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.aboutSvcGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.aboutSvcGrid .svcCard{padding:22px 16px 18px;border-radius:20px}.aboutSvcGrid .svcCard .icon{width:52px;height:52px;font-size:26px;border-radius:16px}.aboutSvcGrid .svcCard h3{font-size:16.5px}.aboutSvcGrid .svcCard p{font-size:14px}}
+@media(max-width:380px){.aboutSvcGrid{gap:11px}.aboutSvcGrid .svcCard{padding:19px 13px 15px}.aboutSvcGrid .svcCard h3{font-size:15.5px}.aboutSvcGrid .svcNum{min-width:29px;height:29px;top:10px;right:10px;font-size:13px}}
