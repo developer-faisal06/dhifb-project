@@ -2,6 +2,8 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import HeroLogoFx from "./HeroLogoFx";
+import StatsCounterFx from "./StatsCounterFx";
+import CommitteeCarouselFx from "./CommitteeCarouselFx";
 
 let booted = false;
 
@@ -34,6 +36,8 @@ export default function PageRenderer() {
   return (
     <>
     <HeroLogoFx />
+    <StatsCounterFx />
+    <CommitteeCarouselFx />
     <main id="app">
       <section>
         <div className="wrap">
