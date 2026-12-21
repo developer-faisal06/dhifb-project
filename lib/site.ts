@@ -153,8 +153,15 @@ function aboutPage(){
  var intro1=S('about_intro_1','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ দিনাজপুর জেলার বিরল উপজেলাভিত্তিক একটি শিক্ষা, গবেষণা, দাওয়াহ ও সমাজ-সংস্কারমূলক ধর্মীয় প্রতিষ্ঠান। আমরা বিশ্বাস করি, ব্যক্তি ও সমাজের প্রকৃত সংস্কার সম্ভব আল্লাহর অহির সঠিক জ্ঞান, বিশুদ্ধ আকীদা, সৎ আমল ও উত্তম চরিত্রের মাধ্যমে।');
  var intro2=S('about_intro_2','');
  var intro2Html=intro2?esc(intro2):'সেই লক্ষ্যেই আমরা বই প্রকাশ ও বিনামূল্যে বিতরণ, শিক্ষামূলক আয়োজন, কুইজ প্রতিযোগিতা, ইসলামি সম্মেলন, অনলাইন দাওয়াহ এবং শীতার্ত ও অসহায় মানুষের জন্য মানবিক সহযোগিতার কাজ করে যাচ্ছি। পবিত্র কুরআন ও সহীহ হাদীসের বিশুদ্ধ জ্ঞান মানুষের কাছে পৌঁছে দেওয়া, সঠিক আকীদা ও আমলের প্রতি সচেতনতা তৈরি করা, যুব ও ছাত্রসমাজকে উত্তম চরিত্রে গড়ে তোলা এবং অসহায় মানুষের সেবা করাই আমাদের কাজের প্রধান দিক। প্রতিষ্ঠানটি <b>'+esc(S('youth_library','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার'))+'</b>-এর সঙ্গেও সম্পৃক্ত।';
- h+=aboutSec('আমাদের পরিচিতি',esc(S('about_intro_title','কুরআন ও সহীহ হাদীসের আলোকে জীবন ও সমাজ গড়া')),
-  '<p>'+esc(intro1)+'</p><p>'+intro2Html+'</p>','আমাদের কার্যক্রম দেখুন','/activities',0);
+ h+='<section class="aboutSec aboutIntroSec"><div class="wrap aboutIntroGrid">'
+  +'<div class="aboutIntroText"><div class="aboutHead reveal"><span class="aboutBadge">✦ আমাদের পরিচিতি ✦</span><h2>'+esc(S('about_intro_title','কুরআন ও সহীহ হাদীসের আলোকে জীবন ও সমাজ গড়া'))+'</h2></div>'
+  +'<div class="aboutBody reveal"><p>'+esc(intro1)+'</p><p>'+intro2Html+'</p></div>'
+  +'<p class="aboutBtnRow reveal"><a class="btn aboutBtn" href="/activities">আমাদের কার্যক্রম দেখুন →</a></p></div>'
+  +'<div class="aboutIntroMedia reveal"><span class="aboutIntroGlow" aria-hidden="true"></span><span class="aboutIntroRing" aria-hidden="true"></span>'
+  +'<figure class="aboutIntroArch"><img src="/img/about-intro.webp" alt="মসজিদ, পবিত্র কুরআন ও ইসলামি বই — দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের পরিচিতি" width="760" height="1111" loading="eager"><span class="aboutIntroShade" aria-hidden="true"></span>'
+  +'<figcaption class="aboutIntroCaption"><img src="/img/logo.webp" alt="" width="54" height="54" loading="lazy"><span><b>শিক্ষা • দাওয়াহ • প্রকাশনা</b><small>মানবিক সেবায় নিয়োজিত</small></span></figcaption></figure>'
+  +'<span class="aboutIntroChip chipA">✦ <b>১৪টি</b> সেবা</span><span class="aboutIntroChip chipB">📚 বই বিতরণ</span>'
+  +'</div></div></section>';
  /* ২ আহ্বান */
  var pts=[S('appeal_1','সত্য প্রকাশে ও প্রতিষ্ঠায় সর্বদা অবিচল থাকুন।'),S('appeal_2','তরুণ প্রজন্ম এগিয়ে চল মহা সত্যের সন্ধানে, এ জাতি তোমার অপেক্ষায়।'),S('appeal_3','এসো হে যুবক! কুরআন ও সহীহ হাদীছের পথে হৃদয়ে জ্বালো অহি-র আলো যদি চাও জান্নাতে যেতে।')];
  h+=aboutSec('আমাদের আহ্বান',esc(S('appeal_title','দেশবাসীর প্রতি আমাদের আহ্বান')),
@@ -165,7 +172,7 @@ function aboutPage(){
   aboutList(goalList().map(function(g){return esc(g)}),2),'বিস্তারিত লক্ষ্য দেখুন','/goals',0);
  /* ৪ সেবা */
  h+=aboutSec('আমাদের সেবা','সেবা সমূহ',
-  aboutList(svcList().map(function(s){return '<b>'+esc(s[1])+'</b> — '+esc(s[2])}),2),'সব সেবা ও বিভাগ দেখুন','/departments',1);
+  '<div class="grid aboutSvcGrid">'+svcList().map(svcCard).join('')+'</div>','সব সেবা ও বিভাগ দেখুন','/departments',1,'aboutSvcSec');
  /* ৫ কার্যক্রম */
  h+=aboutSec('আমাদের কার্যক্রম','কার্যক্রম সমূহ',
   aboutList(actList().map(function(a){return esc(a[2]||a[1])}),2),'সব কার্যক্রম দেখুন','/activities',0);
