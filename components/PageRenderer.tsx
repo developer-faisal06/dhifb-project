@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import HeroLogoFx from "./HeroLogoFx";
 
 let booted = false;
 
@@ -31,6 +32,8 @@ export default function PageRenderer() {
   }, [router]);
 
   return (
+    <>
+    <HeroLogoFx />
     <main id="app">
       <section>
         <div className="wrap">
@@ -42,5 +45,6 @@ export default function PageRenderer() {
         </div>
       </section>
     </main>
+    </>
   );
 }
