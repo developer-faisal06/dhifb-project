@@ -8,3 +8,4 @@ __pycache__/
 worker-backup-pre-nextjs.js
 LOCAL-NOTES.md
 next-env.d.ts
+.rt-secret
