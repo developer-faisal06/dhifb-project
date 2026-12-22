@@ -67,7 +67,7 @@ export function Footer() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="footLogo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width={92} height={92} />
               <h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</h3>
-              <span className="footSlogan">🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
+              <span className="footSlogan" id="footSlogan">🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
               <p id="footAbout">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।</p>
               <div className="socialRow" id="socialRow">
                 <a id="socFb" className="socPill fb" href="https://www.facebook.com/dhifb" target="_blank" rel="noopener" aria-label="Facebook পেজ"><span className="socIco">f</span>Facebook</a>
@@ -107,7 +107,7 @@ export function Footer() {
           </div>
         </div>
         <div className="footBottom">
-          <div className="wrap">© ২০২৬ <span id="footName2">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</span>। সর্বস্বত্ব সংরক্ষিত।<br />
+          <div className="wrap"><span id="footCopyright">© ২০২৬</span> <span id="footName2">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</span>। সর্বস্বত্ব সংরক্ষিত।<br />
             <small>🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</small>
           </div>
         </div>
