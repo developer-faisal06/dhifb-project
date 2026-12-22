@@ -50,6 +50,7 @@ function ensureMemberTables(env){
     ];
     for(const sql of stmts)await env.DB.prepare(sql).run();
     for(const col of ["verified_at INTEGER","reset_token_hash TEXT"]){try{await env.DB.prepare("ALTER TABLE otp_codes ADD COLUMN "+col).run()}catch(e){}}
+    try{await env.DB.prepare("ALTER TABLE donations ADD COLUMN member_id INTEGER").run()}catch(e){}
   })().catch(e=>{memberTablesReady=null;throw e});
   return memberTablesReady;
 }
@@ -129,9 +130,129 @@ async function queueSms(env,phone,message,kind){
   return {id:ins.meta.last_row_id,check};
 }
 
+/* ===== Self-built Web Push (VAPID, no third party) TTL 48h ===== */
+const PUSH_TTL=172800; // 2 days
+let pushTablesReady=null;
+function ensurePushTables(env){
+  if(!pushTablesReady)pushTablesReady=(async()=>{
+    const stmts=[
+      "CREATE TABLE IF NOT EXISTS push_subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,member_id INTEGER,phone TEXT,ua TEXT,created_at INTEGER NOT NULL,last_seen INTEGER)",
+      "CREATE TABLE IF NOT EXISTS push_notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,body TEXT,url TEXT,audience TEXT,sent INTEGER DEFAULT 0,accepted INTEGER DEFAULT 0,failed INTEGER DEFAULT 0,clicked INTEGER DEFAULT 0,created_at INTEGER NOT NULL,created_by TEXT)",
+      "CREATE TABLE IF NOT EXISTS push_clicks(notification_id INTEGER NOT NULL,endpoint_hash TEXT NOT NULL,created_at INTEGER,PRIMARY KEY(notification_id,endpoint_hash))"
+    ];
+    for(const sql of stmts)await env.DB.prepare(sql).run();
+  })().catch(e=>{pushTablesReady=null;throw e});
+  return pushTablesReady;
+}
+function b64uToBytes(s){s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+function bytesToB64u(a){let bin="";new Uint8Array(a).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function hkdf(salt,ikm,info,len){
+  const key=await crypto.subtle.importKey("raw",ikm,{name:"HKDF"},false,["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt,info},key,len*8));
+}
+async function vapidJwt(env,endpoint){
+  const aud=new URL(endpoint).origin;
+  const enc=o=>bytesToB64u(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned=enc({typ:"JWT",alg:"ES256"})+"."+enc({aud,exp:Math.floor(Date.now()/1000)+12*3600,sub:"mailto:info@darulhadeethbd.com"});
+  const jwk=JSON.parse(env.VAPID_PRIVATE_JWK);
+  const key=await crypto.subtle.importKey("jwk",jwk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,new TextEncoder().encode(unsigned));
+  return unsigned+"."+bytesToB64u(sig);
+}
+async function encryptPush(sub,payload){
+  const uaPub=b64uToBytes(sub.p256dh),auth=b64uToBytes(sub.auth);
+  const eph=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
+  const serverPub=new Uint8Array(await crypto.subtle.exportKey("raw",eph.publicKey));
+  const uaKey=await crypto.subtle.importKey("raw",uaPub,{name:"ECDH",namedCurve:"P-256"},false,[]);
+  const shared=new Uint8Array(await crypto.subtle.deriveBits({name:"ECDH",public:uaKey},eph.privateKey,256));
+  const enc=new TextEncoder();
+  const prkInfo=new Uint8Array([...enc.encode("WebPush: info"),0,...uaPub,...serverPub]);
+  const ikm=await hkdf(auth,shared,prkInfo,32);
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const cek=await hkdf(salt,ikm,new Uint8Array([...enc.encode("Content-Encoding: aes128gcm"),0]),16);
+  const nonce=await hkdf(salt,ikm,new Uint8Array([...enc.encode("Content-Encoding: nonce"),0]),12);
+  const plain=new Uint8Array([...enc.encode(payload),2]);
+  const aesKey=await crypto.subtle.importKey("raw",cek,{name:"AES-GCM"},false,["encrypt"]);
+  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce},aesKey,plain));
+  const header=new Uint8Array(16+4+1+serverPub.length);
+  header.set(salt,0);new DataView(header.buffer).setUint32(16,4096);header[20]=serverPub.length;header.set(serverPub,21);
+  const out=new Uint8Array(header.length+cipher.length);out.set(header,0);out.set(cipher,header.length);
+  return out;
+}
+async function sendOnePush(env,sub,payload){
+  const bodyBytes=await encryptPush(sub,payload);
+  const jwt=await vapidJwt(env,sub.endpoint);
+  const r=await fetch(sub.endpoint,{method:"POST",headers:{
+    "Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream",
+    "TTL":String(PUSH_TTL),"Urgency":"normal",
+    "Authorization":"vapid t="+jwt+", k="+env.VAPID_PUBLIC_KEY},body:bodyBytes});
+  return r.status;
+}
+async function sendPush(env,{title,body,url,audience,memberId,createdBy}){
+  await ensurePushTables(env);
+  if(!env.VAPID_PRIVATE_JWK||!env.VAPID_PUBLIC_KEY)return{ok:false,error:"VAPID সেট করা নেই"};
+  let q="SELECT * FROM push_subscriptions",binds=[];
+  if(audience==="members"){q+=" WHERE member_id IS NOT NULL"}
+  else if(audience==="member"&&memberId){q+=" WHERE member_id=?";binds=[memberId]}
+  else if(audience==="latest"){q+=" ORDER BY id DESC LIMIT 1"}
+  const subs=(await env.DB.prepare(q).bind(...binds).all()).results||[];
+  const ins=await env.DB.prepare("INSERT INTO push_notifications(title,body,url,audience,sent,created_at,created_by) VALUES(?,?,?,?,?,?,?)")
+    .bind(String(title||"").slice(0,160),String(body||"").slice(0,400),String(url||"/").slice(0,300),audience||"all",subs.length,Date.now(),createdBy||"").run();
+  const nid=ins.meta.last_row_id;
+  const payload=JSON.stringify({id:nid,title,body,url:url||"/",ts:Date.now()});
+  let accepted=0,failed=0;
+  for(const sub of subs){
+    try{
+      const st=await sendOnePush(env,sub,payload);
+      if(st>=200&&st<300)accepted++;
+      else{failed++;if(st===404||st===410)await env.DB.prepare("DELETE FROM push_subscriptions WHERE id=?").bind(sub.id).run()}
+    }catch(e){failed++}
+  }
+  await env.DB.prepare("UPDATE push_notifications SET accepted=?,failed=? WHERE id=?").bind(accepted,failed,nid).run();
+  return{ok:true,id:nid,sent:subs.length,accepted,failed};
+}
+function pushExpired(createdAt){return Date.now()-createdAt>PUSH_TTL*1000}
+
 async function api(req,env,url){
   const p=url.pathname;
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
+  if(p.startsWith("/api/push/")){
+    await ensurePushTables(env);
+    if(p==="/api/push/key")return json({ok:true,publicKey:env.VAPID_PUBLIC_KEY||"",ttl:PUSH_TTL});
+    if(req.method==="POST"&&p==="/api/push/subscribe"){
+      const b=await body(req);const sub=b.subscription||b;
+      const endpoint=String(sub.endpoint||"");const keys=sub.keys||{};
+      if(!/^https:\/\//.test(endpoint)||!keys.p256dh||!keys.auth)return json({error:"সাবস্ক্রিপশন তথ্য ঠিক নেই"},400);
+      let mb=null;try{await ensureMemberTables(env);mb=await memberAuth(req,env)}catch(e){}
+      await env.DB.prepare(`INSERT INTO push_subscriptions(endpoint,p256dh,auth,member_id,phone,ua,created_at,last_seen) VALUES(?,?,?,?,?,?,?,?)
+        ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,member_id=COALESCE(excluded.member_id,push_subscriptions.member_id),phone=COALESCE(excluded.phone,push_subscriptions.phone),ua=excluded.ua,last_seen=excluded.last_seen`)
+        .bind(endpoint.slice(0,1000),String(keys.p256dh).slice(0,300),String(keys.auth).slice(0,200),mb?mb.id:null,mb?mb.phone:null,String(req.headers.get("User-Agent")||"").slice(0,300),Date.now(),Date.now()).run();
+      const c=await env.DB.prepare("SELECT COUNT(*) c FROM push_subscriptions").first();
+      return json({ok:true,subscribers:c.c,message:"নোটিফিকেশন চালু হয়েছে ✓"});
+    }
+    if(req.method==="POST"&&p==="/api/push/unsubscribe"){
+      const b=await body(req);const endpoint=String(b.endpoint||"");
+      if(endpoint)await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint=?").bind(endpoint).run();
+      return json({ok:true,message:"নোটিফিকেশন বন্ধ হয়েছে"});
+    }
+    if(req.method==="POST"&&p==="/api/push/click"){
+      const b=await body(req);const id=parseInt(b.id)||0;const endpoint=String(b.endpoint||"");
+      if(!id)return json({error:"id নেই"},400);
+      const notif=await env.DB.prepare("SELECT created_at FROM push_notifications WHERE id=?").bind(id).first();
+      if(!notif)return json({error:"পাওয়া যায়নি"},404);
+      if(pushExpired(notif.created_at))return json({ok:true,expired:true});
+      const hash=await sha(endpoint||req.headers.get("User-Agent")||"");
+      const ins=await env.DB.prepare("INSERT OR IGNORE INTO push_clicks(notification_id,endpoint_hash,created_at) VALUES(?,?,?)").bind(id,hash,Date.now()).run();
+      if(ins.meta&&ins.meta.changes)await env.DB.prepare("UPDATE push_notifications SET clicked=clicked+1 WHERE id=?").bind(id).run();
+      return json({ok:true});
+    }
+    if(p==="/api/push/list"){
+      const cutoff=Date.now()-PUSH_TTL*1000;
+      const r=await env.DB.prepare("SELECT id,title,body,url,created_at FROM push_notifications WHERE created_at>=? ORDER BY id DESC LIMIT 20").bind(cutoff).all();
+      return json({ok:true,items:r.results||[]});
+    }
+    return json({error:"Not found"},404);
+  }
   if(p==="/api/site-data"||p==="/api/bootstrap"){
     const cacheKey=new Request("https://dhifb.internal/site-data?lite="+(url.searchParams.get("lite")?1:0));
     if(!url.searchParams.has("t")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch(e){}}
@@ -154,8 +275,12 @@ async function api(req,env,url){
     await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
   if(req.method==="POST"&&p==="/api/volunteer"){const b=await body(req);if(!b.name||!b.phone)return json({error:"নাম ও মোবাইল আবশ্যক"},400);
     await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
-  if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);if(!b.phone||!b.amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
-    await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project) VALUES(?,?,?,?,?,?)").bind(String(b.donor_name||"নাম প্রকাশে অনিচ্ছুক").slice(0,120),String(b.phone).slice(0,30),parseInt(b.amount)||0,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200)).run();return json({ok:true,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
+  if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);
+    let mb=null;try{await ensureMemberTables(env);mb=await memberAuth(req,env)}catch(e){}
+    const phone=String(b.phone||(mb?mb.phone:"")).slice(0,30);const amount=parseInt(String(b.amount||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)))||0;
+    if(!phone||!amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
+    const r=await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project,member_id,status) VALUES(?,?,?,?,?,?,?,'pending')").bind(String(b.donor_name||(mb?mb.name:"নাম প্রকাশে অনিচ্ছুক")).slice(0,120),phone,amount,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200),mb?mb.id:null).run();
+    return json({ok:true,id:r.meta?r.meta.last_row_id:null,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
   if(req.method==="GET"&&p.startsWith("/api/media/")){
     const mid=p.split("/")[3];
     if(!/^\d+$/.test(mid||""))return json({error:"Not found"},404);
@@ -328,6 +453,13 @@ async function api(req,env,url){
         return json({ok:true});
       }
       return json({error:"Not found"},404);
+    }
+    if(req.method==="GET"&&p==="/api/member/donations"){
+      const mb=await memberAuth(req,env);
+      if(!mb)return json({error:"লগইন প্রয়োজন",needLogin:true},401);
+      const r=await env.DB.prepare("SELECT id,amount,method,reference,project,date,status FROM donations WHERE member_id=? OR phone=? ORDER BY id DESC LIMIT 100").bind(mb.id,mb.phone).all();
+      const items=r.results||[];const total=items.filter(x=>String(x.status||'pending').toLowerCase()==='approved').reduce((a,x)=>a+(parseInt(x.amount)||0),0);
+      return json({ok:true,items,total});
     }
     if(req.method==="POST"&&p==="/api/member/change-password"){
       const mb=await memberAuth(req,env);
@@ -539,14 +671,68 @@ async function api(req,env,url){
     }
     if(table==="settings"&&req.method==="GET"){const r=await env.DB.prepare("SELECT key,value FROM settings").all();return json({rows:r.results})}
     if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();await audit(env,a.username,"settings","সেটিংস আপডেট: "+Object.keys(b).slice(0,8).join(", "));return json({ok:true})}
+    if(table==="donations"&&req.method==="POST"&&id&&parts[4]==="status"){
+      const b=await body(req);const st=String(b.status||"").toLowerCase();
+      if(!["pending","approved","rejected"].includes(st))return json({error:"অবস্থা ঠিক নয়"},400);
+      const row=await env.DB.prepare("SELECT id FROM donations WHERE id=?").bind(id).first();
+      if(!row)return json({error:"অনুদানটি পাওয়া যায়নি"},404);
+      const don=await env.DB.prepare("SELECT amount,member_id,phone,project FROM donations WHERE id=?").bind(id).first();
+      await env.DB.prepare("UPDATE donations SET status=? WHERE id=?").bind(st,id).run();
+      await audit(env,a.username,"donation_status","অনুদান #"+id+" → "+st);
+      try{
+        let mid=don?don.member_id:null;
+        if(!mid&&don&&don.phone){const mm=await env.DB.prepare("SELECT id FROM members WHERE phone=?").bind(don.phone).first();if(mm)mid=mm.id}
+        if(mid){
+          const label=st==="approved"?"✅ অনুমোদিত":st==="rejected"?"❌ প্রত্যাখ্যাত":"⏳ অপেক্ষমাণ";
+          await sendPush(env,{title:"অনুদানের অবস্থা: "+label,body:"আপনার ৳ "+(don.amount||0)+" অনুদান ("+(don.project||"সাধারণ অনুদান")+") — "+label,url:"/account#donhist",audience:"member",memberId:mid,createdBy:"auto-donation"});
+        }
+      }catch(e){}
+      return json({ok:true,status:st});
+    }
+    if(table==="push"){
+      await ensurePushTables(env);
+      if(req.method==="GET"&&!id){
+        const subs=await env.DB.prepare("SELECT COUNT(*) c,COALESCE(SUM(member_id IS NOT NULL),0) members FROM push_subscriptions").first();
+        const members=await env.DB.prepare("SELECT COUNT(*) c FROM members").first().catch(()=>({c:0}));
+        const rows=(await env.DB.prepare("SELECT * FROM push_notifications ORDER BY id DESC LIMIT 50").all()).results||[];
+        const items=rows.map(r=>({...r,expired:pushExpired(r.created_at),ctr:r.accepted?Math.round(r.clicked/r.accepted*1000)/10:0}));
+        const totals=rows.reduce((t,r)=>{t.sent+=r.sent||0;t.accepted+=r.accepted||0;t.clicked+=r.clicked||0;t.failed+=r.failed||0;return t},{sent:0,accepted:0,clicked:0,failed:0});
+        totals.ctr=totals.accepted?Math.round(totals.clicked/totals.accepted*1000)/10:0;
+        return json({ok:true,subscribers:subs.c,memberSubscribers:subs.members,members:members.c,totals,items,ttlHours:48});
+      }
+      if(req.method==="POST"&&(id==="send"||id==="test")){
+        const b=await body(req);
+        const title=String(b.title||(id==="test"?"টেস্ট নোটিফিকেশন 🔔":"")).trim();
+        if(!title)return json({error:"শিরোনাম লিখুন"},400);
+        const audience=id==="test"?"latest":(["all","members"].includes(b.audience)?b.audience:"all");
+        const out=await sendPush(env,{title,body:String(b.body||(id==="test"?"DHIFB নোটিফিকেশন ঠিকভাবে কাজ করছে, আলহামদুলিল্লাহ।":"")).slice(0,400),
+          url:String(b.url||"/").slice(0,300),audience,createdBy:a.username});
+        await audit(env,a.username,"push_send",title+" → "+out.sent+" জন, accepted "+out.accepted);
+        return json({...out,message:"নোটিফিকেশন পাঠানো হয়েছে — "+out.accepted+"/"+out.sent+" গৃহীত"});
+      }
+      return json({error:"Not found"},404);
+    }
     if(READ_TABLES.includes(table)&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC LIMIT 200").all();return json({rows:r.results})}
     if(READ_TABLES.includes(table)&&req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
 
     if(table==="members"){
       await ensureMemberTables(env);
       if(req.method==="GET"&&!id){
-        const r=await env.DB.prepare("SELECT id,name,phone,blocked,created_at,last_login_at FROM members ORDER BY id DESC LIMIT 500").all();
+        const r=await env.DB.prepare(`SELECT mb.id,mb.name,mb.phone,mb.blocked,mb.created_at,mb.last_login_at,
+          (SELECT COUNT(*) FROM reading_history rh WHERE rh.member_id=mb.id) reading_count,
+          (SELECT MAX(updated_at) FROM reading_history rh WHERE rh.member_id=mb.id) last_read_at,
+          (SELECT COUNT(*) FROM donations dn WHERE dn.member_id=mb.id OR dn.phone=mb.phone) donation_count,
+          (SELECT COALESCE(SUM(amount),0) FROM donations dn WHERE (dn.member_id=mb.id OR dn.phone=mb.phone) AND lower(COALESCE(dn.status,'pending'))='approved') donation_approved_total,
+          (SELECT COALESCE(SUM(amount),0) FROM donations dn WHERE (dn.member_id=mb.id OR dn.phone=mb.phone) AND lower(COALESCE(dn.status,'pending'))='pending') donation_pending_total
+          FROM members mb ORDER BY mb.id DESC LIMIT 500`).all();
         return json({rows:r.results});
+      }
+      if(req.method==="GET"&&id){
+        const mb=await env.DB.prepare("SELECT id,name,phone,blocked,created_at,last_login_at FROM members WHERE id=?").bind(id).first();
+        if(!mb)return json({error:"সদস্য পাওয়া যায়নি"},404);
+        const dons=await env.DB.prepare("SELECT id,amount,method,reference,project,date,status FROM donations WHERE member_id=? OR phone=? ORDER BY id DESC LIMIT 100").bind(mb.id,mb.phone).all();
+        const hist=await env.DB.prepare("SELECT slug,title,cover,page,total,updated_at FROM reading_history WHERE member_id=? ORDER BY updated_at DESC LIMIT 50").bind(mb.id).all();
+        return json({ok:true,member:mb,donations:dons.results||[],history:hist.results||[]});
       }
       if(req.method==="POST"&&id&&parts[4]==="block"){
         const b=await body(req);const blocked=b.blocked?1:0;
@@ -632,7 +818,15 @@ async function api(req,env,url){
     for(const c of ["content","description","summary"])if(b[c]!=null&&String(b[c]).length>200000)return json({error:"লেখা অনেক বড় — সর্বোচ্চ প্রায় ৭,০০০ শব্দ"},400);
     if(req.method==="POST"&&!id){if(!cols.length)return json({error:"তথ্য নেই"},400);
       if(b.title&&cols.includes("slug")&&!b.slug)b.slug=String(b.title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36),cols.push("slug");
-      const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();await audit(env,a.username,"create",table+" #"+ins.meta.last_row_id+" "+(b.title||b.name||""));return json({ok:true,id:ins.meta.last_row_id})}
+      const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();await audit(env,a.username,"create",table+" #"+ins.meta.last_row_id+" "+(b.title||b.name||""));
+      try{
+        const pushMap={projects:["নতুন প্রকল্প","/projects/"],news:["সর্বশেষ খবর","/news/"],publications:["নতুন দাওয়াহ প্রকাশনা","/publications/"],gallery:["নতুন ছবি","/gallery"],services:["নতুন সেবা","/departments"],activities:["নতুন কার্যক্রম","/activities"]};
+        if(pushMap[table]){
+          const slug=b.slug||"";const link=pushMap[table][1]+(slug&&pushMap[table][1].endsWith("/")?slug:"");
+          await sendPush(env,{title:pushMap[table][0]+": "+(b.title||""),body:String(b.description||b.summary||"বিস্তারিত দেখতে চাপ দিন।").slice(0,160),url:link,audience:"all",createdBy:"auto-"+table});
+        }
+      }catch(e){}
+      return json({ok:true,id:ins.meta.last_row_id})}
     if((req.method==="PUT"||req.method==="POST")&&id){if(!cols.length)return json({error:"তথ্য নেই"},400);
       await env.DB.prepare("UPDATE "+table+" SET "+cols.map(c=>c+"=?").join(",")+" WHERE id=?").bind(...cols.map(c=>b[c]),id).run();await audit(env,a.username,"update",table+" #"+id+" "+(b.title||b.name||""));return json({ok:true})}
     if(req.method==="DELETE"&&id){
