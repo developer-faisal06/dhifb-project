@@ -1000,8 +1000,8 @@ function acctRender(me,hist,dons,donTotal){
    panes=pane('dashboard',dashHtml(me,hist,dons,donTotal,pct,initial))
     +pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
     +   pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
-    +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3>'+(hist.length?'<div class="acctContinue">'+thumbImg('acctContinueCover',hist[0].cover||imgFor({slug:hist[0].slug}),hist[0].title)+'<div><b>'+esc(hist[0].title||'')+'</b><small>পৃষ্ঠা '+bn(hist[0].page)+(hist[0].total?' / '+bn(hist[0].total):'')+'</small><p><a class="btn gold" href="/read?book='+encodeURIComponent(hist[0].slug)+'&page='+encodeURIComponent(hist[0].page)+'">পড়া চালিয়ে যান</a></p></div></div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>'))
-    +pane('donate',donatePaneHtml(me.member))
+    +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3><div id="acctContinueBody">'+(hist.length?'<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>')+'</div>')
+   +pane('donate',donatePaneHtml(me.member))
     +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div id="acctDonHistBody">'+donHistHtml(dons,donTotal)+'</div>')
     +pane('profile',profilePaneHtml(me.member))
     +pane('password','<h3 class="acctPaneT">🔑 পাসওয়ার্ড পরিবর্তন</h3><form class="sheetPwForm acctPwForm" id="sheetPwForm" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
@@ -1058,7 +1058,7 @@ function initAccount(){
     if(wasMember!==isMember||(isMember&&cached.phone!==me.member.phone)){acctRender(me,hist,dons,donTotal);return}
     if(!isMember)return; /* guest form already shown, keep typed input */
     /* same member: refresh data panes in place, never wipe typing */
-    var hb=document.getElementById('acctReadHistBody');
+    var hb=document.getElementById('acctReadHistBody');var cb=document.getElementById('acctContinueBody');if(cb&&hist.length)cb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>';
     if(hb&&hist.length)hb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>'+histClearBtns(hist,'acct');
     var db=document.getElementById('acctDonHistBody');if(db)db.innerHTML=donHistHtml(dons,donTotal);
     var sb2=document.getElementById('dashStatBooks');if(sb2)sb2.textContent=bn(hist.length)+'টি';
