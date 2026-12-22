@@ -575,7 +575,6 @@ function admShell(){
  var nav=ADM_TABS.map(function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'}).join('');
  app.innerHTML='<div class="adm"><div class="admShell">'
  +'<aside class="admSide"><div class="admSideBrand"><img src="/img/logo-192.webp" alt="DHIFB লোগো"><span><b>অ্যাডমিন প্যানেল</b><small>ইসলামিক ফাউন্ডেশন • DHIFB</small></span></div>'
- +'<div class="admSideUser"><span class="admAvatar">'+esc(String(adminUser||'A').charAt(0).toUpperCase())+'</span><span><b>স্বাগতম, '+esc(adminUser)+'</b><small>অ্যাডমিন হিসেবে লগইন</small></span></div>'
  +'<div class="admNavLabel">মেনু</div><nav class="admNav">'+nav+'</nav>'
  +'<div class="admNavLabel">অন্যান্য</div><nav class="admNav"><button onclick="location.href=\'/\'">'+admIco('globe')+'<span>ওয়েবসাইট দেখুন</span></button><button onclick="adminLogout()">'+admIco('logout')+'<span>লগআউট</span></button></nav>'
  +'<div class="admSideFoot">🕌 দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ<br>📍 কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</div></aside>'
