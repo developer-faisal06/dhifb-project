@@ -845,6 +845,71 @@ window.profAutosave=function(){
 };
 window.memberProfileSave=function(ev){if(ev)ev.preventDefault();profAutosave();return false};
 
+
+/* ===== Realtime 1-3: donation status->member, incoming->admin, profile/history->admin.
+   WebSocket first, slow smart-check fallback only on account/admin. ===== */
+var rtWs=null,rtRole='',rtRetry=0,rtPollTimer=null;
+function rtRefreshDonHist(){
+ fetch('/api/member/donations').then(function(r){return r.json()}).then(function(d){
+  var el=document.getElementById('acctDonHistBody');
+  if(el&&d&&d.items)el.innerHTML=donHistHtml(d.items,d.total||0);
+ }).catch(function(){});
+}
+function rtAdminRefresh(tab){
+ if(typeof admFetchRows!=='function')return;
+ admFetchRows(tab).then(function(rows){
+  if(typeof admSetCounts==='function')admSetCounts();
+  var main=document.getElementById('adminMain');if(!main)return;
+  var y=window.scrollY;
+  if(adminTab===tab){
+   adminRows=rows;
+   if(tab==='members'&&typeof admMembersPage==='function')admMembersPage(main,rows);
+   else if(tab==='donations'&&typeof admDonationsPage==='function')admDonationsPage(main,rows);
+   else if(typeof admListPage==='function')admListPage(main,tab,rows);
+   window.scrollTo(0,y);
+  }else if(adminTab==='dashboard'&&typeof admDashboard==='function'){admDashboard(main);window.scrollTo(0,y)}
+ });
+}
+function rtHandle(msg){
+ var t=msg&&msg.type;if(!t)return;
+ if(rtRole==='member'&&t==='donation-status'){rtRefreshDonHist();return}
+ if(rtRole!=='admin')return;
+ var map={'donation-new':['donations','🤲 নতুন অনুদান এসেছে'],'message-new':['messages','✉️ নতুন বার্তা এসেছে'],
+  'volunteer-new':['volunteers','🙋 নতুন স্বেচ্ছাসেবী আবেদন'],'member-updated':['members','👤 সদস্যের তথ্য আপডেট হয়েছে']};
+ var m=map[t];if(!m)return;
+ if(t!=='member-updated'&&window.admToast)admToast(m[1]);
+ rtAdminRefresh(m[0]);
+}
+function rtStartPoll(){
+ if(rtPollTimer)return;
+ rtPollTimer=setInterval(function(){
+  if(document.hidden||(rtWs&&rtWs.readyState===1))return;
+  if(rtRole==='member')rtRefreshDonHist();
+  else if(rtRole==='admin'){['donations','messages','volunteers','members'].forEach(function(tab){
+   var before=(adminCache[tab]||[]).length;
+   admFetchRows(tab).then(function(rows){admSetCounts();if(rows.length!==before)rtAdminRefresh(tab)});
+  })}
+ },20000);
+}
+function rtConnect(role){
+ if(rtWs&&(rtWs.readyState===0||rtWs.readyState===1)&&rtRole===role)return;
+ rtRole=role;rtStartPoll();
+ try{
+  var proto=location.protocol==='https:'?'wss:':'ws:';
+  rtWs=new WebSocket(proto+'//'+location.host+'/api/realtime/ws');
+ }catch(e){return}
+ rtWs.onopen=function(){rtRetry=0};
+ rtWs.onmessage=function(ev){try{rtHandle(JSON.parse(ev.data))}catch(e){}};
+ rtWs.onclose=function(){
+  rtWs=null;rtRetry=Math.min(rtRetry+1,6);
+  var wait=Math.min(30000,1000*Math.pow(2,rtRetry));
+  setTimeout(function(){
+   if((rtRole==='member'&&location.pathname.indexOf('/account')===0)||
+      (rtRole==='admin'&&location.pathname.indexOf('/admin')===0))rtConnect(rtRole);
+  },wait);
+ };
+ rtWs.onerror=function(){try{rtWs.close()}catch(e){}};
+}
 function initAccount(){
  Promise.all([
   fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
@@ -891,6 +956,7 @@ function initAccount(){
   var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
   var valid=[].slice.call(panel.querySelectorAll('.acctPane')).map(function(p){return p.dataset.pane});
   acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
+  if(me&&me.loggedIn)rtConnect('member');
   pwEnhance(panel);
  });
 }
@@ -1312,7 +1378,7 @@ function adminPage(){
  fetch('/api/admin/status').then(function(r){return r.json()}).then(function(s){
   if(s.needsSetup){admAuthForm('/api/admin/setup','প্রথমবার অ্যাডমিন তৈরি করুন','নিজের ইউজারনেম ও শক্তিশালী পাসওয়ার্ড সেট করুন','অ্যাডমিন তৈরি করুন',true);return}
   if(!s.loggedIn){admAuthForm('/api/admin/login','অ্যাডমিন লগইন','আসসালামু আলাইকুম, স্বাগতম','লগইন করুন',false);return}
-  adminUser=s.username||'admin';admShell();var ht=(location.hash||'').replace('#','');var lt='';try{lt=localStorage.getItem('dhifb-admin-tab')||''}catch(e){}adminLoad(ADM_TABS.some(function(t){return t[0]===ht})?ht:(ADM_TABS.some(function(t){return t[0]===lt})?lt:'dashboard'));
+  adminUser=s.username||'admin';admShell();rtConnect('admin');var ht=(location.hash||'').replace('#','');var lt='';try{lt=localStorage.getItem('dhifb-admin-tab')||''}catch(e){}adminLoad(ADM_TABS.some(function(t){return t[0]===ht})?ht:(ADM_TABS.some(function(t){return t[0]===lt})?lt:'dashboard'));
  }).catch(function(){app.innerHTML='<div class="adm"><div class="admAuthWrap"><div class="admEmpty" style="max-width:470px;width:100%"><b>তথ্য লোড করা যায়নি</b>পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।<p><button class="admBtn" onclick="adminPage()">আবার চেষ্টা করুন</button></p></div></div></div>'});
 }
 function admAuthForm(url,title,sub,btn,setup){
