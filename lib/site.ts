@@ -1032,19 +1032,38 @@ window.admUploadPdf=function(fileInp){
  var file=fileInp.files&&fileInp.files[0];if(!file)return;
  var wrap=fileInp.closest('.admUpload'),inp=wrap.querySelector('.admPdfUrl'),st=wrap.querySelector('.admUploadStatus');
  if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){st.textContent='শুধু PDF ফাইল দেওয়া যাবে';fileInp.value='';return}
- if(file.size>950000){st.textContent='PDF অনেক বড় — ৯৫০KB-এর নিচে দিন';fileInp.value='';return}
- st.textContent='PDF আপলোড হচ্ছে…';
- var rd=new FileReader();rd.onload=function(){
-  fetch('/api/admin/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataUrl:rd.result})})
-  .then(function(r){return r.json()}).then(function(d){
-   if(d.ok&&d.url){inp.value=d.url;st.textContent='✓ PDF আপলোড হয়েছে — সেভ করলেই ওয়েবসাইটে ডাউনলোড বাটন দেখাবে'}
-   else st.textContent=d.error||'আপলোড হয়নি, আবার চেষ্টা করুন';
-  }).catch(function(){st.textContent='আপলোড হয়নি, আবার চেষ্টা করুন'});
- };rd.readAsDataURL(file);fileInp.value='';
+ if(file.size>25*1024*1024){st.textContent='PDF অনেক বড় — সর্বোচ্চ ২৫MB দেওয়া যাবে';fileInp.value='';return}
+ var form=fileInp.closest('form');
+ var slugEl=form?form.querySelector('[name="slug"]'):null;
+ var titleEl=form?form.querySelector('[name="title"]'):null;
+ var slug=((slugEl&&slugEl.value)||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ if(!slug)slug=file.name.replace(/\.pdf$/i,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ if(!slug)slug='book-'+Date.now().toString(36);
+ st.textContent='PDF GitHub-এ আপলোড হচ্ছে… ০%';
+ var xhr=new XMLHttpRequest();
+ xhr.open('POST','/api/admin/book-pdf?slug='+encodeURIComponent(slug));
+ xhr.setRequestHeader('Content-Type','application/pdf');
+ xhr.upload.onprogress=function(e){if(e.lengthComputable)st.textContent='PDF GitHub-এ আপলোড হচ্ছে… '+bn(Math.round(e.loaded/e.total*100))+'%'};
+ xhr.onload=function(){
+  var d={};try{d=JSON.parse(xhr.responseText)}catch(e){}
+  if(d.ok&&d.pdf){inp.value=d.pdf;
+   st.innerHTML='✓ PDF GitHub-এ আপলোড হয়েছে — সেভ করলেই ওয়েবসাইটে অনলাইনে পড়ুন বাটন দেখাবে'
+    +(d.liveUrl?'<br><a href="'+esc(d.liveUrl)+'" target="_blank" rel="noopener">GitHub লাইভ লিংক (প্রাইভেট)</a>':'');
+   if(window.admToast)admToast('PDF GitHub-এ আপলোড হয়েছে ✓')}
+  else st.textContent=d.error||'আপলোড হয়নি, আবার চেষ্টা করুন';
+ };
+ xhr.onerror=function(){st.textContent='আপলোড হয়নি, নেটওয়ার্ক দেখে আবার চেষ্টা করুন'};
+ xhr.send(file);fileInp.value='';
 };
 window.admRemovePdf=function(btn){var wrap=btn.closest('.admUpload'),inp=wrap.querySelector('.admPdfUrl');var old=inp.value;inp.value='';
+ var st=wrap.querySelector('.admUploadStatus');
  var m=String(old||'').match(/^\/api\/media\/(\d+)$/);if(m)fetch('/api/admin/media/'+m[1],{method:'DELETE'}).catch(function(){});
- wrap.querySelector('.admUploadStatus').textContent='PDF সরানো হয়েছে — সেভ করলেই কার্যকর হবে';};
+ if(/^github:/.test(String(old||''))){
+  st.textContent='GitHub থেকে PDF মুছা হচ্ছে…';
+  fetch('/api/admin/book-pdf',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({pdf:old})})
+  .then(function(r){return r.json()}).then(function(d){st.textContent=d.ok?'PDF সরানো হয়েছে — সেভ করলেই কার্যকর হবে':(d.error||'GitHub থেকে মুছতে পারা যায়নি')})
+  .catch(function(){st.textContent='GitHub থেকে মুছতে পারা যায়নি, আবার চেষ্টা করুন'});
+ }else st.textContent='PDF সরানো হয়েছে — সেভ করলেই কার্যকর হবে';};
 function admSyncUploads(scope){(scope||document).querySelectorAll('.admUploadUrl').forEach(function(inp){admUploadUrlSync(inp)})}
 
 function admFieldHtml(tab,c){
@@ -1052,7 +1071,7 @@ function admFieldHtml(tab,c){
  if(tab==='news'&&c==='status')hint='published = প্রকাশিত, draft = খসড়া';
  var wide=(c==='description'||c==='content'||c==='summary'||c==='title'||c==='goal_label'||c==='duty'||c==='link');
  var input;
- if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— PDF আপলোড করুন (সর্বোচ্চ ৯৫০KB), থাকলে ওয়েবসাইটে অনলাইনে পড়ুন বাটন দেখাবে (সদস্য লগইন করে পড়বে)</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 PDF আপলোড<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger admUploadDel" onclick="admRemovePdf(this)" aria-label="PDF সরান" title="PDF সরান">🗑</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
+ if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— আপলোড করলেই প্রাইভেট GitHub-এ যাবে (সর্বোচ্চ ২৫MB, PDF ফাইল), থাকলে ওয়েবসাইটে অনলাইনে পড়ুন বাটন দেখাবে (সদস্য লগইন করে পড়বে, ডাউনলোড বাটন নেই)</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 আপলোড করুন<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger admUploadDel" onclick="admRemovePdf(this)" aria-label="PDF সরান" title="PDF সরান">🗑</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="আপলোডের পর GitHub পথ এখানে আসবে, অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
  if(c==='image'||c==='cover'||c==='photo')return '<div class="admField wide"><label>'+esc(label)+' <small>— ডিভাইস থেকে আপলোড করুন অথবা লিংক বসান</small></label>'+admUploadHtml(tab,c,'')+'</div>';
  if(c==='description'||c==='content'||c==='summary')input='<textarea name="'+c+'" rows="'+(c==='content'?12:6)+'" maxlength="200000" placeholder="'+esc(label)+' লিখুন (৫,০০০–৭,০০০ শব্দ পর্যন্ত লেখা যাবে)"></textarea>';
  else if(c==='goal_amount'||c==='collected_amount'||c==='serial')input='<input name="'+c+'" type="number" min="0" inputmode="numeric" placeholder="0">';
@@ -1270,7 +1289,7 @@ window.admFilter=function(q){q=String(q||'').trim().toLowerCase();var shown=0;
  var nm=document.getElementById('admNoMatch');if(nm)nm.style.display=shown?'none':'block'};
 window.admClearForm=function(){admCloseForm()};
 window.editRow=function(id){admOpenForm(id)};
-window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){if(v!=='')b[k]=v});
+window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){if(v!=='')b[k]=v});if(adminTab==='publications'){var pf=ev.target.querySelector('[name="pdf"]');if(pf)b.pdf=pf.value}
  var id=b.id;delete b.id;
  fetch('/api/admin/'+adminTab+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
  .then(function(r){return r.json()}).then(function(d){if(d.ok){admToast('সেভ হয়েছে ✓');admCloseForm();admRefreshList()}else{admToast(d.error||'সমস্যা হয়েছে','err');var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}})
