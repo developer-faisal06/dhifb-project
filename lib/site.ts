@@ -333,8 +333,8 @@ function projDetail(p){
  var bk=S('bkash','01730-590728'),mob=S('mobile','০১৭৪৪-৯৭৬০৭৭');
  var rel=D.projects.filter(function(x){return x.slug!==p.slug}).slice(0,3);
  var hero='<div class="pageHero pdHero"><div class="wrap"><span class="crumb"><a href="/">🏠 হোম</a> &nbsp;›&nbsp; <a href="/projects">প্রকল্পসমূহ</a> &nbsp;›&nbsp; বিস্তারিত</span><h1>'+esc(p.title)+'</h1><p>'+esc(p.description)+'</p><div class="archLine"></div></div></div>';
- var main='<article class="card pdMain reveal"><div class="projImgWrap pdImgWrap"><img class="pdImg" src="'+esc(imgFor(p))+'" alt="'+esc(p.title)+'"><span class="badge projBadge">'+esc(projBadge(p.status))+'</span></div><div class="pdBody">'+projContentHtml(p.content,p.description)+'</div></article>';
- var aside='<aside class="card pdAside reveal"><h3 class="pdAsideT">প্রকল্পের অগ্রগতি</h3>'
+ var main='<article class="card pdMain"><div class="projImgWrap pdImgWrap"><img class="pdImg" src="'+esc(imgFor(p))+'" alt="'+esc(p.title)+'"><span class="badge projBadge">'+esc(projBadge(p.status))+'</span></div><div class="pdBody">'+projContentHtml(p.content,p.description)+'</div></article>';
+ var aside='<aside class="card pdAside"><h3 class="pdAsideT">প্রকল্পের অগ্রগতি</h3>'
   +'<div class="pdStats"><div><small>লক্ষ্য</small><b>৳'+bn(p.goal_amount)+'</b></div><div><small>সংগৃহীত</small><b>৳'+bn(p.collected_amount)+'</b></div><div><small>বাকি</small><b>৳'+bn(remain)+'</b></div></div>'
   +(p.goal_label?'<p class="pdGoal">🎯 লক্ষ্য: <b>'+esc(p.goal_label)+'</b></p>':'')
   +'<div class="bar pdBar"><i style="width:'+pct(p)+'%"></i></div><p class="pdPct"><b>'+bn(pct(p))+'%</b> সম্পন্ন</p>'
