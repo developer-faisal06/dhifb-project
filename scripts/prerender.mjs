@@ -1,6 +1,7 @@
 // Prerender homepage HTML + inline bootstrap data into every exported page.
-// Result: header + content + footer paint together on first frame (no skeleton,
-// no API wait). Client still refreshes data in background and re-renders if changed.
+// Result: header + content + footer paint together on first frame (instant,
+// no API wait; skeleton screens exist for route transitions / slow loads
+// and never delay this prerendered content). Client refreshes in background.
 // Usage: node scripts/prerender.mjs   (run after `next build`, before deploy)
 import fs from "fs";
 import path from "path";
@@ -41,8 +42,8 @@ for (const f of walk(OUT)) {
   if (html.includes("__DHIFB_BOOT__")) continue;
   const isHome = path.relative(OUT, f) === "index.html";
   if (isHome) {
-    const skel = /<main id="app"><section><div class="wrap"><div class="grid">(?:<div class="skel"><\/div>)+<\/div><\/div><\/section><\/main>/;
-    if (!skel.test(html)) throw new Error("skeleton not found in out/index.html");
+    const skel = /<main id="app"[^>]*>[\s\S]*?<\/main>/;
+    if (!skel.test(html)) throw new Error("skeleton main not found in out/index.html");
     html = html.replace(skel, `<main id="app">${homeHtml}</main>`);
     html = html.replace("</head>", `<script>window.__DHIFB_PRERENDER__=1;</script>${bootScript}</head>`);
   } else {
