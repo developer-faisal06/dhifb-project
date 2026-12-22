@@ -170,7 +170,7 @@ function bookDetail(b){
  +'<p class="pdGoal"><b>লেখক/প্রকাশক:</b> '+esc(b.author||'দারুল হাদীছ প্রকাশনী')+'</p>'
  +(price&&price!=='—'?'<div class="pdBkash"><small>মূল্য / বিতরণ</small><b class="pdBkashNum bookPrice">'+esc(price)+'</b><p>বইটি পেতে যোগাযোগ করুন</p></div>':'<div class="pdBkash"><small>মূল্য / বিতরণ</small><b class="pdBkashNum bookPrice">শীঘ্রই জানানো হবে</b></div>')
  +'<p style="margin-top:18px"><a class="btn pdDonate" href="/contact">বই পেতে যোগাযোগ করুন</a></p>'
- +((b.has_pdf||b.pdf)?'<p><a class="btn gold pdRead" href="/read?book='+encodeURIComponent(b.slug)+'">📖 অনলাইনে পড়ুন</a></p><p class="pdReadNote">সদস্য অ্যাকাউন্ট ফ্রি — লগইন করে পড়ুন</p>':'')
+ +((b.has_pdf||b.pdf)?'<p><button type="button" class="btn gold pdRead" onclick="openReaderPopup(\''+esc(b.slug)+'\')">📖 অনলাইনে পড়ুন</button></p><p class="pdReadNote">সদস্য অ্যাকাউন্ট ফ্রি — লগইন করে পড়ুন</p>':'')
  +'<p><a class="btn ghost pdAll" href="/donate">প্রকাশনায় সহযোগিতা করুন</a></p>'
  +'<h3 class="pdShareT">শেয়ার করুন</h3>'+shareBox(1)
  +'<p><a class="btn ghost pdAll" href="/publications">সব দাওয়াহ প্রকাশনা</a></p></aside>'
@@ -651,26 +651,126 @@ window.acctGo=function(sec){
  document.querySelectorAll('.acctPane').forEach(function(p){p.style.display=p.dataset.pane===sec?'':'none'});
  if(sec==='password')pwEnhance(document);
 };
+function donStatusBn(st){st=String(st||'pending').toLowerCase();if(st==='approved')return '<span class="donBadge donApproved">✅ অনুমোদিত</span>';if(st==='rejected')return '<span class="donBadge donRejected">❌ প্রত্যাখ্যাত</span>';return '<span class="donBadge donPending">⏳ অপেক্ষমাণ</span>'}
+function donDateBn(d){if(!d)return '';var dt=new Date(String(d).replace(' ','T')+'Z');if(isNaN(dt))return esc(d);return bn(dt.getDate())+'/'+bn(dt.getMonth()+1)+'/'+bn(dt.getFullYear())}
+function donHistHtml(items,total){
+ if(!items||!items.length)return '<div class="acctDonTotal"><small>মোট অনুদান</small><b>৳ ০</b></div><div class="acctEmpty">🤲<p>এখনো কোনো অনুদান জমা হয়নি।</p><p><button type="button" class="btn gold" onclick="acctGo(\'donate\')">অনুদান করুন</button></p></div>';
+ return '<div class="acctDonTotal"><small>মোট অনুমোদিত অনুদান ('+bn(items.length)+'টি জমা)</small><b>৳ '+bn(total||0)+'</b></div>'
+ +'<div class="acctDonList">'+items.map(function(x){return '<div class="acctDonRow"><div class="acctDonMain"><b>৳ '+bn(x.amount)+'</b><small>'+esc(x.project||'সাধারণ অনুদান')+'</small></div><div class="acctDonMeta"><span>'+esc(x.method||'—')+'</span>'+(x.reference?'<span>TrxID: '+esc(x.reference)+'</span>':'')+'<span>'+donDateBn(x.date)+'</span></div><span class="acctDonStatus">'+donStatusBn(x.status)+'</span></div>'}).join('')+'</div>';
+}
+function donatePaneHtml(me){
+ var nums=payRow('বিকাশ (পার্সোনাল)',S('bkash','01730-590728'),'')+payRow('নগদ (পার্সোনাল)',S('nagad','01744-976077'),'')+payRow('রকেট (পার্সোনাল)',S('rocket','01748-304274+1'),'');
+ var projOpts='<option>সাধারণ অনুদান</option>'+(D&&D.projects?D.projects.map(function(x){return '<option>'+esc(x.title)+'</option>'}).join(''):'');
+ var guestNote=me?'':'<div class="acctGuestNote">🔐 অনুদানের হিস্টোরি দেখতে <a href="/login?next='+encodeURIComponent('/account#donhist')+'"><b>লগইন করুন</b></a> — লগইন ছাড়াও নিচের নম্বরে অনুদান পাঠাতে পারবেন।</div>';
+ return '<h3 class="acctPaneT">🤲 অনুদান করুন</h3><p class="acctPaneSub">নিচের নম্বরে টাকা পাঠিয়ে TrxIDসহ তথ্য জমা দিন — যাচাই করে নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।</p>'
+ +guestNote+'<div class="acctDonNums">'+nums+'</div>'
+ +'<form class="acctDonForm" id="acctDonForm" onsubmit="return acctDonate(event)"><div class="msg" id="acctDonMsg"></div>'
+ +'<label>খাত / প্রকল্প</label><select name="project">'+projOpts+'</select>'
+ +'<label>অনুদানের পরিমাণ (টাকা) *</label><input name="amount" type="number" min="1" required placeholder="যেমন: ৫০০">'
+ +'<label>মাধ্যম</label><select name="method"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>ব্যাংক</option><option>নগদ অর্থ</option></select>'
+ +'<label>TrxID / রেফারেন্স</label><input name="reference" placeholder="টাকা পাঠানোর TrxID">'
+ +(me?'<input type="hidden" name="donor_name" value="'+esc(me.name)+'"><input type="hidden" name="phone" value="'+esc(me.phone)+'">'
+     :'<label>আপনার নাম</label><input name="donor_name" placeholder="নাম প্রকাশে অনিচ্ছুক হলে খালি রাখুন"><label>মোবাইল নম্বর *</label><input name="phone" required placeholder="01XXXXXXXXX">')
+ +'<p><button class="btn gold memBtn" id="acctDonBtn">অনুদানের তথ্য জমা দিন</button></p></form>';
+}
+window.acctDonate=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ var btn=document.getElementById('acctDonBtn');if(btn){btn.disabled=true;btn.textContent='জমা হচ্ছে…'}
+ fetch('/api/donation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(btn){btn.disabled=false;btn.textContent='অনুদানের তথ্য জমা দিন'}
+  if(d.ok){memMsg('acctDonMsg',d.message||'অনুদানের তথ্য জমা হয়েছে ✓',1);ev.target.reset();
+   fetch('/api/member/donations').then(function(r){return r.json()}).then(function(dd){var el=document.getElementById('acctDonHistBody');if(el&&dd.ok)el.innerHTML=donHistHtml(dd.items,dd.total)}).catch(function(){});
+  }else memMsg('acctDonMsg',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){if(btn){btn.disabled=false;btn.textContent='অনুদানের তথ্য জমা দিন'}memMsg('acctDonMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.acctHistDelete=function(slug,btn){histSaveLocal(histLocal().filter(function(x){return x.slug!==slug}));
+ fetch('/api/member/history/'+encodeURIComponent(slug),{method:'DELETE'}).catch(function(){});
+ var row=btn&&btn.closest?btn.closest('.acctHistRowWrap'):null;if(row)row.remove()};
+window.acctHistClear=function(){if(!confirm('সব পড়ার হিস্টোরি মুছে ফেলবেন?'))return;histSaveLocal([]);
+ fetch('/api/member/history',{method:'DELETE'}).catch(function(){});
+ var el=document.getElementById('acctReadHistBody');if(el)el.innerHTML='<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>'};
+
+/* ===== Web Push subscribe (self-built, TTL 48h) ===== */
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function urlB64ToUint8(base64){var pad='='.repeat((4-base64.length%4)%4);var b=(base64+pad).replace(/-/g,'+').replace(/_/g,'/');
+ var raw=atob(b),arr=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr}
+window.pushEnable=async function(btn){
+ if(btn){btn.disabled=true;btn.textContent='চালু হচ্ছে…'}
+ try{
+  if(!pushSupported()){alert('এই ব্রাউজারে নোটিফিকেশন সাপোর্ট নেই। iPhone হলে Safari থেকে হোম স্ক্রিনে যোগ করে তারপর চালু করুন।');return}
+  var perm=await Notification.requestPermission();
+  if(perm!=='granted'){alert('নোটিফিকেশনের অনুমতি দেওয়া হয়নি। ব্রাউজার সেটিংস থেকে অনুমতি দিন।');return}
+  var reg=await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  var keyRes=await fetch('/api/push/key').then(function(r){return r.json()});
+  var sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8(keyRes.publicKey)});
+  var d=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON()})}).then(function(r){return r.json()});
+  try{localStorage.setItem('dhifb-push-on','1');localStorage.removeItem('dhifb-push-dismiss')}catch(e){}
+  var bar=document.getElementById('pushBanner');if(bar)bar.remove();
+  alert(d.message||'নোটিফিকেশন চালু হয়েছে ✓');
+  pushStatusRender();
+ }catch(e){alert('নোটিফিকেশন চালু করা যায়নি — আবার চেষ্টা করুন।')}
+ finally{if(btn){btn.disabled=false;btn.textContent='🔔 নোটিফিকেশন চালু করুন'}}
+};
+window.pushDisable=async function(){
+ try{
+  var reg=await navigator.serviceWorker.getRegistration('/sw.js');
+  var sub=reg?await reg.pushManager.getSubscription():null;
+  if(sub){await fetch('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});await sub.unsubscribe()}
+  try{localStorage.removeItem('dhifb-push-on')}catch(e){}
+  alert('নোটিফিকেশন বন্ধ হয়েছে');
+  pushStatusRender();
+ }catch(e){alert('বন্ধ করা যায়নি — আবার চেষ্টা করুন।')}
+};
+window.pushStatusRender=async function(){
+ var el=document.getElementById('pushStatus');if(!el)return;
+ if(!pushSupported()){el.innerHTML='এই ব্রাউজারে নোটিফিকেশন সাপোর্ট নেই।<br><small>iPhone: Safari → শেয়ার → হোম স্ক্রিনে যোগ করুন, তারপর অ্যাপ থেকে চালু করুন।</small>';return}
+ var reg=await navigator.serviceWorker.getRegistration('/sw.js').catch(function(){return null});
+ var sub=reg?await reg.pushManager.getSubscription().catch(function(){return null}):null;
+ el.innerHTML=sub?'✅ নোটিফিকেশন চালু আছে — নতুন খবর, প্রকল্প ও অনুদানের অবস্থা জানতে পারবেন।<p><button type="button" class="btn ghost" onclick="pushDisable()">নোটিফিকেশন বন্ধ করুন</button></p>'
+  :(Notification.permission==='denied'?'🚫 ব্রাউজারে নোটিফিকেশন ব্লক করা আছে — সেটিংস থেকে অনুমতি দিন।'
+   :'নতুন খবর, প্রকল্প, বই ও অনুদানের অবস্থা সঙ্গে সঙ্গে জানতে নোটিফিকেশন চালু করুন।<p><button type="button" class="btn gold" onclick="pushEnable(this)">🔔 নোটিফিকেশন চালু করুন</button></p>');
+};
+function pushBannerInit(){
+ try{
+  if(!pushSupported()||Notification.permission!=='default')return;
+  if(localStorage.getItem('dhifb-push-dismiss')||localStorage.getItem('dhifb-push-on'))return;
+  if(location.pathname.indexOf('/admin')===0)return;
+ }catch(e){return}
+ setTimeout(function(){
+  if(document.getElementById('pushBanner'))return;
+  var bar=document.createElement('div');bar.id='pushBanner';bar.className='pushBanner';
+  bar.innerHTML='<span class="pushBannerIco">🔔</span><span class="pushBannerTxt"><b>নোটিফিকেশন চালু করুন</b><small>নতুন খবর ও প্রকল্পের আপডেট সঙ্গে সঙ্গে পান</small></span>'
+   +'<button type="button" class="pushBannerBtn" onclick="pushEnable(this)">চালু করুন</button>'
+   +'<button type="button" class="pushBannerX" aria-label="বন্ধ করুন" onclick="try{localStorage.setItem(\'dhifb-push-dismiss\',\'1\')}catch(e){};this.parentNode.remove()">✕</button>';
+  document.body.appendChild(bar);
+ },3500);
+}
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',pushBannerInit);
+
 function initAccount(){
  Promise.all([
   fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
   fetch('/api/admin/status').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
-  fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}})
+  fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}}),
+  fetch('/api/member/donations').then(function(r){return r.json()}).catch(function(){return{items:[],total:0}})
  ]).then(function(res){
   var me=res[0],adm=res[1];memberCacheSet(me&&me.loggedIn&&me.member?me.member:null);
-  var hist=(res[2]&&res[2].items)||[],panel=document.getElementById('acctPanel');if(!panel)return;
+  var hist=(res[2]&&res[2].items)||[],dons=(res[3]&&res[3].items)||[],donTotal=(res[3]&&res[3].total)||0,panel=document.getElementById('acctPanel');if(!panel)return;
   var nav='',panes='',profile='';
   function navBtn(sec,ico,label){return '<button type="button" class="acctNavBtn" data-sec="'+sec+'" onclick="acctGo(\''+sec+'\')"><span class="acctNavIco">'+ico+'</span><span>'+label+'</span></button>'}
   function pane(sec,inner){return '<div class="acctPane" data-pane="'+sec+'" style="display:none">'+inner+'</div>'}
   if(me&&me.loggedIn&&me.member){
    var initial=esc(String(me.member.name||'স').trim().charAt(0)||'স');
    profile='<div class="acctProfile"><span class="sheetAvatar">'+initial+'</span><div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>';
-   nav=navBtn('history','🕘','আমার পড়া বই')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('books','📖','বই পড়ুন')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
+   nav=navBtn('history','🕘','আমার পড়া বই')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('donate','🤲','অনুদান করুন')+navBtn('notify','🔔','নোটিফিকেশন')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('books','📖','বই পড়ুন')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
      +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'')
      +'<button type="button" class="acctNavBtn acctLogout" onclick="memberLogoutStay()"><span class="acctNavIco">🚪</span><span>লগআউট</span></button>';
-   var histHtml=hist.length?'<div class="acctHistList">'+hist.slice(0,6).map(function(x){return '<a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+'</small></span><span class="sheetArrow">›</span></a>'}).join('')+'</div><p><a class="btn ghost" href="/history">সব হিস্টোরি দেখুন</a></p>'
+   var histHtml=hist.length?'<div class="acctHistList">'+hist.map(function(x){return '<div class="acctHistRowWrap"><a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+' • পড়া চালিয়ে যান</small></span><span class="sheetArrow">›</span></a><button type="button" class="histDel" onclick="acctHistDelete(\''+esc(x.slug)+'\',this)" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'}).join('')+'</div><p><button type="button" class="histClear" onclick="acctHistClear()">সব হিস্টোরি মুছুন</button></p>'
      :'<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';
-   panes=pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3>'+histHtml)
+   panes=pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
+    +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div id="acctDonHistBody">'+donHistHtml(dons,donTotal)+'</div>')
+    +pane('donate',donatePaneHtml(me.member))
+    +pane('notify','<h3 class="acctPaneT">🔔 নোটিফিকেশন</h3><div id="pushStatus" class="acctPaneSub">লোড হচ্ছে…</div>')
     +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3>'+(hist.length?'<div class="acctContinue">'+thumbImg('acctContinueCover',hist[0].cover||imgFor({slug:hist[0].slug}),hist[0].title)+'<div><b>'+esc(hist[0].title||'')+'</b><small>পৃষ্ঠা '+bn(hist[0].page)+(hist[0].total?' / '+bn(hist[0].total):'')+'</small><p><a class="btn gold" href="/read?book='+encodeURIComponent(hist[0].slug)+'&page='+encodeURIComponent(hist[0].page)+'">পড়া চালিয়ে যান</a></p></div></div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>'))
     +pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
     +pane('password','<h3 class="acctPaneT">🔑 পাসওয়ার্ড পরিবর্তন</h3><form class="sheetPwForm acctPwForm" id="sheetPwForm" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
@@ -680,16 +780,19 @@ function initAccount(){
      +'<p><button class="btn gold memBtn">পাসওয়ার্ড পরিবর্তন করুন</button></p></form>');
   }else{
    profile='<div class="acctProfile acctGuestProfile"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><div><b>সদস্য অ্যাকাউন্ট</b><small>ফ্রি অ্যাকাউন্টে সব বই পড়ুন</small></div></div>';
-   nav=navBtn('login','🔐','লগইন করুন')+navBtn('register','✨','রেজিস্টার করুন')+navBtn('forgot','🔑','পাসওয়ার্ড ভুলে গেছেন')
+   nav=navBtn('login','🔐','লগইন করুন')+navBtn('register','✨','রেজিস্টার করুন')+navBtn('forgot','🔑','পাসওয়ার্ড ভুলে গেছেন')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('notify','🔔','নোটিফিকেশন')
      +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'');
    panes=pane('login','<h3 class="acctPaneT">🔐 লগইন করুন</h3><p class="acctPaneSub">মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করে সব বই ফ্রিতে পড়ুন।</p><p><a class="btn gold" href="/login">লগইন করুন</a></p>')
     +pane('register','<h3 class="acctPaneT">✨ রেজিস্টার করুন</h3><p class="acctPaneSub">নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই ফ্রি অ্যাকাউন্ট।</p><p><a class="btn gold" href="/signup">ফ্রিতে অ্যাকাউন্ট করুন</a></p>')
-    +pane('forgot','<h3 class="acctPaneT">🔑 পাসওয়ার্ড ভুলে গেছেন?</h3><p class="acctPaneSub">SMS OTP দিয়ে তিন ধাপে নতুন পাসওয়ার্ড সেট করুন।</p><p><a class="btn gold" href="/forgot-password">পাসওয়ার্ড রিকভারি</a></p>');
+    +pane('forgot','<h3 class="acctPaneT">🔑 পাসওয়ার্ড ভুলে গেছেন?</h3><p class="acctPaneSub">SMS OTP দিয়ে তিন ধাপে নতুন পাসওয়ার্ড সেট করুন।</p><p><a class="btn gold" href="/forgot-password">পাসওয়ার্ড রিকভারি</a></p>')
+    +pane('donate',donatePaneHtml(null))
+    +pane('notify','<h3 class="acctPaneT">🔔 নোটিফিকেশন</h3><div id="pushStatus" class="acctPaneSub">লোড হচ্ছে…</div>')
+    +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div class="acctEmpty">🔐<p>অনুদানের হিস্টোরি দেখতে লগইন করুন।</p><p><a class="btn gold" href="/login?next='+encodeURIComponent('/account#donhist')+'">লগইন করুন</a></p></div>');
   }
   panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+panes+'</div>';
   var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
   var valid=[].slice.call(panel.querySelectorAll('.acctPane')).map(function(p){return p.dataset.pane});
-  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
+  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);pushStatusRender();
   pwEnhance(panel);
  });
 }
@@ -755,17 +858,19 @@ window.histClearAll=function(){
 };
 
 /* ----- PDF reader (pdf.js, lazy-loaded only on /read) ----- */
-var RD={doc:null,page:1,total:0,zoom:1,rendering:false,pending:null,slug:'',title:'',cover:''};
+var RD={doc:null,page:1,total:0,zoom:1,rendering:false,pending:null,slug:'',title:'',cover:'',open:false,confirm:false,closing:false,startPage:0,lastFocus:null};
 function readPage(){
- var slug='';try{slug=new URLSearchParams(location.search).get('book')||''}catch(e){}
- RD.slug=slug;
- return head('অনলাইনে পড়ুন','সদস্যদের জন্য ফ্রি বই পড়ার ব্যবস্থা')
- +'<section class="readerSec"><div class="wrap"><div class="readerBox" id="readerBox">'
+ /* Direct /read link fallback: publications behind, reader opens as fullscreen popup */
+ return head('দাওয়াহ প্রকাশনা','বই, ক্যালেন্ডার, ডায়েরি ও দাওয়াহমূলক প্রকাশনা')
+  +sec('আমাদের প্রকাশনাসমূহ','কুরআন ও সহীহ হাদীসের আলোকে প্রকাশিত বই ও দাওয়াহ সামগ্রী।','<div class="grid bookGrid">'+(D&&D.publications?D.publications.map(function(b){return bookCard(b)}).join(''):'')+'</div>',0,'✦ দাওয়াহ প্রকাশনা ✦');
+}
+function readerPopupHtml(){
+ return '<div class="readerPop" id="readerPop" role="dialog" aria-modal="true" aria-label="অনলাইনে পড়ুন">'
+ +'<div class="readerPopInner">'
+ +'<div class="readerPopTop"><div class="readerTitle"><b id="readerBookTitle">📖 অনলাইনে পড়ুন</b><small id="readerMember"></small></div>'
+ +'<button type="button" class="readerCloseX" id="readerCloseX" onclick="readerAskClose()" aria-label="বন্ধ করুন" title="বন্ধ করুন">✕</button></div>'
  +'<div class="readerLoad" id="readerLoad"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>বই লোড হচ্ছে…</p></div>'
  +'<div id="readerMain" style="display:none">'
- +'<div class="readerTop"><div class="readerTitle"><b id="readerBookTitle"></b><small id="readerMember"></small></div>'
- +'<div class="readerTopBtns"><a class="btn ghost readerBack" id="readerBack" href="/publications">← বইয়ের পেজ</a>'
- +'<button type="button" class="btn ghost readerBack" onclick="memberLogout()">লগআউট</button></div></div>'
  +'<div class="readerBar">'
  +'<button type="button" class="readerNav" onclick="readerGo(-1)" aria-label="আগের পৃষ্ঠা">‹ আগের</button>'
  +'<span class="readerPageInfo"><input id="readerPageInput" type="number" min="1" inputmode="numeric" aria-label="পৃষ্ঠা নম্বর" onchange="readerJump(this.value)"> / <b id="readerTotal">—</b></span>'
@@ -779,13 +884,65 @@ function readPage(){
  +'<button type="button" class="readerNav" onclick="readerGo(1)">পরের পৃষ্ঠা ›</button>'
  +'</div></div>'
  +'<div id="readerError" style="display:none"></div>'
- +'</div></div></section>';
+ +'</div>'
+ +'<div class="readerConfirm" id="readerConfirm" style="display:none" role="alertdialog" aria-modal="true" aria-labelledby="readerConfirmT">'
+ +'<div class="readerConfirmCard"><div class="readerConfirmIco">📖</div><h3 id="readerConfirmT">বন্ধ করতে চাচ্ছেন কি?</h3>'
+ +'<p>পড়া বন্ধ করে বইয়ের পেজে ফিরে যাবেন?</p>'
+ +'<div class="readerConfirmBtns"><button type="button" class="btn ghost readerConfirmNo" onclick="readerConfirmNo()">না, পড়তে থাকি</button>'
+ +'<button type="button" class="btn gold readerConfirmYes" onclick="readerConfirmYes()">হ্যাঁ, বন্ধ করুন</button></div></div></div>'
+ +'</div>';
 }
+window.openReaderPopup=function(slug,page){
+ if(!slug)return;
+ var old=document.getElementById('readerPop');if(old)old.remove();
+ RD.slug=slug;RD.doc=null;RD.page=1;RD.total=0;RD.zoom=1;RD.rendering=false;RD.pending=null;
+ RD.startPage=parseInt(page)||0;RD.open=true;RD.confirm=false;RD.closing=false;
+ RD.lastFocus=document.activeElement;
+ var wrap=document.createElement('div');wrap.innerHTML=readerPopupHtml();
+ document.body.appendChild(wrap.firstChild);
+ document.body.classList.add('readerOpen');
+ /* Back-button guard: push a same-URL entry; popstate re-pushes, never closes */
+ try{history.pushState({dhifbReader:1},'',location.href)}catch(e){}
+ var x=document.getElementById('readerCloseX');if(x)x.focus();
+ initReader();
+};
+window.readerAskClose=function(){
+ if(!RD.open)return;RD.confirm=true;
+ var c=document.getElementById('readerConfirm');if(c)c.style.display='flex';
+ var n=document.querySelector('.readerConfirmNo');if(n)n.focus();
+};
+window.readerConfirmNo=function(){
+ RD.confirm=false;
+ var c=document.getElementById('readerConfirm');if(c)c.style.display='none';
+ var x=document.getElementById('readerCloseX');if(x)x.focus();
+};
+window.readerConfirmYes=function(){
+ RD.confirm=false;RD.open=false;RD.closing=true;RD.doc=null;
+ var pop=document.getElementById('readerPop');if(pop)pop.remove();
+ document.body.classList.remove('readerOpen');
+ if(RD.lastFocus&&RD.lastFocus.focus)try{RD.lastFocus.focus()}catch(e){}
+ /* step back over the guard entry (same URL, no navigation) */
+ try{history.back()}catch(e){}
+ setTimeout(function(){RD.closing=false},350);
+};
+/* Outside/backdrop click must NOT close: clicks on popup background do nothing.
+   Esc must NOT close. Back must NOT close (popstate guard below). */
+if(window.addEventListener)window.addEventListener('popstate',function(){
+ if(RD.open&&!RD.closing){try{history.pushState({dhifbReader:1},'',location.href)}catch(e){}}
+});
+document.addEventListener('click',function(e){
+ var a=e.target&&e.target.closest?e.target.closest('a[href^="/read"]'):null;
+ if(!a)return;
+ var u;try{u=new URL(a.getAttribute('href'),location.origin)}catch(err){return}
+ var slug=u.searchParams.get('book');if(!slug)return;
+ e.preventDefault();e.stopPropagation();
+ openReaderPopup(slug,u.searchParams.get('page'));
+},true);
 function readerFail(html){var l=document.getElementById('readerLoad'),e=document.getElementById('readerError');
  if(l)l.style.display='none';if(e){e.style.display='';e.innerHTML=html}}
 function initReader(){
  var slug=RD.slug;
- if(!slug){readerFail('<div class="card" style="text-align:center"><p>কোন বই পড়তে চান, বেছে নিন।</p><p><a class="btn" href="/publications">সব দাওয়াহ প্রকাশনা</a></p></div>');return}
+ if(!slug){readerFail('<div class="card" style="text-align:center"><p>কোন বই পড়তে চান, বেছে নিন।</p></div>');return}
  fetch('/api/member/read/'+encodeURIComponent(slug)).then(function(r){return r.json().then(function(d){return{status:r.status,d:d}})}).then(function(x){
   if(x.status===401){
    var next=encodeURIComponent('/read?book='+slug);
@@ -794,13 +951,12 @@ function initReader(){
    +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup?next='+next+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></div>');
    return;
   }
-  if(!x.d.ok){readerFail('<div class="card" style="text-align:center"><p>'+esc(x.d.error||'বই লোড করা যায়নি')+'</p><p><a class="btn" href="/publications/'+esc(slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');return}
+  if(!x.d.ok){readerFail('<div class="card" style="text-align:center"><p>'+esc(x.d.error||'বই লোড করা যায়নি')+'</p></div>');return}
   RD.title=x.d.book.title;RD.cover=x.d.book.cover||imgFor({slug:slug});
   document.getElementById('readerBookTitle').textContent=x.d.book.title;
   document.getElementById('readerMember').textContent='পড়ছেন: '+(x.d.member?x.d.member.name:'');
-  document.getElementById('readerBack').href='/publications/'+slug;
   loadPdf(x.d.pdfUrl);
- }).catch(function(){readerFail('<div class="card" style="text-align:center"><p>নেটওয়ার্ক সমস্যা — পেজটি রিফ্রেশ করুন।</p></div>')});
+ }).catch(function(){readerFail('<div class="card" style="text-align:center"><p>নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।</p></div>')});
 }
 function loadPdf(url){
  var libUrl='/pdf.min.mjs';
@@ -809,7 +965,7 @@ function loadPdf(url){
   return pdfjs.getDocument({url:url,withCredentials:true}).promise;
  }).then(function(doc){
   RD.doc=doc;RD.total=doc.numPages;
-  var saved=1;try{saved=parseInt(new URLSearchParams(location.search).get('page'))||parseInt(localStorage.getItem('dhifb-read-'+RD.slug))||1}catch(e){}
+  var saved=1;try{saved=RD.startPage||parseInt(localStorage.getItem('dhifb-read-'+RD.slug))||1}catch(e){}
   RD.page=Math.min(Math.max(1,saved),RD.total);
   document.getElementById('readerLoad').style.display='none';
   document.getElementById('readerMain').style.display='';
@@ -817,7 +973,7 @@ function loadPdf(url){
   renderReaderPage();
   initReaderGestures();
  }).catch(function(err){
-  readerFail('<div class="card" style="text-align:center"><p>বইটি লোড করা যায়নি। আবার চেষ্টা করুন।</p><p><a class="btn" href="/publications/'+esc(RD.slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');
+  readerFail('<div class="card" style="text-align:center"><p>বইটি লোড করা যায়নি। আবার চেষ্টা করুন।</p></div>');
  });
 }
 function renderReaderPage(){
@@ -905,11 +1061,13 @@ window.readerGo=function(d){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1
 window.readerJump=function(v){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,parseInt(v)||1));RD.page=p;renderReaderPage()};
 window.readerZoom=function(d){RD.zoom=Math.min(3,Math.max(0.5,Math.round((RD.zoom+d)*10)/10));renderReaderPage()};
 document.addEventListener('keydown',function(e){
- if(location.pathname.replace(/\/$/,'')!=='/read')return;
+ if(!RD.open)return;
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return}
+ if(RD.confirm)return;
  if(e.key==='ArrowRight')readerGo(1);else if(e.key==='ArrowLeft')readerGo(-1);
-});
+},true);
 if(window.addEventListener)window.addEventListener('resize',function(){
- if(location.pathname.replace(/\/$/,'')==='/read'&&RD.doc)renderReaderPage();
+ if(RD.open&&RD.doc)renderReaderPage();
 });
 
 
@@ -995,15 +1153,15 @@ function render(){
  else if(path==='/terms')h=simplePage('শর্তাবলি','','<div class="card"><p>এই ওয়েবসাইটের লেখা, ছবি ও প্রকাশনা প্রতিষ্ঠানের অনুমতি ছাড়া বাণিজ্যিক কাজে ব্যবহার করা যাবে না। দ্বীনি প্রচারের উদ্দেশ্যে সূত্র উল্লেখ করে শেয়ার করা যাবে।</p><h3>অনুদান ফেরত নীতি</h3><p>ভুলবশত অনুদান পাঠালে ৭ দিনের মধ্যে প্রমাণসহ যোগাযোগ করলে যাচাই সাপেক্ষে ফেরতের ব্যবস্থা করা হবে।</p></div>');
  else h=simplePage('পেজ পাওয়া যায়নি (404)','','<div class="card" style="text-align:center"><div style="font-size:64px">🕌</div><p>আপনি যে পেজটি খুঁজছেন তা পাওয়া যায়নি।</p><a class="btn" href="/">হোমে ফিরুন</a></div>');
  app.innerHTML=h;observeReveals();
- if(path==='/read')initReader();
+ if(path==='/read'){var _q=new URLSearchParams(location.search);if(_q.get('book'))setTimeout(function(){openReaderPopup(_q.get('book'),_q.get('page'))},30)}
  if(path==='/history')initHistory();
  if(path==='/account')initAccount();
  syncBottomBar(path);
 }
 var ADMIN_TABLES={services:['title','description','content','icon','link','serial','image'],activities:['title','description','content','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','content','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','content','pdf','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
 var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
-var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','দাওয়াহ প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['members','সদস্য','users'],['sms','SMS ডিভাইস','mail'],['settings','সেটিংস','gear']];
-var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',members:'বই পড়ার সদস্য অ্যাকাউন্ট',sms:'OTP SMS ডিভাইস ও লগ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
+var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','দাওয়াহ প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['members','সদস্য','users'],['push','নোটিফিকেশন','bell'],['sms','SMS ডিভাইস','mail'],['settings','সেটিংস','gear']];
+var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',members:'বই পড়ার সদস্য অ্যাকাউন্ট',push:'Web Push নোটিফিকেশন ও পরিসংখ্যান',sms:'OTP SMS ডিভাইস ও লগ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
 var ADM_ICON={
  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
  mosque:'<path d="M12 3v3"/><path d="M12 6c2.8 1.6 4.5 3.4 4.5 5.5H7.5C7.5 9.4 9.2 7.6 12 6Z"/><path d="M6 21v-7.5M18 21v-7.5M4 21h16"/><path d="M10 21v-3.2a2 2 0 0 1 4 0V21"/><path d="M3.5 21V9m17 12V9M2.5 9h2m15 0h2"/>',
@@ -1038,7 +1196,9 @@ function admAva(name,i){var ch=String(name||'?').trim().charAt(0)||'?';return '<
 function admDateBn(v){if(!v)return '';var s=String(v);var d=new Date(s.replace(' ','T')+(s.indexOf('T')<0&&s.length>10?'Z':''));if(isNaN(d))return s;try{return new Intl.DateTimeFormat('bn-BD',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch(e){return s}}
 function admIsToday(v){if(!v)return false;var s=String(v);var d=new Date(s.replace(' ','T')+(s.indexOf('T')<0&&s.length>10?'Z':''));if(isNaN(d))return false;var n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
 function admStatusPill(st){var s=String(st||'').trim();if(!s)return '';var low=s.toLowerCase();var cls='gray',label=s;
- if(low==='pending'||s==='অপেক্ষমাণ'){cls='amber';label='অপেক্ষমাণ'}
+ if(low==='pending'||s==='অপেক্ষমাণ'){cls='amber';label='⏳ অপেক্ষমাণ'}
+ else if(low==='approved'||s==='অনুমোদিত'){cls='green';label='✅ অনুমোদিত'}
+ else if(low==='rejected'||s==='প্রত্যাখ্যাত'){cls='red';label='❌ প্রত্যাখ্যাত'}
  else if(low==='new'){cls='pink';label='নতুন'}
  else if(low==='published'){cls='green';label='প্রকাশিত'}
  else if(low==='draft'){cls='amber';label='খসড়া'}
@@ -1184,11 +1344,19 @@ window.adminLoad=function(tab){
   }).catch(function(){main.innerHTML='<div class="admEmpty"><b>নেটওয়ার্ক সমস্যা</b>আবার চেষ্টা করুন।</div>'});
   return;
  }
+ if(tab==='push'){
+  fetch('/api/admin/push').then(function(r){return r.json()}).then(function(d){
+   if(adminTab!=='push')return;
+   if(d.ok)admPushPage(main,d);else main.innerHTML='<div class="admEmpty"><b>তথ্য লোড করা যায়নি</b>'+esc(d.error||'')+'</div>';
+  }).catch(function(){main.innerHTML='<div class="admEmpty"><b>নেটওয়ার্ক সমস্যা</b>আবার চেষ্টা করুন।</div>'});
+  return;
+ }
  admFetchRows(tab).then(function(rows){
   if(adminTab!==tab)return;
   adminRows=rows;admSetCounts();
   if(tab==='settings'){admSettings(main,rows);return}
   if(tab==='members'){admMembersPage(main,rows);return}
+  if(tab==='donations'){admDonationsPage(main,rows);return}
   admListPage(main,tab,rows);
   if(adminPendingEdit&&adminPendingEdit.tab===tab){var pid=adminPendingEdit.id;adminPendingEdit=null;editRow(pid)}
   else if(adminPendingAdd){adminPendingAdd=false;admOpenForm()}
@@ -1408,6 +1576,18 @@ function admCardHtml(tab,r,i){
    +'<span class="admComFoot"><button type="button" class="admBtn sm admComBtn" onclick="editRow('+Number(r.id)+')">'+admIco('edit')+' এডিট</button>'
    +'<button type="button" class="admBtn sm danger admComBtn" onclick="delRow('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button></span></span></article>';
  }
+ if(tab==='donations'){
+  var dst=String(r.status||'pending').toLowerCase();
+  var ddesc=[r.project,r.method,r.reference?('TrxID: '+r.reference):'',r.phone,admDateBn(r.date)].filter(Boolean).join(' • ');
+  return '<article class="admCard" data-search="'+search+'">'+admAva(r.donor_name,i)
+   +'<div class="admCardBody"><h4>'+esc(r.donor_name||'নাম প্রকাশে অনিচ্ছুক')+' — ৳ '+bn(r.amount)+'</h4><div class="admMeta">'+esc(ddesc)+'</div>'
+   +'<div class="admDonStatusRow">'+admStatusPill(dst)
+   +'<button type="button" class="admBtn sm donStBtn'+(dst==='approved'?' on':'')+'" onclick="admDonStatus('+Number(r.id)+',\'approved\')">✅ অনুমোদিত</button>'
+   +'<button type="button" class="admBtn sm donStBtn'+(dst==='pending'?' on':'')+'" onclick="admDonStatus('+Number(r.id)+',\'pending\')">⏳ অপেক্ষমাণ</button>'
+   +'<button type="button" class="admBtn sm danger donStBtn'+(dst==='rejected'?' on':'')+'" onclick="admDonStatus('+Number(r.id)+',\'rejected\')">❌ প্রত্যাখ্যাত</button>'
+   +'<button type="button" class="admBtn sm danger" onclick="delRow('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button>'
+   +'</div></div></article>';
+ }
  var head='';
  if(tab==='projects'||tab==='news'||tab==='publications')head=admImg(imgFor(r),r.title,'admThumb');
  else if(tab==='gallery')head=admImg(r.image||'/img/logo.webp',r.title,'admThumb');
@@ -1448,8 +1628,11 @@ function admMembersPage(main,rows){
    return '<article class="admCard" data-search="'+search+'">'+admAva(r.name,i)
    +'<div class="admCardBody"><h4>'+esc(r.name)+(r.blocked?' <span class="admPill pink">ব্লক</span>':' <span class="admPill green">সক্রিয়</span>')+'</h4>'
    +'<div class="admMeta">📞 '+esc(r.phone)+'<br>যোগদান: '+esc(admDateBn(r.created_at?new Date(r.created_at).toISOString():''))
-   +(r.last_login_at?'<br>শেষ লগইন: '+esc(admDateBn(new Date(r.last_login_at).toISOString())):'')+'</div>'
+   +(r.last_login_at?'<br>শেষ লগইন: '+esc(admDateBn(new Date(r.last_login_at).toISOString())):'<br>শেষ লগইন: —')
+   +'<br>📚 পড়া বই: '+bn(r.reading_count||0)+'টি'+(r.last_read_at?' • শেষ পড়া: '+esc(relTime(r.last_read_at)):'')
+   +'<br>🤲 অনুদান: '+bn(r.donation_count||0)+'টি • অনুমোদিত ৳ '+bn(r.donation_approved_total||0)+(r.donation_pending_total?' • অপেক্ষমাণ ৳ '+bn(r.donation_pending_total):'')+'</div>'
    +'<div class="admCardFoot">'
+   +'<button class="admBtn sm gold" onclick="admMemberDetail('+Number(r.id)+')">👤 বিস্তারিত</button>'
    +'<button class="admBtn sm" onclick="admMemberReset('+Number(r.id)+')">🔑 পাসওয়ার্ড রিসেট</button>'
    +'<button class="admBtn sm" onclick="admMemberBlock('+Number(r.id)+','+(r.blocked?0:1)+')">'+(r.blocked?'✅ আনব্লক':'🚫 ব্লক')+'</button>'
    +'<button class="admBtn sm danger" onclick="admMemberDelete('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button>'
@@ -1461,6 +1644,92 @@ function admMembersPage(main,rows){
  h+='</div><div class="admModalWrap" id="admModalWrap" aria-hidden="true"><div class="admModalBg"></div><div class="admModal" role="dialog" aria-modal="true" id="admModal"></div></div>';
  main.innerHTML=h;
 }
+var ADM_DON_FILTER='all';
+window.admDonFilter=function(f){ADM_DON_FILTER=f;
+ document.querySelectorAll('.admDonChip').forEach(function(c){c.classList.toggle('on',c.dataset.f===f)});
+ document.querySelectorAll('#admCards .admCard').forEach(function(c){c.style.display=(f==='all'||c.dataset.status===f)?'':'none'})};
+function admDonationsPage(main,rows){
+ var approved=rows.filter(function(r){return String(r.status||'pending').toLowerCase()==='approved'});
+ var pending=rows.filter(function(r){return String(r.status||'pending').toLowerCase()==='pending'});
+ var rejected=rows.filter(function(r){return String(r.status||'pending').toLowerCase()==='rejected'});
+ var sum=function(a){return a.reduce(function(x,r){return x+(parseInt(r.amount)||0)},0)};
+ var chip=function(f,label){return '<button type="button" class="admDonChip'+(ADM_DON_FILTER===f?' on':'')+'" data-f="'+f+'" onclick="admDonFilter(\''+f+'\')">'+label+'</button>'};
+ var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('heart')+'</span>'
+  +'<span class="admHeadTxt"><h2>অনুদান</h2><p>সব অনুদান • মোট '+bn(rows.length)+'টি</p></span></div>'
+  +'<div class="admDonTotals"><div class="admDonTotalCard approved"><small>✅ অনুমোদিত ('+bn(approved.length)+'টি)</small><b>৳ '+bn(sum(approved))+'</b></div>'
+  +'<div class="admDonTotalCard pending"><small>⏳ অপেক্ষমাণ ('+bn(pending.length)+'টি)</small><b>৳ '+bn(sum(pending))+'</b></div>'
+  +'<div class="admDonTotalCard rejected"><small>❌ প্রত্যাখ্যাত ('+bn(rejected.length)+'টি)</small><b>৳ '+bn(sum(rejected))+'</b></div></div>'
+  +'<div class="admDonChips">'+chip('all','সব')+chip('approved','✅ অনুমোদিত')+chip('pending','⏳ অপেক্ষমাণ')+chip('rejected','❌ প্রত্যাখ্যাত')+'</div>'
+  +'<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="নাম, মোবাইল, TrxID, প্রকল্প খুঁজুন…" oninput="admFilter(this.value)" aria-label="অনুদান খুঁজুন"></div>';
+ if(rows.length){
+  h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){
+    var card=admCardHtml('donations',r,i);
+    return card.replace('class="admCard"','class="admCard" data-status="'+esc(String(r.status||'pending').toLowerCase())+'"');
+  }).join('')+'</div><div class="admEmpty" id="admNoMatch" style="display:none;margin-top:16px"><b>কিছু পাওয়া যায়নি</b></div>';
+ }else h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco('heart')+'</span><b>এখনো কোনো অনুদান আসেনি</b>ওয়েবসাইট থেকে অনুদান জমা হলেই এখানে দেখা যাবে।</div>';
+ h+='</div><div class="admModalWrap" id="admModalWrap" aria-hidden="true"><div class="admModalBg"></div><div class="admModal" role="dialog" aria-modal="true" id="admModal"></div></div>';
+ main.innerHTML=h;admDonFilter(ADM_DON_FILTER);
+}
+window.admMemberDetail=function(id){
+ fetch('/api/admin/members/'+id).then(function(r){return r.json()}).then(function(d){
+  if(!d.ok){admToast(d.error||'সমস্যা হয়েছে','err');return}
+  var m=d.member,wrap=document.getElementById('admModalWrap'),modal=document.getElementById('admModal');
+  if(!wrap||!modal)return;
+  var donTotal=(d.donations||[]).filter(function(x){return String(x.status||'pending').toLowerCase()==='approved'}).reduce(function(a,x){return a+(parseInt(x.amount)||0)},0);
+  modal.innerHTML='<div class="admModalHead"><span class="admPHIco">'+admIco('users')+'</span><span class="admHeadTxt"><h3>'+esc(m.name)+'</h3><p>📞 '+esc(m.phone)+(m.blocked?' • ব্লক':' • সক্রিয়')+'</p></span>'
+   +'<button type="button" class="admModalClose" onclick="admCloseForm()" aria-label="বন্ধ করুন">✕</button></div>'
+   +'<div class="admModalBody"><div class="admMeta">যোগদান: '+esc(admDateBn(m.created_at?new Date(m.created_at).toISOString():''))+'<br>শেষ লগইন: '+(m.last_login_at?esc(admDateBn(new Date(m.last_login_at).toISOString())):'—')+'</div>'
+   +'<h4 class="admDetailH">🤲 অনুদান ('+bn((d.donations||[]).length)+'টি • অনুমোদিত ৳ '+bn(donTotal)+')</h4>'
+   +((d.donations||[]).length?'<div class="admDonList">'+d.donations.map(function(x){return '<div class="acctDonRow"><div class="acctDonMain"><b>৳ '+bn(x.amount)+'</b><small>'+esc(x.project||'সাধারণ অনুদান')+'</small></div><div class="acctDonMeta"><span>'+esc(x.method||'—')+'</span>'+(x.reference?'<span>TrxID: '+esc(x.reference)+'</span>':'')+'<span>'+donDateBn(x.date)+'</span></div>'+donStatusBn(x.status)+'</div>'}).join('')+'</div>':'<p class="admMeta">কোনো অনুদান নেই।</p>')
+   +'<h4 class="admDetailH">📚 পড়ার হিস্টোরি ('+bn((d.history||[]).length)+'টি)</h4>'
+   +((d.history||[]).length?'<div class="acctHistList">'+d.history.map(function(x){return '<div class="acctHistRow">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+'</small></span></div>'}).join('')+'</div>':'<p class="admMeta">এখনো কোনো বই পড়েননি।</p>')
+   +'</div><div class="admModalFoot"><button type="button" class="admBtn sm" onclick="admMemberReset('+Number(m.id)+')">🔑 পাসওয়ার্ড রিসেট</button>'
+   +'<button type="button" class="admBtn sm" onclick="admMemberBlock('+Number(m.id)+','+(m.blocked?0:1)+')">'+(m.blocked?'✅ আনব্লক':'🚫 ব্লক')+'</button>'
+   +'<button type="button" class="admBtn sm danger" onclick="admMemberDelete('+Number(m.id)+')">'+admIco('trash')+' মুছুন</button>'
+   +'<span class="admModalFootSpacer"></span><button type="button" class="admBtn ghost" onclick="admCloseForm()">বন্ধ করুন</button></div>';
+  wrap.classList.add('open');wrap.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+
+function admPushPage(main,d){
+ var t=d.totals||{};
+ var stat=function(label,val){return '<div class="admDonTotalCard approved"><small>'+label+'</small><b>'+val+'</b></div>'};
+ var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('bell')+'</span>'
+  +'<span class="admHeadTxt"><h2>নোটিফিকেশন</h2><p>Web Push • মেয়াদ ৪৮ ঘণ্টা (২ দিন)</p></span></div>'
+  +'<div class="admDonTotals" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'
+  +stat('👥 মোট সদস্য',bn(d.members||0))+stat('🔔 সাবস্ক্রাইবার',bn(d.subscribers||0))
+  +stat('📤 পাঠানো',bn(t.sent||0))+stat('✅ গৃহীত (delivered)',bn(t.accepted||0))
+  +stat('👆 ক্লিক',bn(t.clicked||0))+stat('📊 CTR',bn(t.ctr||0)+'%')+'</div>'
+  +'<div class="acctGuestNote">ℹ️ iPhone/iOS-এ নোটিফিকেশন শুধু হোম স্ক্রিনে যোগ করা PWA থেকে কাজ করে (Safari ১৬.৪+)। Android/Chrome-এ সরাসরি কাজ করে। ২ দিনের বেশি পুরনো নোটিফিকেশন মেয়াদোত্তীর্ণ — আর পৌঁছাবে/দেখা যাবে না।</div>'
+  +'<div class="admListCard" style="padding:20px"><h3 style="color:#065F46;margin-top:0">📣 নোটিফিকেশন পাঠান</h3>'
+  +'<form class="acctDonForm" onsubmit="return admPushSend(event)"><div class="msg" id="admPushMsg"></div>'
+  +'<label>শিরোনাম *</label><input name="title" required placeholder="যেমন: নতুন প্রকল্প শুরু হয়েছে">'
+  +'<label>বিবরণ</label><input name="body" placeholder="সংক্ষিপ্ত লেখা">'
+  +'<label>লিংক</label><input name="url" value="/" placeholder="/projects/...">'
+  +'<label>কাদের কাছে যাবে</label><select name="audience"><option value="all">সব সাবস্ক্রাইবার</option><option value="members">শুধু সদস্যরা</option></select>'
+  +'<p style="display:flex;gap:10px;flex-wrap:wrap"><button class="admBtn gold">📤 পাঠান</button>'
+  +'<button type="button" class="admBtn" onclick="admPushTest(this)">🧪 টেস্ট পাঠান (সর্বশেষ ডিভাইসে)</button></p></form></div>'
+  +'<div class="admSecHead"><h3>পাঠানো নোটিফিকেশন</h3></div>';
+ if((d.items||[]).length){
+  h+='<div class="admCards" id="admCards">'+d.items.map(function(r){
+   return '<article class="admCard"><span class="admRowAva" style="background:linear-gradient(145deg,#E9C85C,#92700C);font-size:20px">🔔</span>'
+   +'<div class="admCardBody"><h4>'+esc(r.title||'')+(r.expired?' <span class="admPill red">মেয়াদ শেষ</span>':' <span class="admPill green">সক্রিয়</span>')+'</h4>'
+   +'<div class="admMeta">'+esc(r.body||'')+'<br>'+esc(r.url||'/')+' • '+esc(admDateBn(new Date(r.created_at).toISOString()))+'<br>'
+   +'পাঠানো '+bn(r.sent||0)+' • গৃহীত '+bn(r.accepted||0)+' • ক্লিক '+bn(r.clicked||0)+' • CTR '+bn(r.ctr||0)+'%'+(r.created_by?' • '+esc(r.created_by):'')+'</div>'
+   +'</div></article>'}).join('')+'</div>';
+ }else h+='<div class="admEmpty"><b>এখনো কোনো নোটিফিকেশন পাঠানো হয়নি</b></div>';
+ h+='</div>';main.innerHTML=h;
+}
+window.admPushSend=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ fetch('/api/admin/push/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast(d.message||'পাঠানো হয়েছে ✓');adminLoad('push')}
+  else{admToast(d.error||'সমস্যা হয়েছে','err');memMsg('admPushMsg',d.error||'সমস্যা হয়েছে',0)}
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')});return false};
+window.admPushTest=function(btn){if(btn)btn.disabled=true;
+ fetch('/api/admin/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'টেস্ট নোটিফিকেশন 🔔',body:'DHIFB নোটিফিকেশন ঠিকভাবে কাজ করছে, আলহামদুলিল্লাহ।',url:'/'})})
+ .then(function(r){return r.json()}).then(function(d){admToast(d.ok?(d.message||'টেস্ট পাঠানো হয়েছে ✓'):(d.error||'সমস্যা হয়েছে'),d.ok?'ok':'err');if(d.ok)adminLoad('push')})
+ .catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')}).finally(function(){if(btn)btn.disabled=false})};
+
 window.admMemberBlock=function(id,blocked){
  if(!confirm(blocked?'এই সদস্যকে ব্লক করবেন? তিনি আর লগইন/বই পড়তে পারবেন না।':'এই সদস্যকে আনব্লক করবেন?'))return;
  fetch('/api/admin/members/'+id+'/block',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blocked:blocked})})
@@ -1622,6 +1891,12 @@ window.saveRow=function(ev){ev.preventDefault();var b={};new FormData(ev.target)
  fetch('/api/admin/'+adminTab+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
  .then(function(r){return r.json()}).then(function(d){if(d.ok){admToast('সেভ হয়েছে ✓');admCloseForm();admRefreshList()}else{admToast(d.error||'সমস্যা হয়েছে','err');var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}})
  .catch(function(){var m=document.getElementById('crudMsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+window.admDonStatus=function(id,st){
+ fetch('/api/admin/donations/'+id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:st})})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast(st==='approved'?'অনুমোদিত হয়েছে ✓':st==='rejected'?'প্রত্যাখ্যাত হয়েছে':'অপেক্ষমাণ করা হয়েছে');admRefreshList()}
+  else admToast(d.error||'সমস্যা হয়েছে','err');
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
 window.delRow=function(id){if(!confirm('নিশ্চিতভাবে মুছে ফেলবেন? এই তথ্য আর ফেরত পাওয়া যাবে না।'))return;
  fetch('/api/admin/'+adminTab+'/'+id,{method:'DELETE'}).then(function(){admToast('মুছে ফেলা হয়েছে');admCloseForm();admRefreshList()})};
 
