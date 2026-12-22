@@ -26,10 +26,14 @@ export function Header() {
   // (starts hidden, so guests never see a flash of it).
   const [isAdmin, setIsAdmin] = useState(false);
   const [memberName, setMemberName] = useState(() => { try { const m = JSON.parse(localStorage.getItem("dhifb-member") || "null"); return m && m.name ? String(m.name) : ""; } catch { return ""; } });
+  const [memberPhoto, setMemberPhoto] = useState(() => { try { const m = JSON.parse(localStorage.getItem("dhifb-member") || "null"); return m && m.photo ? String(m.photo) : ""; } catch { return ""; } });
+  const [notifCount, setNotifCount] = useState(0);
   const checkMember = () => {
     fetch("/api/member/me", { credentials: "same-origin" })
       .then((r) => r.json())
-      .then((d) => { const n = d && d.loggedIn && d.member ? String(d.member.name || "") : ""; setMemberName(n); try { if (n) localStorage.setItem("dhifb-member", JSON.stringify({ name: n, phone: d.member.phone || "" })); else localStorage.removeItem("dhifb-member"); } catch {} })
+      .then((d) => { const n = d && d.loggedIn && d.member ? String(d.member.name || "") : ""; setMemberName(n); setMemberPhoto(n ? String(d.member.photo || "") : "");
+        if (n) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => setNotifCount(x && x.items ? x.items.length : 0)).catch(() => {});
+        try { if (n) localStorage.setItem("dhifb-member", JSON.stringify({ name: n, phone: d.member.phone || "", photo: d.member.photo || "" })); else localStorage.removeItem("dhifb-member"); } catch {} })
       .catch(() => setMemberName(""));
   };
   const checkAdmin = () => {
@@ -62,10 +66,26 @@ export function Header() {
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
-            <a className="btn headUserBtn" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
-              {memberName ? memberName.split(" ")[0] : "লগইন"}
-            </a>
+            {memberName ? (
+              <a className="btn headUserBtn headUserDark" href="/account" aria-label="ইউজার অ্যাকাউন্ট ও নোটিফিকেশন">
+                <span className="headBell" aria-label={notifCount ? notifCount + "টি নোটিফিকেশন" : "নোটিফিকেশন"}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg>
+                  {notifCount > 0 && <span className="headBellCount">{notifCount > 9 ? "৯+" : String(notifCount).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}</span>}
+                </span>
+                <span className="headUserTxt"><b className="headUserName">{memberName.split(" ")[0]}</b><small>সদস্য</small></span>
+                {memberPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="headAvatar" src={memberPhoto} alt="" width={38} height={38} />
+                ) : (
+                  <span className="headAvatar headAvatarInit" aria-hidden="true">{memberName.trim().charAt(0)}</span>
+                )}
+              </a>
+            ) : (
+              <a className="btn headUserBtn headUserDark headGuestBtn" href="/account" aria-label="লগইন করুন">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
+                <span className="headUserName">লগইন</span>
+              </a>
+            )}
           </nav>
         </div>
       </header>
