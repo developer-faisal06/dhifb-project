@@ -35,7 +35,7 @@ export function Header() {
           </button>
           <nav className="menu" id="menu">
             <a href="/">হোম</a><a href="/about">আমাদের সম্পর্কে</a><a href="/activities">কার্যক্রম</a>
-            <a href="/projects">প্রকল্প</a><a href="/publications">প্রকাশনা</a><a href="/news">খবর</a>
+            <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             <a className="btn gold" style={{ padding: "10px 18px" }} href="/donate">অনুদান করুন</a>
           </nav>
@@ -80,7 +80,7 @@ export function Footer() {
               <h3>দ্রুত লিংক</h3>
               <div className="footLinks">
                 <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/activities">কার্যক্রম</a><a href="/committee">কমিটি</a>
-                <a href="/projects">প্রকল্প</a><a href="/publications">প্রকাশনা</a><a href="/news">খবর</a>
+                <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
                 <a href="/gallery">গ্যালারি</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a><a href="/faq">সাধারণ প্রশ্ন</a>
               </div>
             </div>
@@ -88,7 +88,7 @@ export function Footer() {
               <h3>আমাদের সেবা</h3>
               <div className="footLinks">
                 <a href="/departments">সেবা সমূহ</a><a href="/education">প্রাইভেট ও কোচিং সেন্টার</a><a href="/library">দারুল হাদীছ লাইব্রেরী</a>
-                <a href="/video">দারুল হাদীছ মিডিয়া</a><a href="/publications">প্রকাশনা বিভাগ</a><a href="/contact">ফৎওয়া হটলাইন</a>
+                <a href="/video">দারুল হাদীছ মিডিয়া</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/contact">ফৎওয়া হটলাইন</a>
                 <a href="/education">কুইজ প্রতিযোগিতা</a><a href="/projects">ভবিষ্যৎ পরিকল্পনা</a>
               </div>
             </div>
