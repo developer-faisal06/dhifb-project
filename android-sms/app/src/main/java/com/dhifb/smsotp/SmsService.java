@@ -16,6 +16,9 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.telephony.SmsManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkRequest;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -29,9 +32,12 @@ import java.util.Map;
  * message from this phone's own SIM, then reports sent/failed.
  */
 public class SmsService extends Service {
-    private static final String CHANNEL = "dhifb_sms";
+    private static final String CHANNEL = "dhifb_sms_v2";
     private static final String ACTION_SENT = "com.dhifb.smsotp.SMS_SENT";
+    public static volatile boolean isRunning = false;
     private volatile boolean running = false;
+    private volatile boolean wakeNow = false;
+    private ConnectivityManager.NetworkCallback netCallback;
     private Thread worker;
     private BroadcastReceiver sentReceiver;
     private final Map<Long, int[]> pendingParts = new HashMap<>(); // id -> [remaining, failed]
@@ -73,18 +79,32 @@ public class SmsService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(1001, notification("DHIFB SMS OTP চলছে — OTP পাঠানোর জন্য প্রস্তুত"));
+        startForeground(1001, notification("DHIFB SMS OTP চলছে — অনলাইন হচ্ছে…"));
+        isRunning = true;
+        scheduleWatchdog(this);
+        registerNetworkCallback();
         if (!running) {
             running = true;
             worker = new Thread(this::loop, "dhifb-sms-poll");
             worker.start();
             Api.log(this, "সার্ভিস চালু হয়েছে");
+        } else {
+            wakeNow = true; // already running: heartbeat again right away
         }
         return START_STICKY;
     }
 
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        // Vivo/OEM swipe-away kill: ask Android to restart us soon.
+        Api.log(this, "অ্যাপ সরানো হয়েছে — সার্ভিস আবার চালু হবে");
+        if (Api.enabled(this) && Api.paired(this)) scheduleRestart();
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override public void onDestroy() {
         running = false;
+        isRunning = false;
+        unregisterNetworkCallback();
         if (worker != null) worker.interrupt();
         try { unregisterReceiver(sentReceiver); } catch (Exception ignored) {}
         Api.log(this, "সার্ভিস বন্ধ হয়েছে");
@@ -103,9 +123,48 @@ public class SmsService extends Service {
         } catch (Exception ignored) {}
     }
 
+    /** Periodic alarm so a killed service comes back even without onDestroy. */
+    public static void scheduleWatchdog(Context c) {
+        if (!Api.enabled(c) || !Api.paired(c)) return;
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(ALARM_SERVICE);
+            Intent i = new Intent(c, BootReceiver.class).setAction(BootReceiver.ACTION_WATCHDOG);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 78, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    SystemClock.elapsedRealtime() + 90_000, pi);
+        } catch (Exception ignored) {}
+    }
+
+    private void registerNetworkCallback() {
+        if (netCallback != null || Build.VERSION.SDK_INT < 24) return;
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm == null) return;
+            netCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network n) {
+                    wakeNow = true;
+                    Api.log(SmsService.this, "ইন্টারনেট ফিরেছে — এখনই অনলাইন হচ্ছি");
+                }
+            };
+            cm.registerNetworkCallback(new NetworkRequest.Builder().build(), netCallback);
+        } catch (Exception ignored) { netCallback = null; }
+    }
+
+    private void unregisterNetworkCallback() {
+        if (netCallback == null) return;
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            if (cm != null) cm.unregisterNetworkCallback(netCallback);
+        } catch (Exception ignored) {}
+        netCallback = null;
+    }
+
     private void loop() {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         long lastHeartbeat = 0;
+        boolean wasOnline = false;
+        boolean permWarned = false;
         while (running) {
             PowerManager.WakeLock wl = null;
             try {
@@ -113,35 +172,61 @@ public class SmsService extends Service {
                     wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dhifb:sms");
                     wl.acquire(30_000);
                 }
-                if (Api.paired(this) && checkSelfPermission(android.Manifest.permission.SEND_SMS)
-                        == PackageManager.PERMISSION_GRANTED) {
+                if (Api.paired(this)) {
                     long now = System.currentTimeMillis();
-                    if (now - lastHeartbeat > 25_000) {
-                        heartbeat();
+                    // Heartbeat does NOT depend on SMS permission: paired +
+                    // service alive must show online in the admin panel.
+                    if (wakeNow || now - lastHeartbeat > 20_000) {
+                        wakeNow = false;
+                        boolean ok = Api.heartbeat(this);
                         lastHeartbeat = now;
+                        if (ok && !wasOnline) Api.log(this, "🟢 অনলাইন — সার্ভারের সঙ্গে যুক্ত");
+                        if (!ok && wasOnline) Api.log(this, "🔴 অফলাইন: " + Api.lastError(this));
+                        wasOnline = ok;
+                        updateNotification(ok);
                     }
-                    pollQueue();
+                    boolean smsPerm = checkSelfPermission(android.Manifest.permission.SEND_SMS)
+                            == PackageManager.PERMISSION_GRANTED;
+                    if (smsPerm) {
+                        permWarned = false;
+                        pollQueue();
+                    } else if (!permWarned) {
+                        permWarned = true;
+                        Api.log(this, "⚠️ SMS অনুমতি নেই — অ্যাপ খুলে অনুমতি দিন, নাহলে OTP যাবে না");
+                    }
                 }
             } catch (Exception e) {
                 Api.log(this, "সমস্যা: " + e.getMessage());
             } finally {
                 if (wl != null && wl.isHeld()) wl.release();
             }
-            try { Thread.sleep(5_000); } catch (InterruptedException e) { return; }
+            // Short sleep slices so a network-reconnect wake is honoured fast.
+            for (int i = 0; i < 5 && running && !wakeNow; i++) {
+                try { Thread.sleep(1_000); } catch (InterruptedException e) { return; }
+            }
         }
     }
 
-    private void heartbeat() {
+    private void updateNotification(boolean online) {
         try {
-            JSONObject body = new JSONObject();
-            body.put("appVersion", Api.VERSION_NAME);
-            body.put("versionCode", Api.VERSION_CODE);
-            Api.request(this, "POST", "/api/sms/heartbeat", body, true);
+            String t = online
+                    ? "🟢 অনলাইন — OTP পাঠানোর জন্য প্রস্তুত"
+                    : "🔴 অফলাইন — ইন্টারনেট/অ্যাপ দেখুন";
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            if (nm != null) nm.notify(1001, notification(t));
         } catch (Exception ignored) {}
     }
 
     private void pollQueue() throws Exception {
         JSONObject res = Api.request(this, "GET", "/api/sms/queue", null, true);
+        int st = res.optInt("_status", 0);
+        if (st < 200 || st >= 300) {
+            Api.markError(this, st == 401
+                    ? "পেয়ারিং টোকেন মিলছে না — আবার পেয়ার করুন"
+                    : "সার্ভার উত্তর দিয়েছে HTTP " + st);
+            return;
+        }
+        Api.markOnline(this);
         JSONArray items = res.optJSONArray("items");
         if (items == null) return;
         for (int i = 0; i < items.length(); i++) {
@@ -187,22 +272,32 @@ public class SmsService extends Service {
     }
 
     private void report(long id, boolean ok, String error) {
-        try {
-            JSONObject body = new JSONObject();
-            body.put("id", id);
-            body.put("status", ok ? "sent" : "failed");
-            body.put("error", error == null ? "" : error);
-            Api.request(this, "POST", "/api/sms/report", body, true);
-            Api.log(this, ok ? "SMS পৌঁছেছে ✓ (#" + id + ")" : "SMS ব্যর্থ (#" + id + ") " + error);
-        } catch (Exception e) {
-            Api.log(this, "রিপোর্ট পাঠানো যায়নি: " + e.getMessage());
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("id", id);
+                body.put("status", ok ? "sent" : "failed");
+                body.put("error", error == null ? "" : error);
+                JSONObject res = Api.request(this, "POST", "/api/sms/report", body, true);
+                int st = res.optInt("_status", 0);
+                if (st >= 200 && st < 300) {
+                    Api.markOnline(this);
+                    Api.log(this, ok ? "SMS পৌঁছেছে ✓ (#" + id + ")" : "SMS ব্যর্থ (#" + id + ") " + error);
+                    return;
+                }
+                Api.markError(this, "রিপোর্টে সার্ভার HTTP " + st);
+            } catch (Exception e) {
+                Api.markError(this, "রিপোর্ট পাঠানো যায়নি: " + e.getMessage());
+            }
+            try { Thread.sleep(3000L * attempt); } catch (InterruptedException ignored) { return; }
         }
+        Api.log(this, "রিপোর্ট ৩ বার চেষ্টা করেও যায়নি (#" + id + ") — সার্ভার নিজে আবার চেষ্টা করবে");
     }
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "DHIFB SMS OTP",
-                    NotificationManager.IMPORTANCE_LOW);
+                    NotificationManager.IMPORTANCE_DEFAULT);
             ch.setDescription("OTP SMS পাঠানোর সার্ভিস");
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) nm.createNotificationChannel(ch);
@@ -221,6 +316,8 @@ public class SmsService extends Service {
                 .setSmallIcon(android.R.drawable.sym_action_chat)
                 .setContentIntent(pi)
                 .setOngoing(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build();
     }
 }
