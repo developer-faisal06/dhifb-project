@@ -526,7 +526,7 @@ function savePasswordCredential(id,password,name){try{localStorage.setItem('dhif
 function prefillLoginId(){try{var v=localStorage.getItem('dhifb-login-id')||'';var el=document.querySelector('.memForm input[name=phone]');if(el&&v&&!el.value)el.value=v}catch(e){}}
 function applyMemberIdentity(){var m=memberCacheGet();var first=m?String(m.name).trim().split(/\s+/)[0]:'';
  var hn=document.querySelector('.headUserName');if(hn&&first)hn.textContent=first;
- var bl=document.getElementById('bbUserLbl');if(bl)bl.textContent=first||'ইউজার';document.body.classList.toggle('bbMember',!!first);}
+ var bl=document.getElementById('bbUserLbl');if(bl)bl.textContent='ইউজার';document.body.classList.toggle('bbMember',!!first);}
 function verifyMemberIdentity(){fetch('/api/member/me').then(function(r){return r.json()}).then(function(d){memberCacheSet(d&&d.loggedIn&&d.member?d.member:null)}).catch(function(){})}
 function loginPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
  return authCard('লগইন','আসসালামু আলাইকুম, আপনাকে স্বাগতম',
@@ -688,6 +688,7 @@ window.acctGo=function(sec){
  document.querySelectorAll('.acctPane').forEach(function(p){p.style.display=p.dataset.pane===sec?'':'none'});
  if(sec==='password')pwEnhance(document);
 };
+if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h)});
 window.acctTab=function(tab){
  document.querySelectorAll('.acctTab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
  document.querySelectorAll('.acctTabForm').forEach(function(f){f.style.display=f.dataset.form===tab?'':'none'});
@@ -1001,7 +1002,7 @@ function initAccount(){
     +'<p><button class="btn acctTabBtn" type="submit">রেজিস্টার করুন</button></p>'
     +'<p class="memLinks">ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="#" onclick="acctTab(\'login\');return false"><b>লগইন করুন</b></a></p></form>'
     +'</div></div>';
-   pwEnhance(panel);prefillLoginId();return;
+   pwEnhance(panel);prefillLoginId();var _at=(location.hash||'').replace('#','');if(_at==='register'||_at==='login')acctTab(_at);return;
   }
   panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+((me&&me.loggedIn&&typeof profNotice!=='undefined')?profNotice:'')+panes+'</div>';
   var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
