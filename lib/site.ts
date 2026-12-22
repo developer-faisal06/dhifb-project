@@ -2093,8 +2093,10 @@ function admSmsPage(main,d){
   +'</p></span></div>'
   +'<p style="color:var(--mut);font-weight:600">SMS আপনার নিজের নম্বর থেকেই যাবে (প্রাপক নম্বর দেখতে পাবেন)। ফোন বন্ধ/অফলাইন থাকলে OTP যাবে না — তখন ব্যবহারকারীকে WhatsApp-এ মেসেজ করতে বলা হবে।</p>'
   +'<div id="admPairBox"></div>'
-  +'<p><button class="admBtn gold" onclick="admSmsPairingCode()">🔗 পেয়ারিং কোড তৈরি করুন</button> '
-  +(paired?'<button class="admBtn danger" onclick="admSmsUnpair()">আনপেয়ার করুন</button>':'')+'</p>'
+  +(paired?'<div class="admFields"><div class="admField"><label>পেয়ারিং কোড (সক্রিয়)</label>'
+    +'<input value="'+esc(dev.pairingHint||'••••••')+'" disabled readonly aria-label="পেয়ারিং কোড সক্রিয়"></div></div>'
+    +'<p><button class="admBtn danger" onclick="admSmsUnpair()">Unpair করুন</button></p>':'')
+  +'<p><button class="admBtn gold" onclick="admSmsPairingCode()">🔗 পেয়ারিং কোড তৈরি করুন</button></p>'
   +'<div class="admFields"><div class="admField"><label>টেস্ট SMS পাঠান (নিজের নম্বরে পরীক্ষা করুন)</label>'
   +'<input id="admSmsTestPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div></div>'
   +'<p><button class="admBtn" onclick="admSmsTest()">📩 টেস্ট SMS পাঠান</button></p>'
