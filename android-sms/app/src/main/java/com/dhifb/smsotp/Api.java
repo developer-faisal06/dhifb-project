@@ -18,8 +18,8 @@ import java.util.Locale;
 
 /** Server API + local settings for the DHIFB SMS OTP app. */
 public final class Api {
-    public static final int VERSION_CODE = 3;
-    public static final String VERSION_NAME = "1.2";
+    public static final int VERSION_CODE = 4;
+    public static final String VERSION_NAME = "1.3";
     public static final String DEFAULT_BASE = "https://dhifb.pages.dev";
 
     private Api() {}
@@ -39,6 +39,19 @@ public final class Api {
 
     public static boolean paired(Context c) {
         return !token(c).isEmpty();
+    }
+
+    /** Masked pairing code shown while active: first + last char, middle hidden. */
+    public static String pairingHint(Context c) {
+        return prefs(c).getString("pairing_hint", "");
+    }
+    public static String maskCode(String code) {
+        if (code == null || code.length() < 2) return "••••••";
+        StringBuilder sb = new StringBuilder();
+        sb.append(code.charAt(0));
+        for (int i = 0; i < code.length() - 2; i++) sb.append('•');
+        sb.append(code.charAt(code.length() - 1));
+        return sb.toString();
     }
 
     public static boolean enabled(Context c) {
