@@ -25,6 +25,13 @@ export function Header() {
   // Admin Panel menu link: only when an admin session is verified
   // (starts hidden, so guests never see a flash of it).
   const [isAdmin, setIsAdmin] = useState(false);
+  const [memberName, setMemberName] = useState("");
+  const checkMember = () => {
+    fetch("/api/member/me", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((d) => setMemberName(d && d.loggedIn && d.member ? String(d.member.name || "") : ""))
+      .catch(() => setMemberName(""));
+  };
   const checkAdmin = () => {
     fetch("/api/admin/status", { credentials: "same-origin" })
       .then((r) => r.json())
@@ -32,8 +39,8 @@ export function Header() {
       .catch(() => setIsAdmin(false));
   };
   useEffect(() => {
-    checkAdmin();
-    const onVis = () => { if (!document.hidden) checkAdmin(); };
+    checkAdmin(); checkMember();
+    const onVis = () => { if (!document.hidden) { checkAdmin(); checkMember(); } };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,7 +62,10 @@ export function Header() {
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
-            {!isAdmin && <a className="btn gold" style={{ padding: "10px 18px" }} href="/donate">অনুদান করুন</a>}
+            <button type="button" className="btn headUserBtn" onClick={() => (window as any).openUserSheet?.()} aria-label="ইউজার লগইন">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
+              {memberName ? memberName.split(" ")[0] : "লগইন"}
+            </button>
           </nav>
         </div>
       </header>
@@ -130,11 +140,21 @@ export function Footer() {
           </div>
         </div>
       </footer>
-      <nav className="bottomBar">
-        <a href="tel:+8801744976077">📞 কল করুন</a>
-        <a href="https://wa.me/8801744976077" target="_blank" rel="noopener">💬 WhatsApp</a>
-        <a href="/donate">🤲 অনুদান করুন</a>
+      <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
+        <button type="button" className="bbBtn" id="bbUser" onClick={() => (window as any).openUserSheet?.()} aria-label="ইউজার অ্যাকাউন্ট">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
+          <span className="bbLbl">ইউজার</span>
+        </button>
+        <a className="bbBtn bbMid" id="bbHistory" href="/history" aria-label="আমার পড়া বইয়ের হিস্টোরি">
+          <span className="bbIco bbMidIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
+          <span className="bbLbl">হিস্টোরি</span>
+        </a>
+        <button type="button" className="bbBtn" id="bbMenu" onClick={() => (window as any).toggleMenu?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg></span>
+          <span className="bbLbl">মেনু</span>
+        </button>
       </nav>
+      <div id="userSheetRoot" />
     </>
   );
 }
