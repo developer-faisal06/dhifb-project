@@ -18,8 +18,8 @@ import java.util.Locale;
 
 /** Server API + local settings for the DHIFB SMS OTP app. */
 public final class Api {
-    public static final int VERSION_CODE = 1;
-    public static final String VERSION_NAME = "1.0";
+    public static final int VERSION_CODE = 2;
+    public static final String VERSION_NAME = "1.1";
     public static final String DEFAULT_BASE = "https://dhifb.pages.dev";
 
     private Api() {}
@@ -43,6 +43,40 @@ public final class Api {
 
     public static boolean enabled(Context c) {
         return prefs(c).getBoolean("enabled", false);
+    }
+
+    public static void markOnline(Context c) {
+        prefs(c).edit().putLong("last_online", System.currentTimeMillis())
+                .putString("last_error", "").apply();
+    }
+    public static void markError(Context c, String err) {
+        prefs(c).edit().putString("last_error", err == null ? "" : err)
+                .putLong("last_error_at", System.currentTimeMillis()).apply();
+    }
+    public static long lastOnline(Context c) { return prefs(c).getLong("last_online", 0); }
+    public static String lastError(Context c) { return prefs(c).getString("last_error", ""); }
+
+    /** One heartbeat to the server; returns true when the server confirms online. */
+    public static boolean heartbeat(Context c) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("appVersion", VERSION_NAME);
+            body.put("versionCode", VERSION_CODE);
+            body.put("smsPermission", c.checkSelfPermission(android.Manifest.permission.SEND_SMS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED);
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            body.put("batteryExempt", pm != null && android.os.Build.VERSION.SDK_INT >= 23
+                    && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+            JSONObject res = request(c, "POST", "/api/sms/heartbeat", body, true);
+            int st = res.optInt("_status", 0);
+            if (st >= 200 && st < 300 && res.optBoolean("ok")) { markOnline(c); return true; }
+            markError(c, st == 401 ? "পেয়ারিং টোকেন মিলছে না — অ্যাডমিন প্যানেল থেকে নতুন কোড নিয়ে আবার পেয়ার করুন"
+                    : "সার্ভার উত্তর দিয়েছে HTTP " + st);
+            return false;
+        } catch (Exception e) {
+            markError(c, "ইন্টারনেট/সার্ভারে পৌঁছানো যায়নি: " + e.getMessage());
+            return false;
+        }
     }
 
     public static int subId(Context c) {
