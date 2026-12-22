@@ -1,7 +1,7 @@
 
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:'Hind Siliguri',sans-serif;color:#1F2937;background:#FFFBEB;overflow-x:hidden}
 a{color:inherit;text-decoration:none}img{max-width:100%}h1,h2,h3{font-family:'Noto Serif Bengali',serif;line-height:1.35;margin:.2em 0 .5em}
-.wrap{max-width:1180px;margin:auto;padding:0 16px}.topbar{background:#043f2e;color:#d1fae5;font-size:14px;padding:7px 0}
+.wrap{max-width:1280px;margin:auto;padding:0 24px}.topbar{background:#043f2e;color:#d1fae5;font-size:14px;padding:7px 0}
 .topbar .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{position:sticky;top:0;z-index:50;background:rgba(255,251,235,.96);backdrop-filter:blur(10px);border-bottom:2px solid #C9A227;box-shadow:0 4px 20px rgba(6,95,70,.12)}
 .nav{display:flex;align-items:center;gap:14px;padding:10px 0}.logo{display:flex;align-items:center;gap:11px;min-width:0}
@@ -407,7 +407,7 @@ body.adminMode #app{min-height:100vh;background:radial-gradient(720px 420px at 8
 .adm button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .adm svg{flex:0 0 auto;width:20px;height:20px}
 .adm .num{display:inline}
-.admShell{display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start;max-width:1560px;margin:0 auto}
+.admShell{display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start;max-width:100%;margin:0 auto;width:100%}
 .admSide{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:thin;color:#E7F6EE;padding:22px 18px 18px;background:radial-gradient(340px 260px at 110% -4%,rgba(233,200,92,.34),transparent 62%),radial-gradient(300px 380px at -30% 78%,rgba(20,184,140,.28),transparent 62%),linear-gradient(172deg,#075E46,#043F2E 58%,#032E21);box-shadow:14px 0 40px rgba(4,63,46,.20);z-index:40}
 .admSideBrand{display:flex;align-items:center;gap:12px;padding:4px 4px 18px;border-bottom:1px solid rgba(245,214,123,.28)}
 .admSideBrand img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2.5px solid var(--gold2);background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.32)}
@@ -438,7 +438,7 @@ body.adminMode #app{min-height:100vh;background:radial-gradient(720px 420px at 8
 .admIconBtn svg{width:23px;height:23px}
 .admBellBadge{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:linear-gradient(145deg,#F0524F,#C81E1E);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;border:2px solid #FFFDF7}
 .admTopAvatar{width:48px;height:48px;flex:0 0 48px;font-size:18px;border-color:var(--gold)}
-.admContent{padding:26px;max-width:1260px;margin:0 auto;width:100%}
+.admContent{padding:26px 28px;max-width:100%;margin:0 auto;width:100%}
 .admAnim{animation:admUp .55s cubic-bezier(.22,1,.36,1) both}
 @keyframes admUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .admSkel{height:190px;border-radius:24px;background:linear-gradient(100deg,#F1E7CB 40%,#FFF9E8 50%,#F1E7CB 60%);background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:18px}
@@ -1855,3 +1855,4 @@ body.dataRefreshing::before{content:"";position:fixed;top:0;left:0;right:0;heigh
 .admUploadPrev.kind-logo,.admUploadPrev.kind-favicon{background:repeating-conic-gradient(#f3ecd4 0 25%,#fffdf2 0 50%) 0 0/18px 18px}
 .admUploadPrev.kind-logo img,.admUploadPrev.kind-favicon img,.admUploadPrev.kind-square img{object-fit:contain}
 .admUploadDel{height:46px;align-self:center;border-radius:14px}
+@media(max-width:860px){.wrap{padding:0 16px}}
