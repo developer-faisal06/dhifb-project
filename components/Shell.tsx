@@ -6,6 +6,18 @@ function announcePanel(name: string) {
   window.dispatchEvent(new CustomEvent("dhifb:panel", { detail: name }));
   if (name !== "menu") (window as any).closeMenu?.();
 }
+/* Notification unread badge: one count shared by header + bottom bar.
+   Server (push_reads) is source of truth; events keep both badges in sync live. */
+function bnNum(n: number) { return n > 9 ? "৯+" : String(n).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]); }
+function broadcastNotifCount(n: number) { try { window.dispatchEvent(new CustomEvent("dhifb:notif-count", { detail: n })); } catch {} }
+async function fetchNotifList() {
+  const r = await fetch("/api/push/list", { credentials: "same-origin", cache: "no-store" });
+  const x = await r.json();
+  const items = x && x.items ? x.items : [];
+  const unread = x && typeof x.unread === "number" ? x.unread : items.filter((i: any) => !i.read).length;
+  broadcastNotifCount(unread);
+  return { items, unread };
+}
 export function TopBar() {
   const items = (
     <>
@@ -41,7 +53,7 @@ export function Header() {
     fetch("/api/member/me", { credentials: "same-origin" })
       .then((r) => r.json())
       .then((d) => { const n = d && d.loggedIn && d.member ? String(d.member.name || "") : ""; setMemberName(n); setMemberPhoto(n ? String(d.member.photo || "") : "");
-        if (n) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => setNotifCount(x && x.items ? x.items.length : 0)).catch(() => {});
+        if (n) fetchNotifList().then((x) => setNotifCount(x.unread)).catch(() => {}); else setNotifCount(0);
         try { if (n) localStorage.setItem("dhifb-member", JSON.stringify({ name: n, phone: d.member.phone || "", photo: d.member.photo || "" })); else localStorage.removeItem("dhifb-member"); } catch {} })
       .catch(() => setMemberName(""));
   };
@@ -54,8 +66,15 @@ export function Header() {
   useEffect(() => {
     checkAdmin(); checkMember();
     const onVis = () => { if (!document.hidden) { checkAdmin(); checkMember(); } };
+    const onCount = (e: Event) => setNotifCount(Number((e as CustomEvent).detail) || 0);
+    const onRefresh = () => { fetchNotifList().then((x) => setNotifCount(x.unread)).catch(() => {}); };
+    const onSw = (e: MessageEvent) => { if (e.data && e.data.type === "dhifb-push") onRefresh(); };
+    const poll = setInterval(() => { if (!document.hidden) onRefresh(); }, 30000);
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    window.addEventListener("dhifb:notif-count", onCount);
+    window.addEventListener("dhifb:notif-refresh", onRefresh);
+    try { navigator.serviceWorker?.addEventListener("message", onSw); } catch {}
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("dhifb:notif-count", onCount); window.removeEventListener("dhifb:notif-refresh", onRefresh); try { navigator.serviceWorker?.removeEventListener("message", onSw); } catch {} clearInterval(poll); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
@@ -86,7 +105,7 @@ export function Header() {
                 ) : (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
                 )}
-                {memberName && notifCount > 0 && <span className="headBellCount">{notifCount > 9 ? "৯+" : String(notifCount).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}</span>}
+                {memberName && notifCount > 0 && <span className="headBellCount" aria-label={bnNum(notifCount) + "টি নতুন নোটিফিকেশন"}>{bnNum(notifCount)}</span>}
               </button>
               {userOpen && (
                 <div className="headUserDrop" role="menu">
@@ -115,11 +134,26 @@ export function Footer() {
   const [sheet, setSheet] = useState<"" | "dash" | "notif">("");
   const [notifs, setNotifs] = useState<any[]>([]);
   const [notifLoaded, setNotifLoaded] = useState(false);
+  const [notifCount, setNotifCount] = useState(0);
+  useEffect(() => {
+    const onCount = (e: Event) => setNotifCount(Number((e as CustomEvent).detail) || 0);
+    window.addEventListener("dhifb:notif-count", onCount);
+    if (member) fetchNotifList().then((x) => setNotifCount(x.unread)).catch(() => {});
+    else setNotifCount(0);
+    return () => window.removeEventListener("dhifb:notif-count", onCount);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!member]);
   useEffect(() => { const panel=(e:Event)=>{const d=(e as CustomEvent).detail; if(d!=="sheet-dash"&&d!=="sheet-notif"){setSheet("");document.body.classList.remove("sheetOpen");}}; window.addEventListener("dhifb:panel",panel); return ()=>window.removeEventListener("dhifb:panel",panel); }, []);
   const openSheet = (m: "dash" | "notif") => {
     const next = sheet === m ? "" : m; if(next)announcePanel("sheet-"+next); setSheet(next);
     document.body.classList.toggle("sheetOpen", !!next);
-    if (next === "notif" && !notifLoaded) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => { setNotifs(x && x.items ? x.items : []); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
+    if (next === "notif") {
+      fetchNotifList().then((x) => { setNotifs(x.items); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
+      /* Opening the sheet = reading: mark all read, badge clears everywhere */
+      fetch("/api/push/read", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ all: true }) })
+        .then((r) => r.json()).then((x) => { const u = x && typeof x.unread === "number" ? x.unread : 0; setNotifCount(u); broadcastNotifCount(u); setNotifs((prev) => prev.map((n: any) => ({ ...n, read: true }))); })
+        .catch(() => {});
+    }
   };
   const closeSheet = () => { setSheet(""); document.body.classList.remove("sheetOpen"); };
   const goSec = (sec: string) => (e: any) => { announcePanel("none"); closeSheet(); try { localStorage.setItem("dhifb-acct-sec", sec); } catch {} if (location.pathname.replace(/\/$/, "") === "/account") { e.preventDefault(); (window as any).acctGo?.(sec); window.scrollTo(0, 0); } };
@@ -196,7 +230,7 @@ export function Footer() {
           <div className="notifList">
             <h3>🔔 নোটিফিকেশন</h3>
             {!notifLoaded ? <p className="notifEmpty">লোড হচ্ছে…</p> : notifs.length ? notifs.map((n: any) => (
-              <a key={n.id} className="notifItem" href={n.url || "/"}><b>{n.title}</b>{n.body ? <small>{n.body}</small> : null}</a>
+              <a key={n.id} className={"notifItem" + (n.read ? "" : " unread")} href={n.url || "/"} onClick={() => { try { fetch("/api/push/read", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [n.id] }), keepalive: true }).catch(() => {}); } catch {} }}><b>{n.title}{n.read ? null : <span className="notifDot" aria-label="নতুন" />}</b>{n.body ? <small>{n.body}</small> : null}</a>
             )) : <p className="notifEmpty">এখনো কোনো নোটিফিকেশন নেই।</p>}
           </div>
         ) : (
@@ -218,7 +252,7 @@ export function Footer() {
           <span className="bbLbl" id="bbUserLbl">ইউজার</span>
         </a>
         <button type="button" className="bbBtn" id="bbNotif" onClick={() => openSheet("notif")} aria-label="নোটিফিকেশন" aria-expanded={sheet === "notif"}>
-          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg></span>
+          <span className="bbIco bbNotifIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg>{member && notifCount > 0 && <span className="bbBadge">{bnNum(notifCount)}</span>}</span>
           <span className="bbLbl">নোটিফিকেশন</span>
         </button>
         <a className="bbBtn bbDash" id="bbDashboard" href="/account#dashboard" onClick={goSec("dashboard")} aria-label="ড্যাশবোর্ড">
