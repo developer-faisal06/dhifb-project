@@ -521,14 +521,15 @@ function forgotPage(){
  return authCard('পাসওয়ার্ড রিকভারি','তিনটি সহজ ধাপে নতুন পাসওয়ার্ড সেট করুন।',
  '<div id="fgStepsWrap">'+forgotSteps(1)+'</div>'
  +'<form class="memForm" id="forgotForm1" onsubmit="return memberForgot(event)"><div class="msg" id="memMsg"></div>'
- +'<label>মোবাইল নম্বর</label><input name="phone" id="forgotPhone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
+ +'<label>মোবাইল নম্বর</label><input name="phone" id="forgotPhone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
  +'<p><button class="btn gold memBtn" id="forgotBtn">OTP পাঠান</button></p></form>'
  +'<form class="memForm" id="forgotForm2" style="display:none" onsubmit="return false"><div class="msg" id="memMsg2"></div>'
  +'<p class="fgSent" id="fgSentMsg">আপনার মোবাইলে OTP পাঠানো হয়েছে ✓<br><small>SMS-এ পাওয়া ৬ সংখ্যার কোডটি বসান (৫ মিনিট কার্যকর)</small></p>'
- +'<div class="otpBoxes" id="otpBoxes">'+('<input class="otpBox" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="OTP সংখ্যা">'.repeat(6))+'</div>'
+ +'<div class="otpBoxes" id="otpBoxes">'+'<input class="otpBox" name="otp" id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="OTP কোড">'+('<input class="otpBox" inputmode="numeric" autocomplete="off" maxlength="1" pattern="[0-9]*" aria-label="OTP সংখ্যা">'.repeat(5))+'</div>'
  +'<p class="fgResend"><button type="button" class="fgResendBtn" id="fgResend" onclick="resendOtp()" disabled>আবার OTP পাঠান</button> <span id="fgCooldown"></span></p></form>'
  +'<form class="memForm" id="forgotForm3" style="display:none" onsubmit="return memberReset(event)"><div class="msg" id="memMsg3"></div>'
  +'<p class="fgSent">OTP যাচাই হয়েছে ✓<br><small>এবার নতুন পাসওয়ার্ড সেট করুন</small></p>'
+ +'<input name="username" id="fgUsername" type="hidden" autocomplete="username">'
  +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" id="fgNewPw" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড লিখুন">'
  +'<label>নতুন পাসওয়ার্ড আবার</label><input name="confirm" id="fgConfirmPw" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার লিখুন">'
  +'<p><button class="btn gold memBtn" id="fgSaveBtn">নতুন পাসওয়ার্ড সেট করুন</button></p></form>'
@@ -551,7 +552,7 @@ function fgStartCooldown(){var left=60;var btn=document.getElementById('fgResend
 window.resendOtp=function(){var phone=document.getElementById('forgotPhone');if(phone)memberForgot({preventDefault:function(){}})};
 function initOtpBoxes(){var boxes=[].slice.call(document.querySelectorAll('#otpBoxes .otpBox'));if(!boxes.length||boxes[0].dataset.init)return;boxes[0].dataset.init='1';
  boxes.forEach(function(box,i){
-  box.addEventListener('input',function(){box.value=box.value.replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).replace(/\D/g,'').slice(-1);
+  box.addEventListener('input',function(){var raw=box.value.replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).replace(/\D/g,'');if(raw.length>1){raw.slice(0,6).split('').forEach(function(ch,j){if(boxes[j])boxes[j].value=ch});var c=boxes.map(function(b){return b.value}).join('');if(c.length===6)verifyOtp(c);else if(boxes[c.length])boxes[c.length].focus();return}box.value=raw.slice(-1);
    if(box.value&&i<5)boxes[i+1].focus();
    var code=boxes.map(function(b){return b.value}).join('');
    if(code.length===6)verifyOtp(code);});
@@ -760,26 +761,27 @@ function profilePaneHtml(m){
  var opts='<option value="">জেলা বেছে নিন</option>'+DHIFB_DISTRICTS.map(function(d){return '<option'+(d===m.district?' selected':'')+'>'+esc(d)+'</option>'}).join('');
  return '<h3 class="acctPaneT">👤 প্রোফাইল এডিট</h3>'
  +'<div class="profCompleteBox"><div class="profCompleteTop"><b>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'%</b><small>'+(pct>=100?'আলহামদুলিল্লাহ, প্রোফাইল সম্পূর্ণ ✓':'সব তথ্য দিলে ১০০% হবে')+'</small></div><div class="profBar"><i style="width:'+pct+'%"></i></div></div>'
- +'<form class="profForm" id="profForm" onsubmit="return memberProfileSave(event)"><div class="msg" id="profMsg"></div>'
+ +'<div class="profSaveState" id="profSaveState" aria-live="polite"></div>'
+ +'<form class="profForm" id="profForm" onsubmit="return false" onfocusout="profAutosaveSoon()" oninput="profAutosaveSoon()" onchange="profAutosaveSoon()"><div class="msg" id="profMsg"></div>'
  +'<div class="profPhotoRow"><span class="profPhotoPrev" id="profPhotoPrev">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="প্রোফাইল ছবি">':'<span>'+esc(String(m.name||'স').trim().charAt(0)||'স')+'</span>')+'</span>'
  +'<span class="profPhotoBtns"><label class="btn gold profUploadBtn">📷 আপলোড করুন<input type="file" accept="image/*" hidden onchange="memberProfilePhoto(this)"></label>'
  +'<button type="button" class="profPhotoDel" onclick="memberProfilePhotoRemove()" aria-label="ছবি সরান" title="ছবি সরান">🗑</button>'
  +'<small>প্রোফাইল ছবি ১:১, ৫০০×৫০০ পিক্সেল</small></span></div>'
  +'<input type="hidden" name="photo" id="profPhotoVal" value="'+esc(m.photo||'')+'">'
  +'<label>আপনার নাম *</label><input name="name" required value="'+esc(m.name||'')+'" placeholder="নাম লিখুন">'
- +'<label>মোবাইল নম্বর *</label><span class="profPhoneRow"><input name="phone" id="profPhone" required inputmode="tel" value="'+esc(m.phone||'')+'" placeholder="01XXXXXXXXX" oninput="profPhoneChanged()">'
+ +'<label>মোবাইল নম্বর *</label><span class="profPhoneRow"><input name="phone" id="profPhone" type="tel" required inputmode="tel" autocomplete="tel" value="'+esc(m.phone||'')+'" placeholder="01XXXXXXXXX" oninput="profPhoneChanged()">'
  +'<button type="button" class="btn ghost profOtpBtn" id="profOtpBtn" onclick="memberProfileOtp(this)" style="display:none">OTP পাঠান</button></span>'
- +'<span id="profOtpWrap" style="display:none"><label>নতুন নম্বরের OTP কোড</label><input name="otpCode" id="profOtpCode" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার OTP কোড"><small class="profHint">নম্বর বদলাতে নতুন নম্বরে পাঠানো OTP লাগবে। OTP না গেলে WhatsApp-এ মেসেজ করুন।</small></span>'
+ +'<span id="profOtpWrap" style="display:none"><label>নতুন নম্বরের OTP কোড</label><input name="otpCode" id="profOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="৬ সংখ্যার OTP কোড"><small class="profHint">নম্বর বদলাতে নতুন নম্বরে পাঠানো OTP লাগবে। OTP না গেলে WhatsApp-এ মেসেজ করুন।</small></span>'
  +'<label>ঠিকানা</label><input name="address" value="'+esc(m.address||'')+'" placeholder="গ্রাম, ডাকঘর, উপজেলা">'
  +'<label>জেলা</label><select name="district">'+opts+'</select>'
  +'<label>পেশা</label><input name="occupation" value="'+esc(m.occupation||'')+'" placeholder="যেমন: শিক্ষক / ব্যবসা / ছাত্র">'
- +'<label>নিজের সম্পর্কে লিখুন</label><textarea name="about" rows="4" maxlength="2000" placeholder="আপনার সম্পর্কে কিছু লিখুন…">'+esc(m.about||'')+'</textarea>'
- +'<p><button class="btn gold memBtn" id="profSaveBtn">প্রোফাইল সেভ করুন</button></p></form>';
+ +'<label>নিজের সম্পর্কে লিখুন</label><textarea name="about" rows="3" maxlength="2000" placeholder="আপনার সম্পর্কে কিছু লিখুন…">'+esc(m.about||'')+'</textarea>'
+ +'</form><div class="profSaveState" id="profSaveState2" aria-live="polite"></div>';
 }
 window.profPhoneChanged=function(){var inp=document.getElementById('profPhone');var btn=document.getElementById('profOtpBtn');var wrap=document.getElementById('profOtpWrap');
  var changed=inp&&normPhoneClient(inp.value)!==window.__profPhone0;if(btn)btn.style.display=changed?'':'none';if(wrap)wrap.style.display=changed?'':'none';};
 window.memberProfilePhotoRemove=function(){var v=document.getElementById('profPhotoVal');if(v)v.value='';
- var p=document.getElementById('profPhotoPrev');if(p)p.innerHTML='<span>স</span>';memMsg('profMsg','ছবি সরানো হয়েছে — সেভ করলে কার্যকর হবে',1);};
+ var p=document.getElementById('profPhotoPrev');if(p)p.innerHTML='<span>স</span>';profAutosave();};
 window.memberProfilePhoto=function(inp){
  var file=inp.files&&inp.files[0];if(!file)return;
  memMsg('profMsg','ছবি আপলোড হচ্ছে…',1);
@@ -794,7 +796,7 @@ window.memberProfilePhoto=function(inp){
    .then(function(r){return r.json()}).then(function(d){
     if(d.ok){document.getElementById('profPhotoVal').value=d.url;
      document.getElementById('profPhotoPrev').innerHTML='<img src="'+esc(d.url)+'" alt="প্রোফাইল ছবি">';
-     memMsg('profMsg','ছবি আপলোড হয়েছে ✓ এখন প্রোফাইল সেভ করুন',1);}
+     profAutosave();}
     else memMsg('profMsg',d.error||'ছবি আপলোড হয়নি',0);
    }).catch(function(){memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
  };
@@ -811,20 +813,37 @@ window.memberProfileOtp=function(btn){
   else memMsg('profMsg',d.offline?'OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন':(d.error||'OTP পাঠানো যায়নি'),0);
  }).catch(function(){btn.disabled=false;btn.textContent='OTP পাঠান';memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
 };
-window.memberProfileSave=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
- b.phone=normPhoneClient(b.phone);
- if(!String(b.name||'').trim()){memMsg('profMsg','আপনার নাম লিখুন',0);return false}
- if(!b.phone){memMsg('profMsg','সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return false}
- if(b.phone!==window.__profPhone0&&String(b.otpCode||'').replace(/\D/g,'').length!==6){
-  memMsg('profMsg','নম্বর বদলাতে আগে OTP পাঠান বাটনে চেপে কোডটি বসান',0);return false}
- var btn=document.getElementById('profSaveBtn');if(btn){btn.disabled=true;btn.textContent='সেভ হচ্ছে…'}
- memFetch('/api/member/profile',b).then(function(d){
-  if(btn){btn.disabled=false;btn.textContent='প্রোফাইল সেভ করুন'}
-  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('profMsg',d.message||'প্রোফাইল সেভ হয়েছে ✓',1);
-   setTimeout(function(){location.hash='#profile';location.reload()},900);}
-  else memMsg('profMsg',d.error||'সমস্যা হয়েছে',0);
- }).catch(function(){if(btn){btn.disabled=false;btn.textContent='প্রোফাইল সেভ করুন'}memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
- return false};
+var profSaveTimer=null,profSaving=false,profSaveQueued=false;
+function profState(t,cls){['profSaveState','profSaveState2'].forEach(function(id){var e=document.getElementById(id);if(e){e.textContent=t;e.className='profSaveState '+(cls||'')}})}
+window.profAutosaveSoon=function(){if(profSaveTimer)clearTimeout(profSaveTimer);profState('লেখা হচ্ছে…','');profSaveTimer=setTimeout(function(){profAutosave()},700)};
+window.profAutosave=function(){
+ var f=document.getElementById('profForm');if(!f)return;
+ if(profSaving){profSaveQueued=true;return}
+ var b={};new FormData(f).forEach(function(v,k){b[k]=v});
+ var newPhone=normPhoneClient(b.phone);
+ if(!String(b.name||'').trim()){profState('নাম লিখুন','err');return}
+ var phoneChanged=newPhone&&newPhone!==window.__profPhone0;
+ var otp=String(b.otpCode||'').replace(/\D/g,'');
+ if(phoneChanged&&otp.length!==6){b.phone=window.__profPhone0;delete b.otpCode;
+  profState('বাকি তথ্য সেভ হচ্ছে… নম্বর বদলাতে OTP লাগবে','');}
+ else{b.phone=newPhone||window.__profPhone0;if(!phoneChanged)delete b.otpCode}
+ profSaving=true;if(!(phoneChanged&&otp.length!==6))profState('সেভ হচ্ছে…','');
+ memFetch('/api/member/profile',b).then(function(d){profSaving=false;
+  if(d.ok){if(d.member){memberCacheSet(d.member);window.__profPhone0=d.member.phone||window.__profPhone0;
+    var pct=(d.member.completeness!=null?d.member.completeness:profilePct(d.member));
+    var bar=document.querySelector('.profBar i');if(bar)bar.style.width=pct+'%';
+    var top=document.querySelector('.profCompleteTop b');if(top)top.textContent='প্রোফাইল সম্পূর্ণ: '+bn(pct)+'%';
+    var sm=document.querySelector('.profCompleteTop small');if(sm)sm.textContent=pct>=100?'আলহামদুলিল্লাহ, প্রোফাইল সম্পূর্ণ ✓':'সব তথ্য দিলে ১০০% হবে';
+    var notice=document.querySelector('.profNotice');if(notice){if(pct>=100)notice.remove();else{var ns=notice.querySelector('small');if(ns)ns.textContent='প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন'}}
+    var sb=document.querySelector('.acctProfile b');if(sb&&d.member.name)sb.textContent=d.member.name;
+    var ss=document.querySelector('.acctProfile small');if(ss&&d.member.phone)ss.textContent=bnDigits(d.member.phone);
+   }
+   profState(phoneChanged&&otp.length!==6?'সেভ হয়েছে ✓ (নম্বর বদলাতে OTP দিন)':'সেভ হয়েছে ✓','ok');
+  }else profState(d.error||'সেভ হয়নি — আবার চেষ্টা করুন','err');
+  if(profSaveQueued){profSaveQueued=false;profAutosave()}
+ }).catch(function(){profSaving=false;profState('নেটওয়ার্ক সমস্যা — সেভ হয়নি','err')});
+};
+window.memberProfileSave=function(ev){if(ev)ev.preventDefault();profAutosave();return false};
 
 function initAccount(){
  Promise.all([
@@ -842,7 +861,7 @@ function initAccount(){
    var initial=esc(String(me.member.name||'স').trim().charAt(0)||'স');
    window.__profPhone0=me.member.phone||'';
    var pct=(me.member.completeness!=null?me.member.completeness:profilePct(me.member));
-   profile='<div class="acctProfile">'+(me.member.photo?'<img class="acctAvatarImg" src="'+esc(me.member.photo)+'" alt="প্রোফাইল ছবি">':'<span class="sheetAvatar">'+initial+'</span>')+'<div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>';
+   profile='<div class="acctProfile">'+(me.member.photo?'<img class="acctAvatarImg" src="'+esc(me.member.photo)+'" alt="প্রোফাইল ছবি">':'<span class="sheetAvatar">'+initial+'</span>')+'<div><b>'+esc(me.member.name)+'</b><small>'+esc(bnDigits(me.member.phone))+'</small></div></div>';
    nav=navBtn('books','📖','বই পড়ুন')+navBtn('history','🕘','আমার পড়া বই')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('profile','👤','প্রোফাইল এডিট')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
      +'<button type="button" class="acctNavBtn acctLogout" onclick="memberLogoutStay()"><span class="acctNavIco">🚪</span><span>লগআউট</span></button>';
    var profNotice=pct<100?'<button type="button" class="profNotice" onclick="acctGo(\'profile\')"><span>⚠️ অনুগ্রহ করে প্রোফাইল সম্পূর্ণ করুন</span><small>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন</small></button>':'';
