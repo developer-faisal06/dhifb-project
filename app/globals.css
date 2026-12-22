@@ -2579,3 +2579,15 @@ button.dashExtraCard{cursor:pointer}
  .dashContinueMain b{font-size:18px}
  .acctMain{padding:14px 12px 92px}
 }
+
+/* ===== Premium reader close, no reader name (2026-12-22) ===== */
+.readerCloseX{width:52px;height:52px;border:1.5px solid rgba(245,214,123,.95);background:radial-gradient(circle at 32% 24%,rgba(255,243,196,.34),transparent 42%),linear-gradient(145deg,#0a6b4f,#043f2e 62%,#032e21);color:#F5D67B;box-shadow:0 12px 30px rgba(0,0,0,.42),0 0 0 4px rgba(201,162,39,.16),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .22s ease,box-shadow .22s ease,background .22s ease}
+.readerCloseRing{width:34px;height:34px;border:1.5px solid rgba(245,214,123,.72);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 3px rgba(201,162,39,.12);transition:transform .28s ease,background .22s ease}
+.readerCloseRing svg{width:18px;height:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.readerCloseX:hover{transform:translateY(-1px);box-shadow:0 16px 36px rgba(0,0,0,.48),0 0 0 5px rgba(201,162,39,.22),0 0 22px rgba(245,214,123,.28),inset 0 1px 0 rgba(255,255,255,.32)}
+.readerCloseX:hover .readerCloseRing{transform:rotate(90deg);background:rgba(245,214,123,.14)}
+.readerCloseX:active{transform:scale(.93)}
+.readerCloseX:focus-visible{outline:3px solid #fff3c4;outline-offset:3px}
+@media(max-width:560px){.readerCloseX{width:48px;height:48px}.readerCloseRing{width:31px;height:31px}}
+@media(prefers-reduced-motion:reduce){.readerCloseX,.readerCloseRing{transition:none}.readerCloseX:hover .readerCloseRing{transform:none}}
+@media(max-width:1024px){.dashMenuBtn{font-size:14px;min-height:54px}.dashMenuIco{width:30px;height:30px;flex-basis:30px;font-size:15px}}
