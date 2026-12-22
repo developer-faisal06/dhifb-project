@@ -450,11 +450,11 @@ async function api(req,env,url){
         await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',0,?)").bind(phone,ip,Date.now()).run();
         return json({error:"মোবাইল নম্বর বা পাসওয়ার্ড ভুল"},401);
       }
-      await env.DB.prepare("DELETE FROM member_attempts WHERE phone=? AND kind='login' AND ok=0").bind(phone).run();
+      try{await env.DB.prepare("DELETE FROM member_attempts WHERE phone=? AND kind='login' AND ok=0").bind(phone).run()}catch(e){}
       if(!String(mb.salt).startsWith("pbkdf2$")){try{const up=await makePw(password);
         await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(up.hash,up.salt,mb.id).run()}catch(e){}}
       if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
-      await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',1,?)").bind(phone,ip,Date.now()).run();
+      try{await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',1,?)").bind(phone,ip,Date.now()).run()}catch(e){}
       const token=await memberSession(env,mb.id);
       return json({ok:true,member:memberPublic(mb)},200,{"Set-Cookie":memberCookie(token)});
     }
@@ -778,12 +778,12 @@ async function api(req,env,url){
     const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(clean(b.username,60),ap.hash,ap.salt).run();
     const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+ADMIN_DAYS*864e5).run();
     return json({ok:true},200,{"Set-Cookie":adminCookie(token)})}
-  if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);
+  if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);if(b._hp)return json({error:"অনুরোধ গ্রহণ করা যায়নি"},400);
     const ip=req.headers.get("CF-Connecting-IP")||"unknown";
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,ip TEXT,ok INTEGER,created_at INTEGER)").run();
     const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
     if(!a||!await verifyPw(a,String(b.password||""))){
-      const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE ip=? AND ok=0 AND created_at>?").bind(ip,Date.now()-15*60000).first();
+      const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE (ip=? OR username=?) AND ok=0 AND created_at>?").bind(ip,String(b.username||"").slice(0,60),Date.now()-15*60000).first();
       if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
       await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,0,?)").bind(String(b.username||"").slice(0,60),ip,Date.now()).run();
       await audit(env,String(b.username||""),"login_failed","ভুল লগইন চেষ্টা");
