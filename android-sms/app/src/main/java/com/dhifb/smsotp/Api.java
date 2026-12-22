@@ -18,8 +18,8 @@ import java.util.Locale;
 
 /** Server API + local settings for the DHIFB SMS OTP app. */
 public final class Api {
-    public static final int VERSION_CODE = 2;
-    public static final String VERSION_NAME = "1.1";
+    public static final int VERSION_CODE = 3;
+    public static final String VERSION_NAME = "1.2";
     public static final String DEFAULT_BASE = "https://dhifb.pages.dev";
 
     private Api() {}
@@ -58,6 +58,20 @@ public final class Api {
 
     /** One heartbeat to the server; returns true when the server confirms online. */
     public static boolean heartbeat(Context c) {
+        // Retry up to 3 times with short backoff: a single dropped request
+        // (Wi-Fi hiccup, deploy propagation) must not mark the phone offline.
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            if (heartbeatOnce(c)) return true;
+            String err = lastError(c);
+            if (err != null && err.contains("টোকেন মিলছে না")) return false;
+            if (attempt < 3) {
+                try { Thread.sleep(2000L * attempt); } catch (InterruptedException e) { return false; }
+            }
+        }
+        return false;
+    }
+
+    private static boolean heartbeatOnce(Context c) {
         try {
             JSONObject body = new JSONObject();
             body.put("appVersion", VERSION_NAME);
@@ -94,8 +108,8 @@ public final class Api {
 
     public static JSONObject request(Context c, String method, String path, JSONObject body, boolean auth) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(base(c) + path).openConnection();
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(20000);
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(10000);
         conn.setRequestMethod(method);
         conn.setRequestProperty("Accept", "application/json");
         if (auth && paired(c)) conn.setRequestProperty("Authorization", "Bearer " + token(c));
