@@ -520,7 +520,7 @@ function waAdminLink(text){var num=String(S('mobile','০১৭৪৪-৯৭৬�
 function nextParam(){try{var n=new URLSearchParams(location.search).get('next')||'';return (n.charAt(0)==='/'&&n.charAt(1)!=='/')?n:''}catch(e){return ''}}
 function authCard(title,sub,inner,badge){return '<section class="memSec"><div class="wrap"><div class="memCard reveal"><h2>'+title+'</h2>'+(sub?'<p class="memSub">'+sub+'</p>':'')+inner+'</div></div></section>'}
 function memberCacheGet(){try{var m=JSON.parse(localStorage.getItem('dhifb-member')||'null');return m&&m.name?m:null}catch(e){return null}}
-function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||'',photo:m.photo||'',address:m.address||'',district:m.district||'',occupation:m.occupation||'',about:m.about||'',completeness:m.completeness}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity()}
+function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||'',photo:m.photo||'',address:m.address||'',district:m.district||'',occupation:m.occupation||'',about:m.about||'',completeness:m.completeness}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity();try{window.dispatchEvent(new CustomEvent('dhifb:member'))}catch(e){}}
 function savePasswordCredential(id,password,name){try{localStorage.setItem('dhifb-login-id',id||'')}catch(e){}
  try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){var c=new PasswordCredential({id:id,password:password,name:name||id});navigator.credentials.store(c).catch(function(){})}}catch(e){}}
 function prefillLoginId(){try{var v=localStorage.getItem('dhifb-login-id')||'';var el=document.querySelector('.memForm input[name=phone]');if(el&&v&&!el.value)el.value=v}catch(e){}}
@@ -688,7 +688,7 @@ window.acctGo=function(sec){
  document.querySelectorAll('.acctPane').forEach(function(p){p.style.display=p.dataset.pane===sec?'':'none'});
  if(sec==='password')pwEnhance(document);
 };
-if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h)});
+if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h);else if(['books','history','continue','donate','donhist','profile','password'].indexOf(h)>=0&&document.querySelector('.acctPane[data-pane="'+h+'"]')){acctGo(h);window.scrollTo(0,0)}});
 window.acctTab=function(tab){
  document.querySelectorAll('.acctTab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
  document.querySelectorAll('.acctTabForm').forEach(function(f){f.style.display=f.dataset.form===tab?'':'none'});
@@ -963,7 +963,7 @@ function acctRender(me,hist,dons,donTotal){
    nav=navBtn('books','📖','বই পড়ুন')+navBtn('history','🕘','আমার পড়া বই')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('profile','👤','প্রোফাইল এডিট')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
      +'<button type="button" class="acctNavBtn acctLogout" onclick="memberLogoutStay()"><span class="acctNavIco">🚪</span><span>লগআউট</span></button>';
    var profNotice=pct<100?'<button type="button" class="profNotice" onclick="acctGo(\'profile\')"><span>⚠️ অনুগ্রহ করে প্রোফাইল সম্পূর্ণ করুন</span><small>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন</small></button>':'';
-   var histHtml=hist.length?'<div class="acctHistList">'+hist.map(function(x){return '<div class="acctHistRowWrap"><a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+' • পড়া চালিয়ে যান</small></span><span class="sheetArrow">›</span></a><button type="button" class="histDel" onclick="acctHistDelete(\''+esc(x.slug)+'\',this)" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'}).join('')+'</div><p><button type="button" class="histClear" onclick="acctHistClear()">সব হিস্টোরি মুছুন</button></p>'
+   var histHtml=hist.length?'<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>'+histClearBtns(hist,'acct')
      :'<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';
    panes=pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
     +   pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
@@ -1025,7 +1025,7 @@ function initAccount(){
     if(!isMember)return; /* guest form already shown, keep typed input */
     /* same member: refresh data panes in place, never wipe typing */
     var hb=document.getElementById('acctReadHistBody');
-    if(hb&&hist.length)hb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return '<div class="acctHistRowWrap"><a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+' • পড়া চালিয়ে যান</small></span><span class="sheetArrow">›</span></a><button type="button" class="histDel" onclick="acctHistDelete(\''+esc(x.slug)+'\',this)" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'}).join('')+'</div><p><button type="button" class="histClear" onclick="acctHistClear()">সব হিস্টোরি মুছুন</button></p>';
+    if(hb&&hist.length)hb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>'+histClearBtns(hist,'acct');
     var db=document.getElementById('acctDonHistBody');if(db)db.innerHTML=donHistHtml(dons,donTotal);
     var pp=document.querySelector('.acctPane[data-pane="profile"]');
     if(pp&&!pp.contains(document.activeElement)){pp.innerHTML=profilePaneHtml(me.member);pwEnhance(pp)}
@@ -1046,23 +1046,45 @@ function historyPage(){
  return head('আমার পড়া বই','সম্প্রতি যেসব বই পড়েছেন — যেখান থেকে ছেড়েছিলেন, সেখান থেকেই আবার শুরু করুন।')
  +'<section class="histSec"><div class="wrap"><div id="histBody"><div class="histLoading"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>হিস্টোরি লোড হচ্ছে…</p></div></div></div></section>';
 }
-function histCard(x){
+function histRow(x,mode){
  var pct=x.total>0?Math.min(100,Math.round(x.page/x.total*100)):0;
  var cover=x.cover||imgFor({slug:x.slug});
- return '<article class="histCard reveal in"><div class="histCoverWrap">'+thumbImg('histCover',cover,x.title)+'<span class="badge projBadge">✦ পড়া বই ✦</span></div>'
- +'<div class="histInfo"><h3>'+esc(x.title||x.slug)+'</h3>'
+ var href='/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page);
+ var done=x.total>0&&x.page>=x.total;
+ var del=mode==='acct'?"acctHistDelete('"+esc(x.slug)+"',this)":"histDelete('"+esc(x.slug)+"')";
+ return '<article class="histRow'+(mode==='acct'?' acctHistRowWrap':'')+(done?' histDone':'')+' reveal in" data-slug="'+esc(x.slug)+'" data-done="'+(done?'1':'0')+'"><a class="histRowCover" href="'+href+'" aria-label="'+esc(x.title||x.slug)+' পড়ুন">'+thumbImg('histCover',cover,x.title)+'</a>'
+ +'<div class="histRowMain"><h3><a href="'+href+'">'+esc(x.title||x.slug)+'</a>'+'</h3>'
  +'<p class="histMeta">পৃষ্ঠা <b>'+bn(x.page)+'</b>'+(x.total?' / <b>'+bn(x.total)+'</b>':'')+' &nbsp;•&nbsp; '+esc(relTime(x.updated_at))+'</p>'
- +(x.total?'<div class="histBar"><i style="width:'+pct+'%"></i><span>'+bn(pct)+'%</span></div>':'')
- +'<div class="histBtns"><a class="btn gold histResume" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">পড়া চালিয়ে যান</a>'
- +'<button type="button" class="histDel" onclick="histDelete(\''+esc(x.slug)+'\')" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'
- +'</div></article>';
+ +(x.total?'<div class="histBarRow"><div class="histBar"><i style="width:'+pct+'%"></i></div><span class="histPct">'+bn(pct)+'%</span>'+(done?'<span class="histDoneBadge">✦ পড়া শেষ ✦</span>':'')+'</div>':'')
+ +'</div><a class="histReadBtn" href="'+href+'">পড়ুন</a>'
+ +(done?'<button type="button" class="histDelDone" onclick="'+del+'" aria-label="শেষ হওয়া বই হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑 মুছুন</button>':'')+'</article>';
 }
+function histDoneCount(items){return (items||[]).filter(function(x){return x.total>0&&x.page>=x.total}).length}
+function histClearBtns(items,mode){
+ var done=histDoneCount(items);
+ if(!done)return '';
+ return '<p class="histClearWrap"><button type="button" class="histClearDone" onclick="histClearDone(\''+(mode||'')+'\')">শেষ হওয়া বই মুছুন ('+bn(done)+'টি)</button></p>';
+}
+window.histClearDone=function(mode){
+ var items=histLocal(),done=items.filter(function(x){return x.total>0&&x.page>=x.total});
+ if(!done.length)return;
+ if(!confirm('শেষ হওয়া '+bn(done.length)+'টি বই হিস্টোরি থেকে মুছে ফেলবেন?'))return;
+ var slugs={};done.forEach(function(x){slugs[x.slug]=1});
+ document.querySelectorAll('.histRow[data-done="1"]').forEach(function(r){if(r.dataset.slug)slugs[r.dataset.slug]=1});
+ Object.keys(slugs).forEach(function(slug){fetch('/api/member/history/'+encodeURIComponent(slug),{method:'DELETE'}).catch(function(){})});
+ var rest=items.filter(function(x){return !slugs[x.slug]});histSaveLocal(rest);
+ if(mode==='acct'){
+  document.querySelectorAll('.histRow[data-done="1"]').forEach(function(r){r.remove()});
+  var btn=document.querySelector('.histClearDone');if(btn)btn.remove();
+  if(!rest.length){var el=document.getElementById('acctReadHistBody');if(el)el.innerHTML='<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>'}
+ }else renderHistory(rest);
+};
 function renderHistory(items){
  var el=document.getElementById('histBody');if(!el)return;
  if(!items.length){
   el.innerHTML='<div class="histEmpty"><div class="histEmptyIco">📚</div><h3>এখনো কোনো বই পড়া হয়নি</h3><p>বই পড়া শুরু করলেই সম্প্রতি পড়া বইগুলো এখানে হিস্টোরিতে থাকবে, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';return;
  }
- el.innerHTML='<div class="histHead"><span>মোট <b>'+bn(items.length)+'</b>টি বই</span><button type="button" class="histClear" onclick="histClearAll()">সব হিস্টোরি মুছুন</button></div><div class="histGrid">'+items.map(histCard).join('')+'</div>';
+ el.innerHTML='<div class="histHead"><span>মোট <b>'+bn(items.length)+'</b>টি বই</span></div><div class="histList">'+items.map(function(x){return histRow(x)}).join('')+'</div>'+histClearBtns(items);
 }
 function initHistory(){
  var el=document.getElementById('histBody');if(!el)return;
