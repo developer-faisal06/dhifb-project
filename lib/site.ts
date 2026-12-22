@@ -686,9 +686,10 @@ window.acctGo=function(sec){
  try{localStorage.setItem('dhifb-acct-sec',sec);history.replaceState(null,'','#'+sec)}catch(e){}
  document.querySelectorAll('.acctNavBtn').forEach(function(b){b.classList.toggle('on',b.dataset.sec===sec)});
  document.querySelectorAll('.acctPane').forEach(function(p){p.style.display=p.dataset.pane===sec?'':'none'});
+ var db=document.getElementById('dashBack');if(db)db.classList.toggle('show',sec!=='dashboard');
  if(sec==='password')pwEnhance(document);
 };
-if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h);else if(['books','history','continue','donate','donhist','profile','password'].indexOf(h)>=0&&document.querySelector('.acctPane[data-pane="'+h+'"]')){acctGo(h);window.scrollTo(0,0)}});
+if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h);else if(['dashboard','books','history','continue','donate','donhist','profile','password'].indexOf(h)>=0&&document.querySelector('.acctPane[data-pane="'+h+'"]')){acctGo(h);window.scrollTo(0,0)}});
 window.acctTab=function(tab){
  document.querySelectorAll('.acctTab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
  document.querySelectorAll('.acctTabForm').forEach(function(f){f.style.display=f.dataset.form===tab?'':'none'});
@@ -871,6 +872,7 @@ window.profAutosave=function(){
   if(d.ok){if(d.member){memberCacheSet(d.member);window.__profPhone0=d.member.phone||window.__profPhone0;
     var pct=(d.member.completeness!=null?d.member.completeness:profilePct(d.member));
     var bar=document.querySelector('.profBar i');if(bar)bar.style.width=pct+'%';
+    ['dashStatPct','dashHeadPct'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=bn(pct)+'%'});
     var top=document.querySelector('.profCompleteTop b');if(top)top.textContent='প্রোফাইল সম্পূর্ণ: '+bn(pct)+'%';
     var sm=document.querySelector('.profCompleteTop small');if(sm)sm.textContent=pct>=100?'আলহামদুলিল্লাহ, প্রোফাইল সম্পূর্ণ ✓':'সব তথ্য দিলে ১০০% হবে';
     var notice=document.querySelector('.profNotice');if(notice){if(pct>=100)notice.remove();else{var ns=notice.querySelector('small');if(ns)ns.textContent='প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন'}}
@@ -949,6 +951,36 @@ function rtConnect(role){
  };
  rtWs.onerror=function(){try{rtWs.close()}catch(e){}};
 }
+
+function dashMenuBtn(sec,ico,label,first){return '<button type="button" class="dashMenuBtn'+(first?' first':'')+'" onclick="acctGo(\''+sec+'\')"><span class="dashMenuIco">'+ico+'</span><span>'+label+'</span></button>'}
+function dashContinueHtml(hist){
+ if(!hist||!hist.length)return '<a class="dashContinue" href="/publications"><span class="dashContinueCover dashContinueEmpty">📖</span><span class="dashContinueMain"><b>পড়া চালিয়ে যান</b><small>এখনো কোনো বই পড়া শুরু হয়নি — বই দেখুন</small></span><span class="dashContinueArrow">›</span></a>';
+ var x=hist[0],pct=x.total>0?Math.min(100,Math.round(x.page/x.total*100)):0;
+ return '<a class="dashContinue" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'
+  +thumbImg('dashContinueCover',x.cover||imgFor({slug:x.slug}),x.title)
+  +'<span class="dashContinueMain"><b>পড়া চালিয়ে যান</b><small>'+esc(x.title||x.slug)+' - পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+'</small>'
+  +(x.total?'<span class="dashBar"><i style="width:'+pct+'%"></i></span>':'')+'</span><span class="dashContinueArrow">›</span></a>';
+}
+function dashRecentHtml(dons){
+ if(!dons||!dons.length)return '<small>এখনো কোনো অনুদান জমা হয়নি</small>';
+ var x=dons[0];return '<b>৳ '+bn(x.amount)+'</b><small>'+esc(x.project||'সাধারণ অনুদান')+' • '+donDateBn(x.date)+'</small><span>'+donStatusBn(x.status)+'</span>';
+}
+function dashHtml(me,hist,dons,donTotal,pct,initial){
+ var m=me.member;
+ return '<div class="dashHead">'+(m.photo?'<img class="dashAvatar" src="'+esc(m.photo)+'" alt="প্রোফাইল ছবি">':'<span class="dashAvatar dashAvatarInit">'+initial+'</span>')
+ +'<div class="dashHeadMain"><b>'+esc(m.name)+'</b><small>সদস্য • প্রোফাইল <span id="dashHeadPct">'+bn(pct)+'%</span></small><small class="dashPhone">'+esc(bnDigits(m.phone))+'</small></div></div>'
+ +'<div class="dashStats">'
+ +'<button type="button" class="dashStat" onclick="acctGo(\'history\')"><b id="dashStatBooks">'+bn(hist.length)+'টি</b><small>পড়া বই</small></button>'
+ +'<button type="button" class="dashStat" onclick="acctGo(\'donhist\')"><b id="dashStatDon">৳'+bn(donTotal||0)+'</b><small>মোট অনুদান</small></button>'
+ +'<button type="button" class="dashStat" onclick="acctGo(\'profile\')"><b id="dashStatPct">'+bn(pct)+'%</b><small>প্রোফাইল</small></button></div>'
+ +'<div id="dashContinueWrap">'+dashContinueHtml(hist)+'</div>'
+ +'<nav class="dashMenu" aria-label="ড্যাশবোর্ড মেনু">'
+ +dashMenuBtn('books','📖','বই পড়ুন',1)+dashMenuBtn('history','🕘','আমার পড়া বই')+dashMenuBtn('continue','▶️','পড়া চালিয়ে যান')+dashMenuBtn('donate','🤲','অনুদান করুন')
+ +dashMenuBtn('donhist','🧾','অনুদানের হিস্টোরি')+dashMenuBtn('profile','👤','প্রোফাইল এডিট')+dashMenuBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
+ +'<button type="button" class="dashMenuBtn" onclick="memberLogoutStay()"><span class="dashMenuIco">🚪</span><span>লগআউট</span></button></nav>'
+ +'<div class="dashExtra"><button type="button" class="dashExtraCard" onclick="acctGo(\'donhist\')"><h4>সাম্প্রতিক অনুদান</h4><span id="dashRecentDon">'+dashRecentHtml(dons)+'</span></button>'
+ +'<div class="dashExtraCard"><h4>নোটিফিকেশন</h4><span id="dashNotifBody"><small>নতুন খবর ও আপডেট এখানে দেখা যাবে</small></span></div></div>';
+}
 function acctRender(me,hist,dons,donTotal){
   hist=hist||[];dons=dons||[];donTotal=donTotal||0;
   var panel=document.getElementById('acctPanel');if(!panel)return;
@@ -965,7 +997,8 @@ function acctRender(me,hist,dons,donTotal){
    var profNotice=pct<100?'<button type="button" class="profNotice" onclick="acctGo(\'profile\')"><span>⚠️ অনুগ্রহ করে প্রোফাইল সম্পূর্ণ করুন</span><small>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন</small></button>':'';
    var histHtml=hist.length?'<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>'+histClearBtns(hist,'acct')
      :'<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';
-   panes=pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
+   panes=pane('dashboard',dashHtml(me,hist,dons,donTotal,pct,initial))
+    +pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
     +   pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
     +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3>'+(hist.length?'<div class="acctContinue">'+thumbImg('acctContinueCover',hist[0].cover||imgFor({slug:hist[0].slug}),hist[0].title)+'<div><b>'+esc(hist[0].title||'')+'</b><small>পৃষ্ঠা '+bn(hist[0].page)+(hist[0].total?' / '+bn(hist[0].total):'')+'</small><p><a class="btn gold" href="/read?book='+encodeURIComponent(hist[0].slug)+'&page='+encodeURIComponent(hist[0].page)+'">পড়া চালিয়ে যান</a></p></div></div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>'))
     +pane('donate',donatePaneHtml(me.member))
@@ -998,10 +1031,10 @@ function acctRender(me,hist,dons,donTotal){
     +'</div></div>';
    pwEnhance(panel);prefillLoginId();var _at=(location.hash||'').replace('#','');if(_at==='register'||_at==='login')acctTab(_at);return;
   }
-  panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+((me&&me.loggedIn&&typeof profNotice!=='undefined')?profNotice:'')+panes+'</div>';
+  panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain"><button type="button" id="dashBack" class="dashBack" onclick="acctGo(\'dashboard\')">← ড্যাশবোর্ড</button>'+((me&&me.loggedIn&&typeof profNotice!=='undefined')?profNotice:'')+panes+'</div>';
   var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
   var valid=[].slice.call(panel.querySelectorAll('.acctPane')).map(function(p){return p.dataset.pane});
-  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
+  acctGo(valid.indexOf(saved)>=0?saved:(window.innerWidth<=1024?'dashboard':'books'));
   if(me&&me.loggedIn)rtConnect('member');
   pwEnhance(panel);
 
@@ -1015,7 +1048,8 @@ function initAccount(){
   Promise.all([
     fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return null}),
     fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}}),
-    fetch('/api/member/donations').then(function(r){return r.json()}).catch(function(){return{items:[],total:0}})
+    fetch('/api/member/donations').then(function(r){return r.json()}).catch(function(){return{items:[],total:0}}),
+    fetch('/api/push/list').then(function(r){return r.json()}).catch(function(){return{items:[]}})
   ]).then(function(res){
     var me=res[0];if(!me)return; /* network fail: keep instant view */
     var hist=(res[1]&&res[1].items)||[],dons=(res[2]&&res[2].items)||[],donTotal=(res[2]&&res[2].total)||0;
@@ -1027,6 +1061,13 @@ function initAccount(){
     var hb=document.getElementById('acctReadHistBody');
     if(hb&&hist.length)hb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return histRow(x,'acct')}).join('')+'</div>'+histClearBtns(hist,'acct');
     var db=document.getElementById('acctDonHistBody');if(db)db.innerHTML=donHistHtml(dons,donTotal);
+    var sb2=document.getElementById('dashStatBooks');if(sb2)sb2.textContent=bn(hist.length)+'টি';
+    var sd=document.getElementById('dashStatDon');if(sd)sd.textContent='৳'+bn(donTotal||0);
+    var cw=document.getElementById('dashContinueWrap');if(cw)cw.innerHTML=dashContinueHtml(hist);
+    var rd=document.getElementById('dashRecentDon');if(rd)rd.innerHTML=dashRecentHtml(dons);
+    var notifs=(res[3]&&(res[3].items||res[3].notifications))||[];
+    var nb=document.getElementById('dashNotifBody');
+    if(nb)nb.innerHTML=notifs.length?'<b>'+esc(notifs[0].title||'নোটিফিকেশন')+'</b><small>'+esc(notifs[0].body||'')+'</small>':'<small>এখনো কোনো নোটিফিকেশন নেই</small>';
     var pp=document.querySelector('.acctPane[data-pane="profile"]');
     if(pp&&!pp.contains(document.activeElement)){pp.innerHTML=profilePaneHtml(me.member);pwEnhance(pp)}
     if(isMember)rtConnect('member');
