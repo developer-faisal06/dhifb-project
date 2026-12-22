@@ -60,9 +60,26 @@ public class MainActivity extends Activity {
         refresh();
     }
 
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() { refresh(); ui.postDelayed(this, 5000); }
+    };
+
     @Override protected void onResume() {
         super.onResume();
+        // If paired + enabled but the service was killed in background
+        // (common on Vivo), opening the app must bring it back online.
+        if (Api.paired(this) && Api.enabled(this) && !SmsService.isRunning) {
+            try { SmsService.start(this); Api.log(this, "অ্যাপ খোলায় সার্ভিস আবার চালু হয়েছে"); }
+            catch (Exception ignored) {}
+        }
         refresh();
+        ui.removeCallbacks(ticker);
+        ui.postDelayed(ticker, 5000);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        ui.removeCallbacks(ticker);
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
@@ -127,6 +144,10 @@ public class MainActivity extends Activity {
         loadSims();
 
         root.addView(button("▶️ সার্ভিস চালু করুন", GOLD, Color.BLACK, v -> {
+            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                requestNeededPermissions();
+                toast("আগে SMS অনুমতি দিন");
+            }
             saveSim();
             Api.prefs(this).edit().putBoolean("enabled", true).apply();
             SmsService.start(this);
@@ -139,8 +160,11 @@ public class MainActivity extends Activity {
             toast("সার্ভিস বন্ধ হয়েছে");
             refresh();
         }));
+        root.addView(button("🟢 অনলাইন টেস্ট করুন", GREEN, Color.WHITE, v -> testOnline()));
         root.addView(button("🔋 ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন (জরুরি)", Color.WHITE, GREEN,
                 v -> requestBatteryExemption()));
+        root.addView(button("⚙️ অটোস্টার্ট / ব্যাকগ্রাউন্ড অনুমতি (Vivo)", Color.WHITE, GREEN,
+                v -> openAutostartSettings()));
         // Manual update check ONLY — no automatic check anywhere.
         root.addView(button("🔄 Update চেক করুন", Color.WHITE, GREEN, v -> checkUpdate()));
 
@@ -194,12 +218,73 @@ public class MainActivity extends Activity {
         boolean paired = Api.paired(this);
         boolean enabled = Api.enabled(this);
         boolean smsPerm = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean notifPerm = Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        PowerManager pm = getSystemService(PowerManager.class);
+        boolean battOk = pm != null && Build.VERSION.SDK_INT >= 23
+                && pm.isIgnoringBatteryOptimizations(getPackageName());
+        long last = Api.lastOnline(this);
+        long agoSec = last == 0 ? -1 : (System.currentTimeMillis() - last) / 1000;
+        boolean online = paired && agoSec >= 0 && agoSec < 180;
+        String onlineLine = !paired ? "⚪ অনলাইন নয় — আগে পেয়ার করুন"
+                : online ? "🟢 অনলাইন — সার্ভারের সঙ্গে যুক্ত (" + agoSec + " সেকেন্ড আগে)"
+                : "🔴 অফলাইন" + (last == 0 ? " — এখনো সার্ভারে পৌঁছায়নি"
+                        : " — শেষ অনলাইন " + (agoSec / 60) + " মিনিট আগে");
+        String err = Api.lastError(this);
         statusView.setText(
-                (paired ? "✅ পেয়ার করা আছে" : "❌ পেয়ার করা নেই — অ্যাডমিন প্যানেল থেকে কোড নিন") + "\n"
-                + (enabled ? "✅ সার্ভিস চালু" : "⏹️ সার্ভিস বন্ধ") + "\n"
-                + (smsPerm ? "✅ SMS অনুমতি আছে" : "❌ SMS অনুমতি নেই — অনুমতি দিন"));
+                (paired ? "✅ যুক্ত (পেয়ার করা) আছে" : "❌ যুক্ত নেই — অ্যাডমিন প্যানেল থেকে কোড নিন") + "\n"
+                + onlineLine + "\n"
+                + (SmsService.isRunning ? "✅ সার্ভিস চালু আছে"
+                        : enabled ? "⚠️ সার্ভিস বন্ধ হয়ে গেছে — ‘সার্ভিস চালু করুন’ চাপুন"
+                        : "⏹️ সার্ভিস বন্ধ") + "\n"
+                + (smsPerm ? "✅ SMS অনুমতি আছে" : "❌ SMS অনুমতি নেই — অনুমতি দিন") + "\n"
+                + (battOk ? "✅ ব্যাটারি অপ্টিমাইজেশন বন্ধ আছে"
+                        : "⚠️ ব্যাটারি অপ্টিমাইজেশন চালু — নিচের বাটনে বন্ধ করুন") + "\n"
+                + (notifPerm ? "✅ নোটিফিকেশন অনুমতি আছে" : "⚠️ নোটিফিকেশন অনুমতি নেই")
+                + (err == null || err.isEmpty() || online ? "" : "\nকারণ: " + err));
         logView.setText(Api.prefs(this).getString("log", "—"));
         loadSims();
+    }
+
+    private void testOnline() {
+        if (!Api.paired(this)) { toast("আগে পেয়ার করুন"); return; }
+        toast("অনলাইন টেস্ট করা হচ্ছে…");
+        new Thread(() -> {
+            boolean ok = Api.heartbeat(this);
+            Api.log(this, ok ? "🟢 অনলাইন টেস্ট সফল" : "🔴 অনলাইন টেস্ট ব্যর্থ: " + Api.lastError(this));
+            ui.post(() -> {
+                if (ok && Api.enabled(this) && !SmsService.isRunning) {
+                    try { SmsService.start(this); } catch (Exception ignored) {}
+                }
+                toast(ok ? "🟢 অনলাইন — সার্ভারের সঙ্গে যুক্ত"
+                        : "🔴 অফলাইন: " + Api.lastError(this));
+                refresh();
+            });
+        }).start();
+    }
+
+    private void openAutostartSettings() {
+        // Vivo/iQOO autostart manager first, generic app settings as fallback.
+        String[][] tries = {
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"},
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.PurviewTabActivity"},
+        };
+        for (String[] t : tries) {
+            try {
+                Intent i = new Intent();
+                i.setClassName(t[0], t[1]);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                toast("DHIFB SMS OTP-এর অটোস্টার্ট চালু করে দিন");
+                return;
+            } catch (Exception ignored) {}
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+            toast("ব্যাটারি/ব্যাকগ্রাউন্ড সেটিংসে অ্যাপটাকে চলতে দিন");
+        } catch (Exception ignored) { toast("সেটিংস খোলা যায়নি"); }
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
@@ -236,6 +321,7 @@ public class MainActivity extends Activity {
                 if (!token.isEmpty()) {
                     Api.prefs(this).edit().putString("token", token).putBoolean("enabled", true).apply();
                     Api.log(this, "পেয়ার সফল ✓");
+                    Api.heartbeat(this);
                     ui.post(() -> {
                         SmsService.start(this);
                         toast("পেয়ার সফল ✓ সার্ভিস চালু হয়েছে");
