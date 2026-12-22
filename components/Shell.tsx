@@ -110,6 +110,8 @@ export function Header() {
 }
 
 export function Footer() {
+  const [member, setMember] = useState<any>(null);
+  useEffect(() => { const sync=()=>{try{setMember(JSON.parse(localStorage.getItem("dhifb-member")||"null"))}catch{setMember(null)}}; sync(); window.addEventListener("dhifb:member",sync); window.addEventListener("storage",sync); document.addEventListener("visibilitychange",sync); return ()=>{window.removeEventListener("dhifb:member",sync);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",sync)}; }, []);
   const [sheet, setSheet] = useState<"" | "dash" | "notif">("");
   const [notifs, setNotifs] = useState<any[]>([]);
   const [notifLoaded, setNotifLoaded] = useState(false);
@@ -120,6 +122,7 @@ export function Footer() {
     if (next === "notif" && !notifLoaded) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => { setNotifs(x && x.items ? x.items : []); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
   };
   const closeSheet = () => { setSheet(""); document.body.classList.remove("sheetOpen"); };
+  const goSec = (sec: string) => (e: any) => { closeSheet(); if (location.pathname.replace(/\/$/, "") === "/account") { e.preventDefault(); (window as any).acctGo?.(sec); window.scrollTo(0, 0); } };
   const logout = async () => { try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
   return (
     <>
@@ -198,20 +201,20 @@ export function Footer() {
           </div>
         ) : (
           <nav className="sheetLinks" aria-label="ইউজার ড্যাশবোর্ড">
-            <a href="/account#books">📖 বই পড়ুন</a>
-            <a href="/account#history">🕘 আমার পড়া বই</a>
-            <a href="/account#continue">▶️ পড়া চালিয়ে যান</a>
-            <a href="/account#donate">🤲 অনুদান করুন</a>
-            <a href="/account#donhist">🧾 অনুদানের হিস্টোরি</a>
-            <a href="/account#profile">👤 প্রোফাইল এডিট</a>
-            <a href="/account#password">🔑 পাসওয়ার্ড পরিবর্তন</a>
+            <a href="/account#books" onClick={goSec("books")}>📖 বই পড়ুন</a>
+            <a href="/account#history" onClick={goSec("history")}>🕘 আমার পড়া বই</a>
+            <a href="/account#continue" onClick={goSec("continue")}>▶️ পড়া চালিয়ে যান</a>
+            <a href="/account#donate" onClick={goSec("donate")}>🤲 অনুদান করুন</a>
+            <a href="/account#donhist" onClick={goSec("donhist")}>🧾 অনুদানের হিস্টোরি</a>
+            <a href="/account#profile" onClick={goSec("profile")}>👤 প্রোফাইল এডিট</a>
+            <a href="/account#password" onClick={goSec("password")}>🔑 পাসওয়ার্ড পরিবর্তন</a>
             <button type="button" className="sheetLogout" onClick={logout}>🚪 লগআউট</button>
           </nav>
         )}
       </div>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
         <a className="bbBtn" id="bbUser" href="/account" onClick={()=>{announcePanel("none");closeSheet();}} aria-label="ইউজার অ্যাকাউন্ট">
-          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
+          <span className="bbIco bbUserIco" aria-hidden="true">{member && member.photo ? <img className="bbAvatar" src={member.photo} alt="" width={34} height={34} /> : member && member.name ? <span className="bbAvatar bbAvatarInit">{String(member.name).trim().charAt(0)}</span> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>}</span>
           <span className="bbLbl" id="bbUserLbl">ইউজার</span>
         </a>
         <button type="button" className="bbBtn" id="bbNotif" onClick={() => openSheet("notif")} aria-label="নোটিফিকেশন" aria-expanded={sheet === "notif"}>
