@@ -6,7 +6,7 @@ import StatsCounterFx from "./StatsCounterFx";
 import CommitteeCarouselFx from "./CommitteeCarouselFx";
 import Skeleton, { skelVariantFor } from "./Skeleton";
 
-let booted = false;
+let started = false;
 
 // Skeleton markup string for route transitions (mirrors components/Skeleton.tsx).
 function skeletonHtml(path: string): string {
@@ -47,17 +47,18 @@ export default function PageRenderer() {
   useEffect(() => {
     if (navTimer.current) { clearTimeout(navTimer.current); navTimer.current = null; }
     import("@/lib/site").then((m) => {
-      if (!booted) { booted = true; m.bootSite(); }
+      if (!started) { started = true; m.startSite(); }
       else { m.renderSite(); window.scrollTo(0, 0); }
     });
   }, [pathname]);
 
   useEffect(() => {
-    // SPA-instant navigation: prefetch every route chunk when idle,
-    // and any link the user hovers/touches before tapping.
-    const routes = ["/", "/about", "/activities", "/projects", "/publications", "/news", "/gallery", "/contact", "/donate", "/monthly-donor", "/volunteer", "/committee", "/departments", "/director", "/education", "/library", "/goals", "/faq", "/video"];
+    // SPA-instant navigation: prefetch only key routes when idle (speed:
+    // prefetching all 19 routes wasted mobile bandwidth); any link the
+    // user hovers/touches is warmed before tapping.
+    const routes = ["/", "/publications", "/donate"];
     const idle = (window as any).requestIdleCallback || ((cb: any) => setTimeout(cb, 600));
-    const t = idle(() => routes.forEach((r) => { try { router.prefetch(r); } catch {} }), { timeout: 3000 });
+    const t = idle(() => routes.forEach((r) => { try { router.prefetch(r); } catch {} }), { timeout: 5000 });
     const warm = (e: Event) => {
       const a = (e.target as HTMLElement).closest?.("a");
       const href = a?.getAttribute("href");
