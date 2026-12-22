@@ -122,7 +122,7 @@ export function Footer() {
     if (next === "notif" && !notifLoaded) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => { setNotifs(x && x.items ? x.items : []); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
   };
   const closeSheet = () => { setSheet(""); document.body.classList.remove("sheetOpen"); };
-  const goSec = (sec: string) => (e: any) => { closeSheet(); if (location.pathname.replace(/\/$/, "") === "/account") { e.preventDefault(); (window as any).acctGo?.(sec); window.scrollTo(0, 0); } };
+  const goSec = (sec: string) => (e: any) => { announcePanel("none"); closeSheet(); try { localStorage.setItem("dhifb-acct-sec", sec); } catch {} if (location.pathname.replace(/\/$/, "") === "/account") { e.preventDefault(); (window as any).acctGo?.(sec); window.scrollTo(0, 0); } };
   const logout = async () => { try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
   return (
     <>
@@ -213,7 +213,7 @@ export function Footer() {
         )}
       </div>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
-        <a className="bbBtn" id="bbUser" href="/account" onClick={()=>{announcePanel("none");closeSheet();}} aria-label="ইউজার অ্যাকাউন্ট">
+        <a className="bbBtn" id="bbUser" href="/account#dashboard" onClick={goSec("dashboard")} aria-label="ইউজার অ্যাকাউন্ট">
           <span className="bbIco bbUserIco" aria-hidden="true">{member && member.photo ? <img className="bbAvatar" src={member.photo} alt="" width={34} height={34} /> : member && member.name ? <span className="bbAvatar bbAvatarInit">{String(member.name).trim().charAt(0)}</span> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>}</span>
           <span className="bbLbl" id="bbUserLbl">ইউজার</span>
         </a>
@@ -221,7 +221,7 @@ export function Footer() {
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg></span>
           <span className="bbLbl">নোটিফিকেশন</span>
         </button>
-        <a className="bbBtn bbDash" id="bbDashboard" href="/account#dashboard" onClick={()=>{announcePanel("none");closeSheet();try{localStorage.setItem("dhifb-acct-sec","dashboard")}catch(e){}}} aria-label="ড্যাশবোর্ড">
+        <a className="bbBtn bbDash" id="bbDashboard" href="/account#dashboard" onClick={goSec("dashboard")} aria-label="ড্যাশবোর্ড">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" /></svg></span>
           <span className="bbLbl">ড্যাশবোর্ড</span>
         </a>
