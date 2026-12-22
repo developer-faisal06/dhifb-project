@@ -1620,3 +1620,22 @@ body.homeMode .heroBtns{margin-top:22px}
 .actHeroIcon{width:84px;height:84px;margin:16px auto 6px;border-radius:26px;background:linear-gradient(145deg,#065F46,#043f2e);border:2.5px solid #C9A227;display:grid;place-items:center;font-size:44px;box-shadow:0 16px 34px rgba(6,95,70,.35)}
 .actMain .pdBody{padding-top:10px}
 @media(max-width:768px){.actIcon{width:48px;height:48px;font-size:25px!important;border-radius:15px;margin-bottom:9px}.actTitle{font-size:15.5px}.actDesc{font-size:13.5px}.actHero{padding:26px 14px 4px}.actHeroIcon{width:70px;height:70px;font-size:37px}}
+
+/* ===== carousel: no shadow over section (2026-12-22, Noman) ===== */
+.hRowWrap,.hRow{box-shadow:none!important}
+.hRow>.card{box-shadow:none!important}
+/* ===== সহযোগিতা করুন CTA: gorgeous emerald, readable contrast ===== */
+.cta{position:relative;overflow:hidden;background:radial-gradient(560px 300px at 90% -20%,rgba(245,214,123,.5),transparent 60%),radial-gradient(480px 320px at -10% 115%,rgba(45,212,160,.4),transparent 60%),linear-gradient(125deg,#032e21,#065F46 55%,#0a7a57);color:#fff;text-align:center;border-top:3px solid #C9A227;border-bottom:3px solid #C9A227}
+.cta .kicker{display:inline-block;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#043f2e;border:1.5px solid #C9A227;border-radius:999px;padding:7px 20px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cta h2{color:#f5d67b;text-shadow:0 3px 16px rgba(0,0,0,.4);margin:16px 0 12px}
+.cta p{color:#eafff3;line-height:1.85;max-width:760px;margin-left:auto;margin-right:auto}
+.cta .btn.gold{background:linear-gradient(135deg,#f5d67b,#C9A227);color:#332600;border:2px solid #ffe9a8}
+.cta .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(245,214,123,.85)}
+.cta .btn.ghost:hover{background:rgba(255,255,255,.22);color:#f5d67b}
+/* ===== footer যোগাযোগ: icon rows, gorgeous glass ===== */
+.footContact{display:grid;gap:10px;margin:0 0 16px}
+.footCRow{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(245,214,123,.08));border:1px solid rgba(245,214,123,.45);border-radius:16px;padding:11px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.footCIco{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;font-size:19px;border-radius:13px;background:linear-gradient(145deg,#f5d67b,#C9A227);border:2px solid rgba(255,233,168,.9);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.footCTxt{color:#eafff3;line-height:1.65;font-size:15px;overflow-wrap:anywhere;padding-top:2px}
+.footCTxt a{display:inline;padding:0;color:#f5d67b;font-weight:800}
+.footCTxt a:hover{color:#fff;text-decoration:underline}
