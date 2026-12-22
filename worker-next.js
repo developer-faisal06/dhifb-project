@@ -27,10 +27,72 @@ async function audit(env,username,action,detail){
     await env.DB.prepare("INSERT INTO audit_log(username,action,detail,created_at) VALUES(?,?,?,?)").bind(username||"",action,String(detail||"").slice(0,300),Date.now()).run();
   }catch(e){}
 }
+
+/* ===== Members (book readers) + SMS OTP device =====
+   OTP is ONLY for password recovery (never signup verification).
+   SMS is sent by the admin's own Android phone (DHIFB SMS OTP app)
+   from their personal SIM — sender number is visible, no masking. */
+const MEMBER_DAYS=180;
+let memberTablesReady=null;
+function ensureMemberTables(env){
+  if(!memberTablesReady)memberTablesReady=(async()=>{
+    const stmts=[
+      "CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,salt TEXT NOT NULL,blocked INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,last_login_at INTEGER)",
+      "CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,member_id INTEGER NOT NULL,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS otp_codes(id INTEGER PRIMARY KEY AUTOINCREMENT,phone TEXT NOT NULL,code_hash TEXT NOT NULL,salt TEXT NOT NULL,purpose TEXT NOT NULL DEFAULT 'recovery',attempts INTEGER NOT NULL DEFAULT 0,used INTEGER NOT NULL DEFAULT 0,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS sms_queue(id INTEGER PRIMARY KEY AUTOINCREMENT,phone TEXT NOT NULL,message TEXT NOT NULL,kind TEXT NOT NULL DEFAULT 'otp',status TEXT NOT NULL DEFAULT 'pending',error TEXT,check_token_hash TEXT,claimed_at INTEGER,created_at INTEGER NOT NULL,sent_at INTEGER)",
+      "CREATE TABLE IF NOT EXISTS sms_device(id INTEGER PRIMARY KEY CHECK(id=1),token_hash TEXT,pairing_code_hash TEXT,pairing_expires INTEGER,pair_attempts INTEGER NOT NULL DEFAULT 0,device_name TEXT,sim_info TEXT,app_version TEXT,last_heartbeat INTEGER,paired_at INTEGER)",
+      "CREATE TABLE IF NOT EXISTS member_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,phone TEXT,ip TEXT,kind TEXT,ok INTEGER,created_at INTEGER)",
+      "CREATE TABLE IF NOT EXISTS sms_config(id INTEGER PRIMARY KEY CHECK(id=1),provider TEXT NOT NULL DEFAULT 'phone-app',api_key TEXT,api_url TEXT,sender_id TEXT NOT NULL DEFAULT 'DHIFB')",
+      "INSERT OR IGNORE INTO sms_device(id) VALUES(1)",
+      "INSERT OR IGNORE INTO sms_config(id,provider,sender_id) VALUES(1,'phone-app','DHIFB')"
+    ];
+    for(const sql of stmts)await env.DB.prepare(sql).run();
+  })().catch(e=>{memberTablesReady=null;throw e});
+  return memberTablesReady;
+}
+function normPhone(v){
+  let d=String(v||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g,"");
+  if(d.startsWith("880"))d="0"+d.slice(3);
+  else if(d.startsWith("88")&&d.length===13)d="0"+d.slice(2);
+  return /^01[3-9]\d{8}$/.test(d)?d:"";
+}
+function memberCookie(token){return "dhifb_member="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+(MEMBER_DAYS*86400)}
+async function memberAuth(req,env){
+  const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_member=([a-f0-9]+)/);if(!m)return null;
+  const r=await env.DB.prepare("SELECT s.token,s.expires_at,mb.id,mb.name,mb.phone,mb.blocked FROM member_sessions s JOIN members mb ON mb.id=s.member_id WHERE s.token=? AND s.expires_at>?").bind(m[1],Date.now()).first();
+  if(!r||r.blocked)return null;
+  return r;
+}
+async function memberSession(env,memberId){
+  const token=rnd(32);
+  await env.DB.prepare("INSERT INTO member_sessions(token,member_id,expires_at,created_at) VALUES(?,?,?,?)").bind(token,memberId,Date.now()+MEMBER_DAYS*864e5,Date.now()).run();
+  await env.DB.prepare("UPDATE members SET last_login_at=? WHERE id=?").bind(Date.now(),memberId).run();
+  return token;
+}
+async function smsDevice(env){
+  return await env.DB.prepare("SELECT * FROM sms_device WHERE id=1").first();
+}
+function deviceOnline(dev){return !!(dev&&dev.token_hash&&dev.last_heartbeat&&Date.now()-dev.last_heartbeat<90000)}
+async function deviceAuth(req,env){
+  const h=req.headers.get("Authorization")||"";const m=h.match(/^Bearer\s+(.+)$/);if(!m)return null;
+  const dev=await smsDevice(env);
+  if(!dev||!dev.token_hash)return null;
+  return (await sha(m[1].trim()))===dev.token_hash?dev:null;
+}
+async function queueSms(env,phone,message,kind){
+  const check=rnd(16);
+  const ins=await env.DB.prepare("INSERT INTO sms_queue(phone,message,kind,status,check_token_hash,created_at) VALUES(?,?,?,'pending',?,?)")
+    .bind(phone,message,kind,await sha(check),Date.now()).run();
+  return {id:ins.meta.last_row_id,check};
+}
+
 async function api(req,env,url){
   const p=url.pathname;
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
   if(p==="/api/bootstrap"){
+    const cacheKey=new Request("https://dhifb.internal/bootstrap?lite="+(url.searchParams.get("lite")?1:0));
+    if(!url.searchParams.has("t")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch(e){}}
     const q=async(sql)=>{const r=await env.DB.prepare(sql).all();return r.results};
     const safe=async(sql)=>{try{return await q(sql)}catch(e){return[]}};
     const [settings,projects,news,publications,gallery,committee,services,activities,goals]=await Promise.all([
@@ -41,7 +103,10 @@ async function api(req,env,url){
       safe("SELECT * FROM services ORDER BY serial,id"),safe("SELECT * FROM activities ORDER BY serial,id"),
       safe("SELECT * FROM goals ORDER BY serial,id")]);
     const S={};settings.forEach(r=>S[r.key]=r.value);
-    return json({settings:S,projects,news,publications,gallery,committee,services,activities,goals},200,{"Cache-Control":"public, max-age=30, s-maxage=120, stale-while-revalidate=600"});
+    const pubs=publications.map(b=>{const{pdf,...rest}=b;return{...rest,has_pdf:pdf?1:0}});
+    const res=json({settings:S,projects,news,publications:pubs,gallery,committee,services,activities,goals},200,{"Cache-Control":"public, max-age=30, s-maxage=60, stale-while-revalidate=600"});
+    try{await caches.default.put(cacheKey,res.clone());}catch(e){}
+    return res;
   }
   if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
     await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
@@ -54,9 +119,196 @@ async function api(req,env,url){
     if(!/^\d+$/.test(mid||""))return json({error:"Not found"},404);
     const r=await env.DB.prepare("SELECT mime,data FROM media WHERE id=?").bind(mid).first();
     if(!r)return json({error:"Not found"},404);
+    if(r.mime==="application/pdf")return json({error:"এই বই পড়তে সদস্য লগইন প্রয়োজন"},403);
     const bin=atob(r.data);const bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     return new Response(bytes,{headers:{"Content-Type":r.mime,"Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff"}});
+  }
+
+  /* ----- member accounts: name + phone + password, free, NO email, NO signup OTP ----- */
+  if(p.startsWith("/api/member/")||p.startsWith("/api/sms/")){
+    await ensureMemberTables(env);
+    const ip=req.headers.get("CF-Connecting-IP")||"unknown";
+    if(req.method==="POST"&&p==="/api/member/signup"){
+      const b=await body(req);const name=String(b.name||"").trim().slice(0,120);
+      const phone=normPhone(b.phone);const password=String(b.password||"");
+      if(!name)return json({error:"আপনার নাম লিখুন"},400);
+      if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+      if(password.length<6)return json({error:"পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
+      const recent=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE ip=? AND kind='signup' AND created_at>?").bind(ip,Date.now()-3600e3).first();
+      if(recent.c>=10)return json({error:"অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
+      await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'signup',0,?)").bind(phone,ip,Date.now()).run();
+      const exists=await env.DB.prepare("SELECT id FROM members WHERE phone=?").bind(phone).first();
+      if(exists)return json({error:"এই নম্বরে ইতিমধ্যে অ্যাকাউন্ট আছে — লগইন করুন"},409);
+      const salt=rnd(16);const hash=await sha(salt+":"+password);
+      const ins=await env.DB.prepare("INSERT INTO members(name,phone,password_hash,salt,created_at) VALUES(?,?,?,?,?)").bind(name,phone,hash,salt,Date.now()).run();
+      const token=await memberSession(env,ins.meta.last_row_id);
+      return json({ok:true,member:{name,phone},message:"অ্যাকাউন্ট তৈরি হয়েছে — এখন সব বই ফ্রিতে পড়তে পারবেন, ইনশাআল্লাহ।"},200,{"Set-Cookie":memberCookie(token)});
+    }
+    if(req.method==="POST"&&p==="/api/member/login"){
+      const b=await body(req);const phone=normPhone(b.phone);const password=String(b.password||"");
+      if(!phone||!password)return json({error:"মোবাইল নম্বর ও পাসওয়ার্ড দিন"},400);
+      const fails=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE phone=? AND kind='login' AND ok=0 AND created_at>?").bind(phone,Date.now()-15*60000).first();
+      if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
+      const mb=await env.DB.prepare("SELECT * FROM members WHERE phone=?").bind(phone).first();
+      if(!mb||await sha(mb.salt+":"+password)!==mb.password_hash){
+        await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',0,?)").bind(phone,ip,Date.now()).run();
+        return json({error:"মোবাইল নম্বর বা পাসওয়ার্ড ভুল"},401);
+      }
+      if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
+      await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',1,?)").bind(phone,ip,Date.now()).run();
+      const token=await memberSession(env,mb.id);
+      return json({ok:true,member:{name:mb.name,phone:mb.phone}},200,{"Set-Cookie":memberCookie(token)});
+    }
+    if(req.method==="POST"&&p==="/api/member/logout"){
+      const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_member=([a-f0-9]+)/);
+      if(m)await env.DB.prepare("DELETE FROM member_sessions WHERE token=?").bind(m[1]).run();
+      return json({ok:true},200,{"Set-Cookie":"dhifb_member=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"});
+    }
+    if(p==="/api/member/me"){
+      const mb=await memberAuth(req,env);
+      if(!mb)return json({loggedIn:false});
+      // sliding 6-month login: renew when less than 90 days remain
+      let extra={};
+      if(mb.expires_at-Date.now()<90*864e5){
+        await env.DB.prepare("UPDATE member_sessions SET expires_at=? WHERE token=?").bind(Date.now()+MEMBER_DAYS*864e5,mb.token).run();
+        extra={"Set-Cookie":memberCookie(mb.token)};
+      }
+      return json({loggedIn:true,member:{name:mb.name,phone:mb.phone}},200,extra);
+    }
+    /* ----- password recovery: the ONLY place OTP is used ----- */
+    if(req.method==="POST"&&p==="/api/member/forgot"){
+      const b=await body(req);const phone=normPhone(b.phone);
+      if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+      const mb=await env.DB.prepare("SELECT id,blocked FROM members WHERE phone=?").bind(phone).first();
+      if(!mb)return json({error:"এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি"},404);
+      if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
+      const dayStart=Date.now()-((Date.now()+6*3600e3)%864e5); // Dhaka midnight
+      const today=await env.DB.prepare("SELECT COUNT(*) c,MAX(created_at) last FROM otp_codes WHERE phone=? AND created_at>=?").bind(phone,dayStart).first();
+      if(today.c>=3)return json({error:"আজ এই নম্বরে সর্বোচ্চ ৩ বার OTP পাঠানো হয়েছে — WhatsApp-এ মেসেজ করুন",offline:true},429);
+      if(today.last&&Date.now()-today.last<60000)return json({error:"একটু অপেক্ষা করুন — ৬০ সেকেন্ড পর আবার OTP চাইতে পারবেন"},429);
+      const dev=await smsDevice(env);
+      if(!deviceOnline(dev)){
+        return json({ok:false,offline:true,error:"OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন"});
+      }
+      const code=String(Math.floor(100000+Math.random()*900000));
+      const salt=rnd(8);
+      await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE phone=? AND used=0").bind(phone).run();
+      await env.DB.prepare("INSERT INTO otp_codes(phone,code_hash,salt,purpose,expires_at,created_at) VALUES(?,?,?,'recovery',?,?)")
+        .bind(phone,await sha(salt+":"+code),salt,Date.now()+5*60000,Date.now()).run();
+      const msg="DHIFB (দারুল হাদীছ ইসলামিক ফাউন্ডেশন): আপনার পাসওয়ার্ড রিসেট OTP কোড: "+code+"। কোডটি ৫ মিনিট পর্যন্ত কার্যকর। কারও সঙ্গে শেয়ার করবেন না।";
+      const q=await queueSms(env,phone,msg,"otp");
+      return json({ok:true,queueId:q.id,check:q.check,message:"আপনার মোবাইলে OTP পাঠানো হচ্ছে…"});
+    }
+    if(p==="/api/member/forgot/status"){
+      const qid=url.searchParams.get("id"),check=url.searchParams.get("check")||"";
+      if(!/^\d+$/.test(qid||""))return json({error:"Not found"},404);
+      const row=await env.DB.prepare("SELECT status,check_token_hash,created_at FROM sms_queue WHERE id=?").bind(qid).first();
+      if(!row||await sha(check)!==row.check_token_hash)return json({error:"Not found"},404);
+      const stale=(row.status==="pending"||row.status==="sending")&&Date.now()-row.created_at>60000;
+      return json({ok:true,status:stale?"offline":row.status,
+        message:stale?"OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন":undefined});
+    }
+    if(req.method==="POST"&&p==="/api/member/reset"){
+      const b=await body(req);const phone=normPhone(b.phone);
+      const code=String(b.code||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g,"");
+      const password=String(b.password||"");
+      if(!phone||code.length!==6)return json({error:"মোবাইল নম্বর ও ৬ সংখ্যার OTP কোড দিন"},400);
+      if(password.length<6)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
+      const otp=await env.DB.prepare("SELECT * FROM otp_codes WHERE phone=? AND used=0 ORDER BY id DESC LIMIT 1").bind(phone).first();
+      if(!otp)return json({error:"OTP পাওয়া যায়নি — আবার OTP চান"},400);
+      if(Date.now()>otp.expires_at){await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE id=?").bind(otp.id).run();
+        return json({error:"OTP-র মেয়াদ শেষ (৫ মিনিট) — আবার OTP চান"},400);}
+      if(await sha(otp.salt+":"+code)!==otp.code_hash){
+        const attempts=(otp.attempts||0)+1;
+        await env.DB.prepare("UPDATE otp_codes SET attempts=?,used=? WHERE id=?").bind(attempts,attempts>=5?1:0,otp.id).run();
+        return json({error:attempts>=5?"৫ বার ভুল OTP — এই কোড বাতিল হয়েছে, আবার OTP চান":"ভুল OTP কোড — আবার দেখে লিখুন"},401);
+      }
+      const mb=await env.DB.prepare("SELECT * FROM members WHERE phone=?").bind(phone).first();
+      if(!mb||mb.blocked)return json({error:"অ্যাকাউন্ট পাওয়া যায়নি"},404);
+      const salt=rnd(16);
+      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,mb.id).run();
+      await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE id=?").bind(otp.id).run();
+      await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(mb.id).run();
+      const token=await memberSession(env,mb.id);
+      return json({ok:true,member:{name:mb.name,phone:mb.phone},message:"পাসওয়ার্ড বদলানো হয়েছে — লগইন করা হয়েছে।"},200,{"Set-Cookie":memberCookie(token)});
+    }
+    /* ----- gated book reader ----- */
+    if(p.startsWith("/api/member/read/")||p.startsWith("/api/member/pdf/")){
+      const mb=await memberAuth(req,env);
+      if(!mb)return json({error:"বই পড়তে সদস্য লগইন প্রয়োজন",needLogin:true},401);
+      const slug=decodeURIComponent(p.split("/")[4]||"");
+      const book=await env.DB.prepare("SELECT id,title,slug,author,pdf FROM publications WHERE slug=?").bind(slug).first();
+      if(!book)return json({error:"বইটি পাওয়া যায়নি"},404);
+      if(!book.pdf)return json({error:"এই বইয়ের PDF এখনো যোগ করা হয়নি"},404);
+      if(p.startsWith("/api/member/read/")){
+        return json({ok:true,book:{title:book.title,slug:book.slug,author:book.author},
+          pdfUrl:"/api/member/pdf/"+encodeURIComponent(book.slug),member:{name:mb.name}});
+      }
+      const mm=String(book.pdf).match(/^\/api\/media\/(\d+)$/);
+      if(mm){
+        const r=await env.DB.prepare("SELECT mime,data FROM media WHERE id=?").bind(mm[1]).first();
+        if(!r)return json({error:"PDF পাওয়া যায়নি"},404);
+        const bin=atob(r.data);const bytes=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        return new Response(bytes,{headers:{"Content-Type":"application/pdf","Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+      }
+      if(/^https:\/\//.test(book.pdf)){
+        const up=await fetch(book.pdf);
+        if(!up.ok)return json({error:"PDF লোড করা যায়নি"},502);
+        return new Response(up.body,{headers:{"Content-Type":"application/pdf","Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+      }
+      return json({error:"PDF লিংক ঠিক নেই"},400);
+    }
+    /* ----- SMS device (Android app) ----- */
+    if(p==="/api/sms/app-version"){
+      // Manual update check only: the app asks here when the user taps Update.
+      return json({versionCode:1,versionName:"1.0",
+        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk",
+        notes:"DHIFB SMS OTP অ্যাপ"});
+    }
+    if(req.method==="POST"&&p==="/api/sms/pair"){
+      const b=await body(req);const code=String(b.code||"").replace(/\D/g,"");
+      const dev=await smsDevice(env);
+      if(!dev||!dev.pairing_code_hash||Date.now()>(dev.pairing_expires||0))
+        return json({error:"পেয়ারিং কোডের মেয়াদ শেষ — অ্যাডমিন প্যানেল থেকে নতুন কোড নিন"},400);
+      if((dev.pair_attempts||0)>=5)return json({error:"অনেকবার ভুল কোড — অ্যাডমিন প্যানেল থেকে নতুন কোড নিন"},429);
+      if(await sha(code+":dhifb-pair")!==dev.pairing_code_hash){
+        await env.DB.prepare("UPDATE sms_device SET pair_attempts=pair_attempts+1 WHERE id=1").run();
+        return json({error:"ভুল পেয়ারিং কোড"},401);
+      }
+      const token=rnd(32);
+      await env.DB.prepare("UPDATE sms_device SET token_hash=?,pairing_code_hash=NULL,pairing_expires=NULL,pair_attempts=0,device_name=?,last_heartbeat=?,paired_at=? WHERE id=1")
+        .bind(await sha(token),String(b.deviceName||"Android ফোন").slice(0,120),Date.now(),Date.now()).run();
+      return json({ok:true,token});
+    }
+    if(p.startsWith("/api/sms/")){
+      const dev=await deviceAuth(req,env);
+      if(!dev)return json({error:"ডিভাইস পেয়ার করা নেই"},401);
+      if(req.method==="POST"&&p==="/api/sms/heartbeat"){
+        const b=await body(req);
+        await env.DB.prepare("UPDATE sms_device SET last_heartbeat=?,app_version=? WHERE id=1")
+          .bind(Date.now(),String(b.appVersion||"").slice(0,30)).run();
+        return json({ok:true});
+      }
+      if(p==="/api/sms/queue"){
+        await env.DB.prepare("UPDATE sms_device SET last_heartbeat=? WHERE id=1").bind(Date.now()).run();
+        await env.DB.prepare("UPDATE sms_queue SET status='pending',claimed_at=NULL WHERE status='sending' AND claimed_at<?").bind(Date.now()-120000).run();
+        const r=await env.DB.prepare("SELECT id,phone,message FROM sms_queue WHERE status='pending' ORDER BY id LIMIT 5").all();
+        for(const item of r.results)
+          await env.DB.prepare("UPDATE sms_queue SET status='sending',claimed_at=? WHERE id=? AND status='pending'").bind(Date.now(),item.id).run();
+        return json({ok:true,items:r.results});
+      }
+      if(req.method==="POST"&&p==="/api/sms/report"){
+        const b=await body(req);const id=parseInt(b.id)||0;
+        const status=b.status==="sent"?"sent":"failed";
+        await env.DB.prepare("UPDATE sms_queue SET status=?,error=?,sent_at=? WHERE id=?")
+          .bind(status,String(b.error||"").slice(0,200),status==="sent"?Date.now():null,id).run();
+        await env.DB.prepare("UPDATE sms_device SET last_heartbeat=? WHERE id=1").bind(Date.now()).run();
+        return json({ok:true});
+      }
+    }
+    return json({error:"Not found"},404);
   }
   if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null})}
   if(req.method==="POST"&&p==="/api/admin/setup"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();if(r.c>0)return json({error:"অ্যাডমিন ইতিমধ্যে তৈরি হয়েছে"},400);
@@ -128,6 +380,91 @@ async function api(req,env,url){
     if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();await audit(env,a.username,"settings","সেটিংস আপডেট: "+Object.keys(b).slice(0,8).join(", "));return json({ok:true})}
     if(READ_TABLES.includes(table)&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC LIMIT 200").all();return json({rows:r.results})}
     if(READ_TABLES.includes(table)&&req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();return json({ok:true})}
+
+    if(table==="members"){
+      await ensureMemberTables(env);
+      if(req.method==="GET"&&!id){
+        const r=await env.DB.prepare("SELECT id,name,phone,blocked,created_at,last_login_at FROM members ORDER BY id DESC LIMIT 500").all();
+        return json({rows:r.results});
+      }
+      if(req.method==="POST"&&id&&parts[4]==="block"){
+        const b=await body(req);const blocked=b.blocked?1:0;
+        await env.DB.prepare("UPDATE members SET blocked=? WHERE id=?").bind(blocked,id).run();
+        if(blocked)await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(id).run();
+        await audit(env,a.username,"member_block","সদস্য #"+id+(blocked?" ব্লক":" আনব্লক"));
+        return json({ok:true,blocked});
+      }
+      if(req.method==="POST"&&id&&parts[4]==="reset-password"){
+        const b=await body(req);
+        let password=String(b.password||"");
+        if(password&&password.length<6)return json({error:"পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
+        if(!password)password=String(Math.floor(10000000+Math.random()*90000000));
+        const mb=await env.DB.prepare("SELECT id,name,phone FROM members WHERE id=?").bind(id).first();
+        if(!mb)return json({error:"সদস্য পাওয়া যায়নি"},404);
+        const salt=rnd(16);
+        await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,id).run();
+        await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(id).run();
+        await audit(env,a.username,"member_reset","সদস্য #"+id+" পাসওয়ার্ড রিসেট");
+        return json({ok:true,password,member:mb});
+      }
+      if(req.method==="DELETE"&&id){
+        await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(id).run();
+        await env.DB.prepare("DELETE FROM members WHERE id=?").bind(id).run();
+        await audit(env,a.username,"member_delete","সদস্য #"+id+" মুছুন");
+        return json({ok:true});
+      }
+      return json({error:"Not found"},404);
+    }
+    if(table==="sms"){
+      await ensureMemberTables(env);
+      if(req.method==="GET"&&!id){
+        const dev=await smsDevice(env);
+        const log=await env.DB.prepare("SELECT id,phone,kind,status,error,created_at,sent_at,message FROM sms_queue ORDER BY id DESC LIMIT 50").all();
+        const rows=log.results.map(r=>({...r,message:String(r.message||"").replace(/\b\d{6}\b/g,"••••••")}));
+        const cfg=await env.DB.prepare("SELECT provider,api_key,api_url,sender_id FROM sms_config WHERE id=1").first();
+        return json({ok:true,config:{provider:(cfg&&cfg.provider)||"phone-app",apiKeySet:!!(cfg&&cfg.api_key),
+          apiUrl:(cfg&&cfg.api_url)||"",senderId:(cfg&&cfg.sender_id)||"DHIFB"},
+          device:{paired:!!(dev&&dev.token_hash),online:deviceOnline(dev),
+          deviceName:dev?dev.device_name:null,appVersion:dev?dev.app_version:null,
+          lastHeartbeat:dev?dev.last_heartbeat:null,pairedAt:dev?dev.paired_at:null},rows});
+      }
+      if(req.method==="POST"&&id==="config"){
+        const b=await body(req);
+        const provider=b.provider==="bulk-api"?"bulk-api":"phone-app";
+        const senderId=String(b.senderId||"DHIFB").trim().slice(0,30)||"DHIFB";
+        const apiUrl=String(b.apiUrl||"").trim().slice(0,300);
+        if(apiUrl&&!/^https:\/\//.test(apiUrl))return json({error:"API URL https:// দিয়ে শুরু হতে হবে"},400);
+        const cur=await env.DB.prepare("SELECT api_key FROM sms_config WHERE id=1").first();
+        const apiKey=b.apiKey?String(b.apiKey).slice(0,300):(cur?cur.api_key:null);
+        await env.DB.prepare("INSERT OR REPLACE INTO sms_config(id,provider,api_key,api_url,sender_id) VALUES(1,?,?,?,?)")
+          .bind(provider,apiKey,apiUrl,senderId).run();
+        await audit(env,a.username,"sms_config","SMS provider সেটিংস: "+provider);
+        return json({ok:true,provider,apiKeySet:!!apiKey,senderId,
+          message:provider==="bulk-api"?"সেটিংস সেভ হয়েছে — bulk API এখনো চালু নয়, OTP এখনো ফোন অ্যাপ থেকেই যাবে":"সেটিংস সেভ হয়েছে — OTP ফোন অ্যাপ থেকে যাবে"});
+      }
+      if(req.method==="POST"&&id==="pairing-code"){
+        const code=String(Math.floor(100000+Math.random()*900000));
+        await env.DB.prepare("UPDATE sms_device SET pairing_code_hash=?,pairing_expires=?,pair_attempts=0 WHERE id=1")
+          .bind(await sha(code+":dhifb-pair"),Date.now()+10*60000).run();
+        await audit(env,a.username,"sms_pairing","SMS ডিভাইস পেয়ারিং কোড তৈরি");
+        return json({ok:true,code,expiresInMinutes:10});
+      }
+      if(req.method==="POST"&&id==="test"){
+        const b=await body(req);const phone=normPhone(b.phone);
+        if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+        const dev=await smsDevice(env);
+        if(!deviceOnline(dev))return json({error:"SMS ডিভাইস অফলাইন — ফোনে অ্যাপ চালু আছে কিনা দেখুন"},400);
+        const q=await queueSms(env,phone,"DHIFB (দারুল হাদীছ ইসলামিক ফাউন্ডেশন): টেস্ট SMS — আপনার SMS ডিভাইস ঠিকভাবে কাজ করছে।","test");
+        await audit(env,a.username,"sms_test","টেস্ট SMS "+phone);
+        return json({ok:true,queueId:q.id,message:"টেস্ট SMS পাঠানো হচ্ছে…"});
+      }
+      if(req.method==="POST"&&id==="unpair"){
+        await env.DB.prepare("UPDATE sms_device SET token_hash=NULL,device_name=NULL,last_heartbeat=NULL,paired_at=NULL WHERE id=1").run();
+        await audit(env,a.username,"sms_unpair","SMS ডিভাইস আনপেয়ার");
+        return json({ok:true});
+      }
+      return json({error:"Not found"},404);
+    }
     if(!TABLES[table])return json({error:"অজানা টেবিল"},404);
     if(req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC").all();return json({rows:r.results})}
     const b=await body(req);const cols=TABLES[table].filter(c=>b[c]!==undefined);
@@ -152,6 +489,11 @@ export default{async fetch(req,env){
     const u2=new URL(req.url);u2.pathname=url.pathname.replace(/\/$/,"")+"/index.html";
     res=await env.ASSETS.fetch(new Request(u2,req));
   }
-  if(res.ok&&(url.pathname.startsWith("/_next/static/")||url.pathname.startsWith("/img/"))){const h=new Headers(res.headers);h.set("Cache-Control","public, max-age=31536000, immutable");return new Response(res.body,{status:res.status,headers:h})}
+  if(res.ok){const h=new Headers(res.headers);const pn=url.pathname;
+    if(pn.startsWith("/_next/static/")||pn.startsWith("/img/"))h.set("Cache-Control","public, max-age=31536000, immutable");
+    else if(pn==="/pdf.min.mjs"||pn==="/pdf.worker.min.mjs")h.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
+    else if(pn.startsWith("/app/"))h.set("Cache-Control","public, max-age=3600");
+    else if(pn.endsWith("/")||pn.endsWith(".html"))h.set("Cache-Control","public, max-age=300, stale-while-revalidate=86400");
+    return new Response(res.body,{status:res.status,headers:h})}
   return res;
 }};
