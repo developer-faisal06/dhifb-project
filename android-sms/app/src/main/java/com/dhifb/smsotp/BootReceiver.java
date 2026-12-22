@@ -12,7 +12,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (Api.paired(context) && Api.enabled(context)) {
             // Keep the watchdog chain alive, then (re)start the service.
             SmsService.scheduleWatchdog(context);
-            if (SmsService.isRunning && ACTION_WATCHDOG.equals(intent.getAction())) return;
+            if (SmsService.isRunning && !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
             try {
                 SmsService.start(context);
                 Api.log(context, ACTION_WATCHDOG.equals(intent.getAction())
