@@ -489,26 +489,30 @@ function nextParam(){try{var n=new URLSearchParams(location.search).get('next')|
 function authCard(title,sub,inner,badge){return '<section class="memSec"><div class="wrap"><div class="memCard reveal"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><br><span class="badge memBadge">✦ '+(badge||'সদস্য অ্যাকাউন্ট')+' ✦</span><h2>'+title+'</h2><p class="memSub">'+sub+'</p>'+inner+'</div></div></section>'}
 function memberCacheGet(){try{var m=JSON.parse(localStorage.getItem('dhifb-member')||'null');return m&&m.name?m:null}catch(e){return null}}
 function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||''}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity()}
+function savePasswordCredential(id,password,name){try{localStorage.setItem('dhifb-login-id',id||'')}catch(e){}
+ try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){var c=new PasswordCredential({id:id,password:password,name:name||id});navigator.credentials.store(c).catch(function(){})}}catch(e){}}
+function prefillLoginId(){try{var v=localStorage.getItem('dhifb-login-id')||'';var el=document.querySelector('.memForm input[name=phone]');if(el&&v&&!el.value)el.value=v}catch(e){}}
 function applyMemberIdentity(){var m=memberCacheGet();var first=m?String(m.name).trim().split(/\s+/)[0]:'';
  var hb=document.querySelector('.headUserBtn');if(hb){var svg=hb.querySelector('svg');hb.textContent='';if(svg)hb.appendChild(svg);hb.appendChild(document.createTextNode(first||'লগইন'))}
  var bl=document.getElementById('bbUserLbl');if(bl)bl.textContent=first||'ইউজার';}
 function verifyMemberIdentity(){fetch('/api/member/me').then(function(r){return r.json()}).then(function(d){memberCacheSet(d&&d.loggedIn&&d.member?d.member:null)}).catch(function(){})}
 function loginPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
  return authCard('সদস্য লগইন','লগইন করে সব বই ফ্রিতে পড়ুন, ইনশাআল্লাহ।',
- '<form class="memForm" onsubmit="return memberLogin(event)"><div class="msg" id="memMsg"></div>'
- +'<label>মোবাইল নম্বর</label><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
- +'<label>পাসওয়ার্ড</label><input name="password" type="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন">'
- +'<p><button class="btn gold memBtn">লগইন করুন</button></p>'
+ '<form class="memForm" method="post" action="/login" onsubmit="return memberLogin(event)"><div class="msg" id="memMsg"></div>'
+ +'<label>মোবাইল নম্বর</label><input name="phone" id="loginPhone" type="tel" required inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX">'
+ +'<label>পাসওয়ার্ড</label><input name="password" id="loginPassword" type="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন">'
+ +'<p class="memLinks">🔐 লগইন <b>৬ মাস</b> থাকবে, বারবার লগইন করতে হবে না।</p>'
+ +'<p><button class="btn gold memBtn" type="submit">লগইন করুন</button></p>'
  +'<p class="memLinks"><a href="/forgot-password">পাসওয়ার্ড ভুলে গেছেন?</a></p>'
  +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup'+q+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></form>','সদস্য লগইন')}
 function signupPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
  return authCard('ফ্রিতে সদস্য হোন','নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই অ্যাকাউন্ট — সব বই ফ্রিতে পড়তে পারবেন।',
- '<form class="memForm" onsubmit="return memberSignup(event)"><div class="msg" id="memMsg"></div>'
+ '<form class="memForm" method="post" action="/signup" onsubmit="return memberSignup(event)"><div class="msg" id="memMsg"></div>'
  +'<label>আপনার নাম</label><input name="name" required autocomplete="name" placeholder="নাম লিখুন">'
- +'<label>মোবাইল নম্বর</label><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
+ +'<label>মোবাইল নম্বর</label><input name="phone" type="tel" required inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX">'
  +'<label>পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="পাসওয়ার্ড লিখুন">'
  +'<label>পাসওয়ার্ড আবার লিখুন</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার লিখুন">'
- +'<p><button class="btn gold memBtn">অ্যাকাউন্ট করুন</button></p>'
+ +'<p><button class="btn gold memBtn" type="submit">অ্যাকাউন্ট করুন</button></p>'
  +'<p class="memLinks">ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="/login'+q+'"><b>লগইন করুন</b></a></p></form>','ফ্রিতে সদস্য')}
 function forgotSteps(active){var labels=['মোবাইল নম্বর','OTP যাচাই','নতুন পাসওয়ার্ড'];var h='<div class="fgSteps" aria-label="ধাপ '+(active)+' / ৩">';
  for(var i=1;i<=3;i++){h+='<div class="fgStep'+(i===active?' on':(i<active?' done':''))+'"><span class="fgStepNum">'+(i<active?'✓':bn(i))+'</span><small>'+labels[i-1]+'</small></div>'+(i<3?'<span class="fgStepLine'+(i<active?' done':'')+'"></span>':'')}
@@ -575,7 +579,7 @@ window.memberLogin=function(ev){ev.preventDefault();var f=ev.target,b={};new For
  b.phone=normPhoneClient(b.phone);if(!b.phone){memMsg('memMsg','সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return false}
  memBtnBusy(f,1,'লগইন করা হচ্ছে…');
  memFetch('/api/member/login',b).then(function(d){memBtnBusy(f,0);
-  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg','লগইন হয়েছে ✓',1);setTimeout(memGoNext,400)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+  if(d.ok){savePasswordCredential(b.phone,b.password,d.member?d.member.name:'');if(d.member)memberCacheSet(d.member);memMsg('memMsg','লগইন হয়েছে ✓',1);setTimeout(memGoNext,400)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
  }).catch(function(){memBtnBusy(f,0);memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
 window.memberSignup=function(ev){ev.preventDefault();var f=ev.target,b={};new FormData(f).forEach(function(v,k){b[k]=v});
  b.name=String(b.name||'').trim();b.phone=normPhoneClient(b.phone);
@@ -585,7 +589,7 @@ window.memberSignup=function(ev){ev.preventDefault();var f=ev.target,b={};new Fo
  if(b.password!==b.confirm){memMsg('memMsg','পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
  memBtnBusy(f,1,'অ্যাকাউন্ট করা হচ্ছে…');
  memFetch('/api/member/signup',b).then(function(d){memBtnBusy(f,0);
-  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoAfterSignup,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+  if(d.ok){savePasswordCredential(b.phone,b.password,b.name);if(d.member)memberCacheSet(d.member);memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoAfterSignup,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
  }).catch(function(){memBtnBusy(f,0);memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
 window.memberForgot=function(ev){ev.preventDefault();var phone=document.getElementById('forgotPhone').value;
  var btn=document.getElementById('forgotBtn');btn.disabled=true;btn.textContent='OTP পাঠানো হচ্ছে…';
@@ -1293,7 +1297,7 @@ function adminPage(){
  }).catch(function(){app.innerHTML='<div class="adm"><div class="admAuthWrap"><div class="admEmpty" style="max-width:470px;width:100%"><b>তথ্য লোড করা যায়নি</b>পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।<p><button class="admBtn" onclick="adminPage()">আবার চেষ্টা করুন</button></p></div></div></div>'});
 }
 function admAuthForm(url,title,sub,btn,setup){
- app.innerHTML='<div class="adm"><div class="admAuthWrap"><form class="admAuth admAnim" onsubmit="return adminAuth(event,\''+url+'\')">'
+ app.innerHTML='<div class="adm"><div class="admAuthWrap"><form class="admAuth admAnim" method="post" action="/admin" onsubmit="return adminAuth(event,\''+url+'\')">'
  +'<div class="admAuthTop"><img src="/img/logo-192.webp" alt="DHIFB লোগো"><h2>'+title+'</h2><p>'+sub+'</p></div>'
  +'<div class="admAuthBody"><div class="msg" id="amsg"></div>'
  +(setup?'<p style="color:var(--mut);font-weight:600;margin:16px 0 0">এই পাসওয়ার্ড কারও সঙ্গে শেয়ার করবেন না।</p>':'')
@@ -1304,7 +1308,7 @@ function admAuthForm(url,title,sub,btn,setup){
 }
 window.adminAuth=function(ev,url){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
-  if(d.ok){adminPage()}else{var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}}).catch(function(){var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+  if(d.ok){savePasswordCredential(b.username,b.password,b.username);adminPage()}else{var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}}).catch(function(){var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 window.adminLogout=function(){try{localStorage.removeItem('dhifb-admin-tab')}catch(e){}admCloseSheets();fetch('/api/admin/logout',{method:'POST'}).then(adminPage)};
 function admShell(){
  var admBtn=function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'};
@@ -1976,7 +1980,7 @@ function admRefreshList(){try{localStorage.removeItem('dhifb-site-data-lite');lo
  loadData(true);
  var main=document.getElementById('adminMain');if(!main)return;
  admFetchRows(adminTab).then(function(rows){adminRows=rows;admSetCounts();admListPage(main,adminTab,rows)});}
-window.admFilter=function(q){q=String(q||'').trim().toLowerCase();var shown=0;
+window.admFilter=function(q){q=String(q||'').trim().toLowerCase().replace(/[০-৯]/g,function(c){return '০১২৩৪৫৬৭৮৯'.indexOf(c)});var qd=q.replace(/\D/g,'');if(qd.indexOf('880')===0&&qd.length>3)q='0'+qd.slice(3);else if(/^[\d\s+\-]+$/.test(q)&&qd)q=qd;var shown=0;
  document.querySelectorAll('#admCards .admCard').forEach(function(c){var ok=!q||(c.dataset.search||'').indexOf(q)>=0;c.style.display=ok?'':'none';if(ok)shown++});
  var nm=document.getElementById('admNoMatch');if(nm)nm.style.display=shown?'none':'block'};
 window.admClearForm=function(){admCloseForm()};
@@ -2127,6 +2131,6 @@ export function startSite(){document.documentElement.classList.add('js-anim');ap
  var skey='dhifb-scroll:'+location.pathname,sv=0;
  try{sv=parseInt(sessionStorage.getItem(skey)||'0',10)||0}catch(e){}
  var sTimer=null;window.addEventListener('scroll',function(){if(sTimer)return;sTimer=setTimeout(function(){sTimer=null;try{sessionStorage.setItem('dhifb-scroll:'+location.pathname,String(Math.round(window.scrollY)))}catch(e){}},250)},{passive:true});
- boldAll();render();pwEnhance(document);loadData();
+ boldAll();render();pwEnhance(document);prefillLoginId();loadData();
  if(sv>0){var tries=0;var iv=setInterval(function(){tries++;window.scrollTo(0,sv);if(Math.abs(window.scrollY-sv)<4||tries>14)clearInterval(iv)},180)}}
-export function renderSite(){render();pwEnhance(document);if(D)applySettings();boldAll();}
+export function renderSite(){render();pwEnhance(document);prefillLoginId();if(D)applySettings();boldAll();}
