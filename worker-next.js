@@ -49,6 +49,7 @@ function ensureMemberTables(env){
       "INSERT OR IGNORE INTO sms_config(id,provider,sender_id) VALUES(1,'phone-app','DHIFB')"
     ];
     for(const sql of stmts)await env.DB.prepare(sql).run();
+    for(const col of ["verified_at INTEGER","reset_token_hash TEXT"]){try{await env.DB.prepare("ALTER TABLE otp_codes ADD COLUMN "+col).run()}catch(e){}}
   })().catch(e=>{memberTablesReady=null;throw e});
   return memberTablesReady;
 }
@@ -74,7 +75,7 @@ async function memberSession(env,memberId){
 async function smsDevice(env){
   return await env.DB.prepare("SELECT * FROM sms_device WHERE id=1").first();
 }
-function deviceOnline(dev){return !!(dev&&dev.token_hash&&dev.last_heartbeat&&Date.now()-dev.last_heartbeat<90000)}
+function deviceOnline(dev){return !!(dev&&dev.token_hash&&dev.last_heartbeat&&Date.now()-dev.last_heartbeat<180000)}
 async function deviceAuth(req,env){
   const h=req.headers.get("Authorization")||"";const m=h.match(/^Bearer\s+(.+)$/);if(!m)return null;
   const dev=await smsDevice(env);
@@ -250,17 +251,38 @@ async function api(req,env,url){
       return json({ok:true,status:stale?"offline":row.status,
         message:stale?"OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন":undefined});
     }
-    if(req.method==="POST"&&p==="/api/member/reset"){
+    if(req.method==="POST"&&p==="/api/member/verify-otp"){
       const b=await body(req);const phone=normPhone(b.phone);
       const code=String(b.code||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g,"");
-      const password=String(b.password||"");
       if(!phone||code.length!==6)return json({error:"মোবাইল নম্বর ও ৬ সংখ্যার OTP কোড দিন"},400);
-      if(password.length<6)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
       const otp=await env.DB.prepare("SELECT * FROM otp_codes WHERE phone=? AND used=0 ORDER BY id DESC LIMIT 1").bind(phone).first();
       if(!otp)return json({error:"OTP পাওয়া যায়নি — আবার OTP চান"},400);
       if(Date.now()>otp.expires_at){await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE id=?").bind(otp.id).run();
         return json({error:"OTP-র মেয়াদ শেষ (৫ মিনিট) — আবার OTP চান"},400);}
       if(await sha(otp.salt+":"+code)!==otp.code_hash){
+        const attempts=(otp.attempts||0)+1;
+        await env.DB.prepare("UPDATE otp_codes SET attempts=?,used=? WHERE id=?").bind(attempts,attempts>=5?1:0,otp.id).run();
+        return json({error:attempts>=5?"৫ বার ভুল OTP — এই কোড বাতিল হয়েছে, আবার OTP চান":"ভুল OTP কোড — আবার দেখে লিখুন"},401);
+      }
+      const resetToken=rnd(24);
+      await env.DB.prepare("UPDATE otp_codes SET verified_at=?,reset_token_hash=?,expires_at=? WHERE id=?")
+        .bind(Date.now(),await sha(resetToken),Date.now()+10*60000,otp.id).run();
+      return json({ok:true,resetToken,message:"OTP যাচাই হয়েছে ✓"});
+    }
+    if(req.method==="POST"&&p==="/api/member/reset"){
+      const b=await body(req);const phone=normPhone(b.phone);
+      const code=String(b.code||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/\D/g,"");
+      const password=String(b.password||"");
+      if(!phone||(!b.resetToken&&code.length!==6))return json({error:"মোবাইল নম্বর ও ৬ সংখ্যার OTP কোড দিন"},400);
+      if(password.length<6)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
+      const otp=await env.DB.prepare("SELECT * FROM otp_codes WHERE phone=? AND used=0 ORDER BY id DESC LIMIT 1").bind(phone).first();
+      if(!otp)return json({error:"OTP পাওয়া যায়নি — আবার OTP চান"},400);
+      if(Date.now()>otp.expires_at){await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE id=?").bind(otp.id).run();
+        return json({error:"OTP-র মেয়াদ শেষ — আবার OTP চান"},400);}
+      if(b.resetToken){
+        if(!otp.verified_at||!otp.reset_token_hash||await sha(String(b.resetToken))!==otp.reset_token_hash)
+          return json({error:"যাচাইকরণের মেয়াদ শেষ — আবার OTP চান"},401);
+      }else if(await sha(otp.salt+":"+code)!==otp.code_hash){
         const attempts=(otp.attempts||0)+1;
         await env.DB.prepare("UPDATE otp_codes SET attempts=?,used=? WHERE id=?").bind(attempts,attempts>=5?1:0,otp.id).run();
         return json({error:attempts>=5?"৫ বার ভুল OTP — এই কোড বাতিল হয়েছে, আবার OTP চান":"ভুল OTP কোড — আবার দেখে লিখুন"},401);
@@ -358,9 +380,9 @@ async function api(req,env,url){
     /* ----- SMS device (Android app) ----- */
     if(p==="/api/sms/app-version"){
       // Manual update check only: the app asks here when the user taps Update.
-      return json({versionCode:1,versionName:"1.0",
+      return json({versionCode:2,versionName:"1.1",
         apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk",
-        notes:"DHIFB SMS OTP অ্যাপ"});
+        notes:"অফলাইন সমস্যার সমাধান: সার্ভিস নিজে আবার চালু হবে, অ্যাপে অনলাইন/অফলাইন অবস্থা ও কারণ দেখা যাবে।"});
     }
     if(req.method==="POST"&&p==="/api/sms/pair"){
       const b=await body(req);const code=String(b.code||"").replace(/\D/g,"");
@@ -382,9 +404,11 @@ async function api(req,env,url){
       if(!dev)return json({error:"ডিভাইস পেয়ার করা নেই"},401);
       if(req.method==="POST"&&p==="/api/sms/heartbeat"){
         const b=await body(req);
-        await env.DB.prepare("UPDATE sms_device SET last_heartbeat=?,app_version=? WHERE id=1")
-          .bind(Date.now(),String(b.appVersion||"").slice(0,30)).run();
-        return json({ok:true});
+        const simInfo=JSON.stringify({smsPermission:b.smsPermission===true,
+          batteryExempt:b.batteryExempt===true,versionCode:parseInt(b.versionCode)||null});
+        await env.DB.prepare("UPDATE sms_device SET last_heartbeat=?,app_version=?,sim_info=? WHERE id=1")
+          .bind(Date.now(),String(b.appVersion||"").slice(0,30),simInfo).run();
+        return json({ok:true,online:true,serverTime:Date.now()});
       }
       if(p==="/api/sms/queue"){
         await env.DB.prepare("UPDATE sms_device SET last_heartbeat=? WHERE id=1").bind(Date.now()).run();
@@ -559,7 +583,7 @@ async function api(req,env,url){
           apiUrl:(cfg&&cfg.api_url)||"",senderId:(cfg&&cfg.sender_id)||"DHIFB"},
           device:{paired:!!(dev&&dev.token_hash),online:deviceOnline(dev),
           deviceName:dev?dev.device_name:null,appVersion:dev?dev.app_version:null,
-          lastHeartbeat:dev?dev.last_heartbeat:null,pairedAt:dev?dev.paired_at:null},rows});
+          lastHeartbeat:dev?dev.last_heartbeat:null,pairedAt:dev?dev.paired_at:null,simInfo:dev?dev.sim_info:null},rows});
       }
       if(req.method==="POST"&&id==="config"){
         const b=await body(req);
