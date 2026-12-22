@@ -177,13 +177,17 @@ async function api(req,env,url){
       if(!name)return json({error:"আপনার নাম লিখুন"},400);
       if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
       if(password.length<6)return json({error:"পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
-      const recent=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE ip=? AND kind='signup' AND created_at>?").bind(ip,Date.now()-3600e3).first();
-      if(recent.c>=10)return json({error:"অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
-      await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'signup',0,?)").bind(phone,ip,Date.now()).run();
+      if(b.confirm!==undefined&&String(b.confirm)!==password)return json({error:"পাসওয়ার্ড দুইবার এক হয়নি"},400);
       const exists=await env.DB.prepare("SELECT id FROM members WHERE phone=?").bind(phone).first();
       if(exists)return json({error:"এই নম্বরে ইতিমধ্যে অ্যাকাউন্ট আছে — লগইন করুন"},409);
+      const recent=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE ip=? AND kind='signup' AND ok=0 AND created_at>?").bind(ip,Date.now()-3600e3).first();
+      if(recent.c>=30)return json({error:"অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
+      const att=await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'signup',0,?)").bind(phone,ip,Date.now()).run();
       const salt=rnd(16);const hash=await sha(salt+":"+password);
-      const ins=await env.DB.prepare("INSERT INTO members(name,phone,password_hash,salt,created_at) VALUES(?,?,?,?,?)").bind(name,phone,hash,salt,Date.now()).run();
+      let ins;
+      try{ins=await env.DB.prepare("INSERT INTO members(name,phone,password_hash,salt,created_at) VALUES(?,?,?,?,?)").bind(name,phone,hash,salt,Date.now()).run();}
+      catch(e){if(String(e).toLowerCase().includes("unique"))return json({error:"এই নম্বরে ইতিমধ্যে অ্যাকাউন্ট আছে — লগইন করুন"},409);throw e}
+      try{await env.DB.prepare("UPDATE member_attempts SET ok=1 WHERE id=?").bind(att.meta.last_row_id).run();}catch(e){}
       const token=await memberSession(env,ins.meta.last_row_id);
       return json({ok:true,member:{name,phone},message:"অ্যাকাউন্ট তৈরি হয়েছে — এখন সব বই ফ্রিতে পড়তে পারবেন, ইনশাআল্লাহ।"},200,{"Set-Cookie":memberCookie(token)});
     }
@@ -640,7 +644,7 @@ async function api(req,env,url){
 }
 export default{async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname.startsWith("/api/")){try{return await api(req,env,url)}catch(e){return json({error:"সার্ভার সমস্যা",detail:String(e).slice(0,200)},500)}}
+  if(url.pathname.startsWith("/api/")){try{return await api(req,env,url)}catch(e){return json({error:"সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন",detail:String(e).slice(0,200)},500)}}
   if(url.pathname==="/robots.txt")return new Response("User-agent: *\nAllow: /\n",{headers:{"Content-Type":"text/plain"}});
   let res;
   if(url.pathname==="/")return new Response(ROOT_HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300"}});
