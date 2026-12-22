@@ -90,8 +90,8 @@ async function queueSms(env,phone,message,kind){
 async function api(req,env,url){
   const p=url.pathname;
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
-  if(p==="/api/bootstrap"){
-    const cacheKey=new Request("https://dhifb.internal/bootstrap?lite="+(url.searchParams.get("lite")?1:0));
+  if(p==="/api/site-data"||p==="/api/bootstrap"){
+    const cacheKey=new Request("https://dhifb.internal/site-data?lite="+(url.searchParams.get("lite")?1:0));
     if(!url.searchParams.has("t")){try{const hit=await caches.default.match(cacheKey);if(hit)return hit;}catch(e){}}
     const q=async(sql)=>{const r=await env.DB.prepare(sql).all();return r.results};
     const safe=async(sql)=>{try{return await q(sql)}catch(e){return[]}};
