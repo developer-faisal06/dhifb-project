@@ -1989,29 +1989,36 @@ body.adminMode .bottomBar{display:none!important}
 .sheetPwForm input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #D8C98F;border-radius:12px;font-family:inherit;font-weight:600;font-size:16px;background:#FFFDF7}
 .sheetClose{margin-top:4px;border:0;background:transparent;font-family:inherit;font-weight:800;font-size:15px;color:#68766d;padding:11px;cursor:pointer}
 
-/* reading history page */
+/* reading history page — Design 6 compact row */
 .histSec{padding-top:34px}
 .histLoading,.histEmpty{text-align:center;background:#FFFDF7;border:1.5px solid rgba(201,162,39,.5);border-radius:24px;padding:42px 22px;box-shadow:0 10px 30px rgba(6,95,70,.08)}
 .histEmptyIco{font-size:56px}
 .histEmpty h3{color:#065F46;font-size:22px;margin:10px 0 6px}
 .histEmpty p{color:#5b6b62;font-weight:600;max-width:460px;margin:0 auto 18px}
-.histHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;color:#065F46;font-weight:700}
-.histClear{border:1.5px solid #E3B7B3;background:#FFF5F4;color:#B3261E;font-family:inherit;font-weight:800;border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap}
-.histGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.histCard{display:flex;flex-direction:column;background:#FFFDF7;border:1.5px solid rgba(201,162,39,.5);border-radius:22px;overflow:hidden;box-shadow:0 10px 28px rgba(6,95,70,.09)}
-.histCoverWrap{position:relative;aspect-ratio:4/3;overflow:hidden;background:#F7EFDA}
+.histHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:#065F46;font-weight:700}
+.histClear{border:0;background:#B3261E;color:#fff;font-family:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:11px 26px;cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px rgba(179,38,30,.25)}
+.histClearWrap{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.histClearDone{border:1.5px solid #B3261E;background:#FFF5F4;color:#B3261E;font-family:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:10px 22px;cursor:pointer;white-space:nowrap}
+.histDoneBadge{display:inline-block;vertical-align:middle;background:#F5E7BC;color:#065F46;border:1px solid #C9A227;border-radius:999px;font-size:11.5px;font-weight:800;padding:2px 10px;margin-left:6px;white-space:nowrap}
+.histRow.histDone{border-color:rgba(6,95,70,.45);background:#F4FBF6}
+.histDelDone{flex:0 0 auto;border:1.5px solid #E3B7B3;background:#FFF5F4;color:#B3261E;font-family:inherit;font-weight:800;font-size:13.5px;border-radius:999px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+.histList{display:grid;gap:12px}
+.histRow.acctHistRowWrap{gap:16px;align-items:center}
+@media(max-width:640px){.histRow.acctHistRowWrap{gap:11px}}
+.histRow{display:flex;align-items:center;gap:16px;background:#FFFDF7;border:1.5px solid rgba(201,162,39,.55);border-radius:16px;padding:14px 18px;box-shadow:0 4px 14px rgba(6,95,70,.06);min-width:0}
+.histRowCover{flex:0 0 auto;display:block;width:58px;height:76px;border-radius:10px;overflow:hidden;border:2px solid #C9A227;background:#065F46}
 .histCover{width:100%;height:100%;object-fit:cover;display:block}
-.histInfo{display:flex;flex-direction:column;flex:1;padding:14px 16px 16px;min-width:0}
-.histInfo h3{margin:0 0 6px;font-size:16.5px;color:#065F46;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.histMeta{margin:0 0 10px;color:#68766d;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.histBar{position:relative;height:22px;border-radius:999px;background:#EDE3C4;overflow:hidden;margin-bottom:14px}
-.histBar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#065F46,#0B7A55,#C9A227);border-radius:999px}
-.histBar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:1;white-space:nowrap;font-weight:800;color:#2c2100;text-shadow:0 1px 0 rgba(255,251,235,.8)}
-.histBtns{display:flex;gap:9px;margin-top:auto}
-.histResume{flex:1;justify-content:center;white-space:nowrap;font-size:14px;padding-left:6px;padding-right:6px;min-width:0}
-.histDel{flex:0 0 46px;border:1.5px solid #E3B7B3;background:#FFF5F4;border-radius:14px;font-size:18px;cursor:pointer}
-@media(max-width:900px){.histGrid{grid-template-columns:repeat(2,1fr);gap:14px}}
-@media(max-width:560px){.histGrid{grid-template-columns:1fr 1fr;gap:11px}.histInfo{padding:11px 12px 13px}.histInfo h3{font-size:14.5px}.histResume{font-size:12px;padding-left:6px;padding-right:6px}.histDel{flex-basis:40px}}
+.histRowMain{flex:1;min-width:0}
+.histRowMain h3{margin:0 0 3px;font-size:19px;color:#17352a;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histRowMain h3{display:flex;align-items:center;min-width:0}.histRowMain h3 a{color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.histDoneBadge{flex:0 0 auto}
+.histMeta{margin:0 0 8px;color:#68766d;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histBarRow{display:flex;align-items:center;gap:10px}
+.histBar{flex:1;height:9px;border-radius:999px;background:#EDE3C4;overflow:hidden}
+.histBar i{display:block;height:100%;background:linear-gradient(90deg,#065F46,#0B7A55);border-radius:999px}
+.histPct{font-weight:800;color:#065F46;font-size:15px;white-space:nowrap}
+.histReadBtn{flex:0 0 auto;background:linear-gradient(140deg,#065F46,#0B7A55);color:#fff;text-decoration:none;font-weight:800;font-size:16px;border-radius:999px;padding:13px 34px;white-space:nowrap;box-shadow:0 6px 16px rgba(6,95,70,.25)}
+.histDel{flex:0 0 auto;border:0;background:transparent;color:#B3261E;font-size:19px;cursor:pointer;padding:6px 2px;line-height:1}
+@media(max-width:640px){.histRow{gap:11px;padding:11px 12px;border-radius:14px}.histRowCover{width:50px;height:66px}.histRowMain h3{font-size:16px}.histMeta{font-size:12.5px;margin-bottom:6px}.histReadBtn{font-size:14px;padding:10px 16px}.histDelDone{font-size:12.5px;padding:8px 10px}.histDoneBadge{font-size:10.5px;padding:1px 7px;margin-left:4px}.histPct{font-size:13.5px}.histDel{font-size:17px;padding:4px 0}}
 
 /* desktop header user login button + sheet as centered card on desktop */
 .headUserBtn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;background:linear-gradient(140deg,#065F46,#0B7A55);color:#F5E7BC;border:1.5px solid #C9A227;border-radius:999px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(6,95,70,.25);transition:transform .15s,box-shadow .2s}
@@ -2520,3 +2527,7 @@ body.sheetOpen #sheetBackdrop{opacity:1;pointer-events:auto}
 .readerArrow.dim{opacity:.35}
 .readerPrev{left:8px}.readerNext{right:8px}
 @media(max-width:560px){.readerArrow{width:44px;height:44px}.readerPrev{left:4px}.readerNext{right:4px}}
+
+/* Bottom user icon = top user icon avatar */
+.bbUserIco{display:grid;place-items:center}
+.bbAvatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #C9A227;background:linear-gradient(145deg,#0a1f18,#043f2e 55%,#065F46);color:#F5D67B;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
