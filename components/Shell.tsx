@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 /* Header / footer / marquee / bottom bar — same markup & classes as the approved design */
+/* Panels mutually exclusive: opening one (hamburger/user/bottom sheet) closes all others */
+function announcePanel(name: string) {
+  window.dispatchEvent(new CustomEvent("dhifb:panel", { detail: name }));
+  if (name !== "menu") (window as any).closeMenu?.();
+}
 export function TopBar() {
   const items = (
     <>
@@ -30,7 +35,7 @@ export function Header() {
   const [notifCount, setNotifCount] = useState(0);
   const [userOpen, setUserOpen] = useState(false);
   const userRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const close=(e:MouseEvent)=>{if(userRef.current&&!userRef.current.contains(e.target as Node))setUserOpen(false)}; const esc=(e:KeyboardEvent)=>{if(e.key==="Escape")setUserOpen(false)}; document.addEventListener("mousedown",close); document.addEventListener("keydown",esc); return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",esc)}; }, []);
+  useEffect(() => { const close=(e:MouseEvent)=>{if(userRef.current&&!userRef.current.contains(e.target as Node))setUserOpen(false)}; const esc=(e:KeyboardEvent)=>{if(e.key==="Escape")setUserOpen(false)}; const panel=(e:Event)=>{if((e as CustomEvent).detail!=="user")setUserOpen(false)}; document.addEventListener("mousedown",close); document.addEventListener("keydown",esc); window.addEventListener("dhifb:panel",panel); return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",esc);window.removeEventListener("dhifb:panel",panel)}; }, []);
   const logout=async()=>{try{localStorage.removeItem("dhifb-member")}catch{} try{await fetch("/api/member/logout",{method:"POST",credentials:"same-origin"})}catch{} location.href="/";};
   const checkMember = () => {
     fetch("/api/member/me", { credentials: "same-origin" })
@@ -62,7 +67,7 @@ export function Header() {
             <img className="logoImg" src="/img/logo-192.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের লোগো" width={58} height={58} />
             <span className="logoText"><b><span>দারুল হাদীছ</span><span>ইসলামিক ফাউন্ডেশন</span></b></span>
           </a>
-          <button className="burger" id="burgerBtn" onClick={() => { checkAdmin(); (window as any).toggleMenu?.(); }} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
+          <button className="burger" id="burgerBtn" onClick={() => { checkAdmin(); const m=document.getElementById("menu"); if(m&&!m.classList.contains("open"))announcePanel("menu"); (window as any).toggleMenu?.(); }} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
             <span className="lines"><i /><i /><i /></span>
           </button>
           <nav className="menu" id="menu">
@@ -72,7 +77,7 @@ export function Header() {
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
           </nav>
             <div className="headUserWrap" ref={userRef}>
-              <button type="button" className="headUserIcon" onClick={() => setUserOpen(!userOpen)} aria-label="ইউজার অ্যাকাউন্ট" aria-haspopup="menu" aria-expanded={userOpen}>
+              <button type="button" className="headUserIcon" onClick={() => { if(!userOpen)announcePanel("user"); setUserOpen(!userOpen); }} aria-label="ইউজার অ্যাকাউন্ট" aria-haspopup="menu" aria-expanded={userOpen}>
                 {memberName && memberPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="headAvatar" src={memberPhoto} alt="" width={38} height={38} />
@@ -108,8 +113,9 @@ export function Footer() {
   const [sheet, setSheet] = useState<"" | "dash" | "notif">("");
   const [notifs, setNotifs] = useState<any[]>([]);
   const [notifLoaded, setNotifLoaded] = useState(false);
+  useEffect(() => { const panel=(e:Event)=>{const d=(e as CustomEvent).detail; if(d!=="sheet-dash"&&d!=="sheet-notif"){setSheet("");document.body.classList.remove("sheetOpen");}}; window.addEventListener("dhifb:panel",panel); return ()=>window.removeEventListener("dhifb:panel",panel); }, []);
   const openSheet = (m: "dash" | "notif") => {
-    const next = sheet === m ? "" : m; setSheet(next);
+    const next = sheet === m ? "" : m; if(next)announcePanel("sheet-"+next); setSheet(next);
     document.body.classList.toggle("sheetOpen", !!next);
     if (next === "notif" && !notifLoaded) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => { setNotifs(x && x.items ? x.items : []); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
   };
@@ -204,7 +210,7 @@ export function Footer() {
         )}
       </div>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
-        <a className="bbBtn" id="bbUser" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
+        <a className="bbBtn" id="bbUser" href="/account" onClick={()=>{announcePanel("none");closeSheet();}} aria-label="ইউজার অ্যাকাউন্ট">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
           <span className="bbLbl" id="bbUserLbl">ইউজার</span>
         </a>
@@ -212,7 +218,7 @@ export function Footer() {
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg></span>
           <span className="bbLbl">নোটিফিকেশন</span>
         </button>
-        <a className="bbBtn" id="bbHistory" href="/history" aria-label="বই পড়ার হিস্টোরি">
+        <a className="bbBtn" id="bbHistory" href="/history" onClick={()=>{announcePanel("none");closeSheet();}} aria-label="বই পড়ার হিস্টোরি">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
           <span className="bbLbl">হিস্টোরি</span>
         </a>
