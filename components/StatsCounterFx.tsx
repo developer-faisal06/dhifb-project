@@ -16,7 +16,8 @@ export default function StatsCounterFx() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.replace(/\/$/, "") !== "/about") return;
+    const path = pathname.replace(/\/$/, "") || "/";
+    if (path !== "/about" && path !== "/") return;
     let cancelled = false;
     let observer: IntersectionObserver | undefined;
     let mo: MutationObserver | undefined;
@@ -24,7 +25,7 @@ export default function StatsCounterFx() {
 
     const start = async () => {
       const els = Array.from(
-        document.querySelectorAll<HTMLElement>(".aboutStatNum[data-count]")
+        document.querySelectorAll<HTMLElement>(".aboutStatNum[data-count], .homeStatNum[data-count]")
       );
       if (!els.length) {
         if (++tries < 60 && !cancelled) setTimeout(start, 150);
@@ -71,7 +72,7 @@ export default function StatsCounterFx() {
     start();
     /* re-arm if the about page re-renders (SPA navigation back) */
     mo = new MutationObserver(() => {
-      const el = document.querySelector<HTMLElement>(".aboutStatNum[data-count]");
+      const el = document.querySelector<HTMLElement>(".aboutStatNum[data-count], .homeStatNum[data-count]");
       if (el && el.dataset.countFx !== "on") start();
     });
     const app = document.getElementById("app");
