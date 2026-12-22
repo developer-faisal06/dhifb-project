@@ -12,7 +12,51 @@ const TABLES = {
   committee:["name","designation","photo","phone","duty","serial"],
 };
 const READ_TABLES = ["donations","messages","volunteers"];
-function json(o,s=200,extra={}){return new Response(JSON.stringify(o),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extra}})}
+const SEC_HEADERS={
+ "Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' wss: https:; media-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' https://www.facebook.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+ "X-Frame-Options":"SAMEORIGIN","X-Content-Type-Options":"nosniff",
+ "Referrer-Policy":"strict-origin-when-cross-origin",
+ "Strict-Transport-Security":"max-age=31536000; includeSubDomains",
+ "Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()",
+ "Cross-Origin-Opener-Policy":"same-origin-allow-popups"};
+function withSec(res){if(!res||res.status===101)return res;try{const h=new Headers(res.headers);
+ for(const k in SEC_HEADERS)h.set(k,SEC_HEADERS[k]);
+ return new Response(res.body,{status:res.status,statusText:res.statusText,headers:h})}catch(e){return res}}
+function json(o,s=200,extra={}){return new Response(JSON.stringify(o),{status:s,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...SEC_HEADERS,...extra}})}
+function clean(v,max){return String(v==null?"":v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,"").trim().slice(0,max||3000)}
+function eq(a,b){a=String(a||"");b=String(b||"");if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+/* Passwords: PBKDF2-SHA256 for new hashes; legacy salted SHA-256 still verifies
+   and is upgraded transparently on next successful login. */
+async function makePw(password){const salt="pbkdf2$100000$"+rnd(16);return{salt,hash:await pwHash(salt,password)}}
+async function pwHash(salt,password){
+ const m=String(salt).match(/^pbkdf2\$(\d+)\$(.+)$/);
+ if(m){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(m[2]),iterations:parseInt(m[1])||100000},key,256);
+  return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+ return sha(salt+":"+password)}
+async function verifyPw(row,password){if(!row||!row.salt||!row.password_hash)return false;
+ return eq(await pwHash(row.salt,String(password||"")),row.password_hash)}
+/* Rate limiting / anti-bot (D1 counter, no extra service) */
+let secReady=null;
+function ensureSec(env){if(!secReady)secReady=(async()=>{
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS sec_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,ip TEXT,phone TEXT,ok INTEGER,created_at INTEGER)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS sec_attempts_idx ON sec_attempts(kind,ip,created_at)").run();
+ await env.DB.prepare("DELETE FROM sec_attempts WHERE created_at<?").bind(Date.now()-7*864e5).run();
+})().catch(e=>{secReady=null});return secReady}
+async function rateCount(env,kind,ip,windowMs,phone){
+ await ensureSec(env);
+ const q=phone?"SELECT COUNT(*) c FROM sec_attempts WHERE kind=? AND (ip=? OR phone=?) AND created_at>?"
+              :"SELECT COUNT(*) c FROM sec_attempts WHERE kind=? AND ip=? AND created_at>?";
+ const binds=phone?[kind,ip,phone,Date.now()-windowMs]:[kind,ip,Date.now()-windowMs];
+ const r=await env.DB.prepare(q).bind(...binds).first();return r?r.c:0}
+async function rateHit(env,kind,ip,phone,ok){try{await ensureSec(env);
+ await env.DB.prepare("INSERT INTO sec_attempts(kind,ip,phone,ok,created_at) VALUES(?,?,?,?,?)")
+  .bind(kind,ip||"unknown",phone||"",ok?1:0,Date.now()).run()}catch(e){}}
+function botCheck(b){ // honeypot filled => bot; submitted implausibly fast => bot
+ if(b&&(b._hp||b.website||b.company_website))return "honeypot";
+ const t=parseInt(b&&b._t)||0;
+ if(t&&Date.now()-t<1200&&Date.now()-t>-60000)return "too-fast";
+ return ""}
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function rnd(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function body(req){try{return await req.json()}catch{return{}}}
@@ -232,6 +276,18 @@ function pushExpired(createdAt){return Date.now()-createdAt>PUSH_TTL*1000}
 
 async function api(req,env,url){
   const p=url.pathname;
+  const ip=req.headers.get("CF-Connecting-IP")||"unknown";
+  if(["POST","PUT","DELETE","PATCH"].includes(req.method)){
+    const cl=parseInt(req.headers.get("Content-Length")||"0")||0;
+    const maxBody=p==="/api/admin/book-pdf"?26*1024*1024:2*1024*1024;
+    if(cl>maxBody)return json({error:"তথ্য অনেক বড় — ছোট করে আবার চেষ্টা করুন"},413);
+    if(!p.startsWith("/api/sms/")){
+      const origin=req.headers.get("Origin");
+      if(origin){try{if(new URL(origin).host!==url.host)return json({error:"অনুরোধ গ্রহণ করা যায়নি"},403)}catch(e){return json({error:"অনুরোধ গ্রহণ করা যায়নি"},403)}}
+      const sfs=req.headers.get("Sec-Fetch-Site");
+      if(sfs==="cross-site")return json({error:"অনুরোধ গ্রহণ করা যায়নি"},403);
+    }
+  }
   if(p==="/api/realtime/ws"){
     if(req.headers.get("Upgrade")!=="websocket")return json({error:"websocket প্রয়োজন"},426);
     if(!env.RT||!env.RT_SECRET)return json({error:"realtime এখনো চালু নয়"},503);
@@ -249,6 +305,8 @@ async function api(req,env,url){
     await ensurePushTables(env);
     if(p==="/api/push/key")return json({ok:true,publicKey:env.VAPID_PUBLIC_KEY||"",ttl:PUSH_TTL});
     if(req.method==="POST"&&p==="/api/push/subscribe"){
+      if(await rateCount(env,"push-sub",ip,3600e3)>=30)return json({error:"অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
+      await rateHit(env,"push-sub",ip,"",1);
       const b=await body(req);const sub=b.subscription||b;
       const endpoint=String(sub.endpoint||"");const keys=sub.keys||{};
       if(!/^https:\/\//.test(endpoint)||!keys.p256dh||!keys.auth)return json({error:"সাবস্ক্রিপশন তথ্য ঠিক নেই"},400);
@@ -300,16 +358,49 @@ async function api(req,env,url){
     try{await caches.default.put(cacheKey,res.clone());}catch(e){}
     return res;
   }
-  if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
-    await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();await rtPublish(env,"admin",null,"message-new",{name:String(b.name).slice(0,60)});return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
-  if(req.method==="POST"&&p==="/api/volunteer"){const b=await body(req);if(!b.name||!b.phone)return json({error:"নাম ও মোবাইল আবশ্যক"},400);
-    await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();await rtPublish(env,"admin",null,"volunteer-new",{name:String(b.name).slice(0,60)});return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
+  if(req.method==="POST"&&(p==="/api/contact"||p==="/api/volunteer")){
+    const b=await body(req);
+    if(botCheck(b))return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"}); // silent drop for bots
+    const name=clean(b.name,120),phone=normPhone(b.phone),subject=clean(b.subject,200),message=clean(b.message,3000);
+    const volunteer=p==="/api/volunteer"||b.volunteer===true||b.volunteer==="1"||b.volunteer==="on"||b.volunteer===1;
+    if(name.length<2)return json({error:"আপনার নাম লিখুন"},400);
+    if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+    if(message.length<3)return json({error:"বার্তা লিখুন"},400);
+    if(await rateCount(env,"contact",ip,3600e3,phone)>=5)
+      return json({error:"অনেকবার পাঠানো হয়েছে — এক ঘণ্টা পর আবার চেষ্টা করুন, অথবা সরাসরি কল/WhatsApp করুন"},429);
+    if(volunteer){
+      const address=clean(b.address,300),district=clean(b.district,80),interest=clean(b.interest,200);
+      const INTERESTS=["বই বিতরণ","শীতবস্ত্র বিতরণ","কুইজ প্রতিযোগিতা","ছবি, ভিডিও ও ডিজাইন","লেখালেখি ও অনুবাদ","দাওয়াহ কার্যক্রম","মাসিক দাতা","অন্যান্য"];
+      if(!address)return json({error:"আপনার ঠিকানা লিখুন"},400);
+      if(!district)return json({error:"জেলা বেছে নিন"},400);
+      if(!INTERESTS.includes(interest))return json({error:"কোন কাজে যুক্ত হতে চান, বেছে নিন"},400);
+      await rateHit(env,"contact",ip,phone,1);
+      await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)")
+        .bind(name,phone,address+" • জেলা: "+district,interest,(subject?"বিষয়: "+subject+"\n":"")+message).run();
+      await rtPublish(env,"admin",null,"volunteer-new",{name:name.slice(0,60)});
+      return json({ok:true,volunteer:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে, আলহামদুলিল্লাহ। শীঘ্রই যোগাযোগ করা হবে, ইনশাআল্লাহ।"});
+    }
+    await rateHit(env,"contact",ip,phone,1);
+    await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)")
+      .bind(name,phone,subject,message).run();
+    await rtPublish(env,"admin",null,"message-new",{name:name.slice(0,60)});
+    return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"});
+  }
   if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);
+    if(botCheck(b))return json({ok:true,message:"অনুদানের তথ্য জমা হয়েছে।"});
     let mb=null;try{await ensureMemberTables(env);mb=await memberAuth(req,env)}catch(e){}
-    const phone=String(b.phone||(mb?mb.phone:"")).slice(0,30);const amount=parseInt(String(b.amount||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)))||0;
-    if(!phone||!amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
-    const r=await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project,member_id,status) VALUES(?,?,?,?,?,?,?,'pending')").bind(String(b.donor_name||(mb?mb.name:"নাম প্রকাশে অনিচ্ছুক")).slice(0,120),phone,amount,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200),mb?mb.id:null).run();
-    await rtPublish(env,"admin",null,"donation-new",{amount,project:String(b.project||"সাধারণ অনুদান").slice(0,80)});
+    const phone=normPhone(b.phone||(mb?mb.phone:""));
+    const amount=parseInt(String(b.amount||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)).replace(/[^0-9]/g,""))||0;
+    if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+    if(!amount||amount>10000000)return json({error:"সঠিক অনুদানের পরিমাণ দিন"},400);
+    if(await rateCount(env,"donation",ip,3600e3,phone)>=10)
+      return json({error:"অনেকবার জমা দেওয়া হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
+    const METHODS=["বিকাশ","রকেট","নগদ","ব্যাংক","নগদ অর্থ","bKash","Nagad","Rocket"];
+    const method=METHODS.includes(clean(b.method,40))?clean(b.method,40):"বিকাশ";
+    await rateHit(env,"donation",ip,phone,1);
+    const r=await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project,member_id,status) VALUES(?,?,?,?,?,?,?,'pending')")
+      .bind(clean(b.donor_name||(mb?mb.name:"নাম প্রকাশে অনিচ্ছুক"),120)||"নাম প্রকাশে অনিচ্ছুক",phone,amount,method,clean(b.reference,60),clean(b.project,200)||"সাধারণ অনুদান",mb?mb.id:null).run();
+    await rtPublish(env,"admin",null,"donation-new",{amount,project:(clean(b.project,200)||"সাধারণ অনুদান").slice(0,80)});
     return json({ok:true,id:r.meta?r.meta.last_row_id:null,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
   if(req.method==="GET"&&p.startsWith("/api/media/")){
     const mid=p.split("/")[3];
@@ -327,7 +418,8 @@ async function api(req,env,url){
     await ensureMemberTables(env);
     const ip=req.headers.get("CF-Connecting-IP")||"unknown";
     if(req.method==="POST"&&p==="/api/member/signup"){
-      const b=await body(req);const name=String(b.name||"").trim().slice(0,120);
+      const b=await body(req);if(b._hp)return json({error:"অনুরোধ গ্রহণ করা যায়নি"},400);
+      const name=clean(b.name,120);
       const phone=normPhone(b.phone);const password=String(b.password||"");
       if(!name)return json({error:"আপনার নাম লিখুন"},400);
       if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
@@ -338,7 +430,7 @@ async function api(req,env,url){
       const recent=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE ip=? AND kind='signup' AND ok=0 AND created_at>?").bind(ip,Date.now()-3600e3).first();
       if(recent.c>=30)return json({error:"অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন"},429);
       const att=await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'signup',0,?)").bind(phone,ip,Date.now()).run();
-      const salt=rnd(16);const hash=await sha(salt+":"+password);
+      const {salt,hash}=await makePw(password);
       let ins;
       try{ins=await env.DB.prepare("INSERT INTO members(name,phone,password_hash,salt,created_at) VALUES(?,?,?,?,?)").bind(name,phone,hash,salt,Date.now()).run();}
       catch(e){if(String(e).toLowerCase().includes("unique"))return json({error:"এই নম্বরে ইতিমধ্যে অ্যাকাউন্ট আছে — লগইন করুন"},409);throw e}
@@ -350,13 +442,17 @@ async function api(req,env,url){
       const b=await body(req);const phone=normPhone(b.phone);const password=String(b.password||"");
       if(!phone||!password)return json({error:"মোবাইল নম্বর ও পাসওয়ার্ড দিন"},400);
       const mb=await env.DB.prepare("SELECT * FROM members WHERE phone=?").bind(phone).first();
-      if(!mb||await sha(mb.salt+":"+password)!==mb.password_hash){
+      if(!mb||!await verifyPw(mb,password)){
         const fails=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE phone=? AND kind='login' AND ok=0 AND created_at>?").bind(phone,Date.now()-15*60000).first();
-        if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
+        const ipFails=await rateCount(env,"member-login-fail",ip,15*60000);
+        if(fails.c>=8||ipFails>=30)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
+        await rateHit(env,"member-login-fail",ip,phone,0);
         await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',0,?)").bind(phone,ip,Date.now()).run();
         return json({error:"মোবাইল নম্বর বা পাসওয়ার্ড ভুল"},401);
       }
       await env.DB.prepare("DELETE FROM member_attempts WHERE phone=? AND kind='login' AND ok=0").bind(phone).run();
+      if(!String(mb.salt).startsWith("pbkdf2$")){try{const up=await makePw(password);
+        await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(up.hash,up.salt,mb.id).run()}catch(e){}}
       if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
       await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',1,?)").bind(phone,ip,Date.now()).run();
       const token=await memberSession(env,mb.id);
@@ -382,6 +478,8 @@ async function api(req,env,url){
     if(req.method==="POST"&&p==="/api/member/forgot"){
       const b=await body(req);const phone=normPhone(b.phone);
       if(!phone)return json({error:"সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)"},400);
+      if(await rateCount(env,"forgot",ip,864e5)>=15)return json({error:"অনেকবার চেষ্টা হয়েছে — কাল আবার চেষ্টা করুন, অথবা WhatsApp-এ মেসেজ করুন",offline:true},429);
+      await rateHit(env,"forgot",ip,phone,1);
       const mb=await env.DB.prepare("SELECT id,blocked FROM members WHERE phone=?").bind(phone).first();
       if(!mb)return json({error:"এই নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি"},404);
       if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
@@ -449,8 +547,8 @@ async function api(req,env,url){
       }
       const mb=await env.DB.prepare("SELECT * FROM members WHERE phone=?").bind(phone).first();
       if(!mb||mb.blocked)return json({error:"অ্যাকাউন্ট পাওয়া যায়নি"},404);
-      const salt=rnd(16);
-      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,mb.id).run();
+      const np=await makePw(password);
+      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(np.hash,np.salt,mb.id).run();
       await env.DB.prepare("UPDATE otp_codes SET used=1 WHERE id=?").bind(otp.id).run();
       await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(mb.id).run();
       const token=await memberSession(env,mb.id);
@@ -572,9 +670,9 @@ async function api(req,env,url){
       const b=await body(req);const current=String(b.current||"");const password=String(b.password||"");
       if(password.length<6)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
       const row=await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(mb.id).first();
-      if(!row||await sha(row.salt+":"+current)!==row.password_hash)return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
-      const salt=rnd(16);
-      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,mb.id).run();
+      if(!row||!await verifyPw(row,current))return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
+      const np2=await makePw(password); // already np from earlier replace, rename
+      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(np2.hash,np2.salt,mb.id).run();
       await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=? AND token<>?").bind(mb.id,mb.token).run();
       return json({ok:true,message:"পাসওয়ার্ড পরিবর্তন হয়েছে ✓"});
     }
@@ -612,6 +710,9 @@ async function api(req,env,url){
         return new Response(bytes,{headers:{"Content-Type":"application/pdf","Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
       }
       if(/^https:\/\//.test(book.pdf)){
+        let bh="";try{bh=new URL(book.pdf).hostname.toLowerCase()}catch(e){}
+        if(!bh||bh==="localhost"||bh.endsWith(".local")||bh.endsWith(".internal")||/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(bh))
+          return json({error:"PDF লিংক ঠিক নেই"},400);
         const up=await fetch(book.pdf);
         if(!up.ok)return json({error:"PDF লোড করা যায়নি"},502);
         return new Response(up.body,{headers:{"Content-Type":"application/pdf","Content-Disposition":"inline","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
@@ -673,21 +774,23 @@ async function api(req,env,url){
   if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);let extra={};if(a&&a.expires_at-Date.now()<90*864e5){await env.DB.prepare("UPDATE sessions SET expires_at=? WHERE token=?").bind(Date.now()+ADMIN_DAYS*864e5,a.token).run();extra={"Set-Cookie":adminCookie(a.token)}}return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null},200,extra)}
   if(req.method==="POST"&&p==="/api/admin/setup"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();if(r.c>0)return json({error:"অ্যাডমিন ইতিমধ্যে তৈরি হয়েছে"},400);
     const b=await body(req);if(!b.username||!b.password||String(b.password).length<8)return json({error:"ইউজারনেম ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন"},400);
-    const salt=rnd(16);const hash=await sha(salt+":"+b.password);
-    const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(String(b.username).slice(0,60),hash,salt).run();
+    const ap=await makePw(String(b.password));
+    const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(clean(b.username,60),ap.hash,ap.salt).run();
     const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+ADMIN_DAYS*864e5).run();
     return json({ok:true},200,{"Set-Cookie":adminCookie(token)})}
   if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);
     const ip=req.headers.get("CF-Connecting-IP")||"unknown";
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,ip TEXT,ok INTEGER,created_at INTEGER)").run();
     const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
-    if(!a||await sha(a.salt+":"+String(b.password||""))!==a.password_hash){
+    if(!a||!await verifyPw(a,String(b.password||""))){
       const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE ip=? AND ok=0 AND created_at>?").bind(ip,Date.now()-15*60000).first();
       if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
       await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,0,?)").bind(String(b.username||"").slice(0,60),ip,Date.now()).run();
       await audit(env,String(b.username||""),"login_failed","ভুল লগইন চেষ্টা");
       return json({error:"ইউজারনেম বা পাসওয়ার্ড ভুল"},401);}
     await env.DB.prepare("DELETE FROM login_attempts WHERE ip=? AND ok=0").bind(ip).run();
+    if(!String(a.salt).startsWith("pbkdf2$")){try{const up=await makePw(String(b.password||""));
+      await env.DB.prepare("UPDATE admins SET password_hash=?,salt=? WHERE id=?").bind(up.hash,up.salt,a.id).run()}catch(e){}}
     await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,1,?)").bind(a.username,ip,Date.now()).run();
     await audit(env,a.username,"login","অ্যাডমিন লগইন");
     const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,a.id,Date.now()+ADMIN_DAYS*864e5).run();
@@ -711,9 +814,9 @@ async function api(req,env,url){
       const b=await body(req);
       if(!b.current||!b.next||String(b.next).length<8)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে"},400);
       const adm=await env.DB.prepare("SELECT * FROM admins WHERE id=?").bind(a.admin_id).first();
-      if(!adm||await sha(adm.salt+":"+String(b.current))!==adm.password_hash)return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
-      const salt=rnd(16);const hash=await sha(salt+":"+String(b.next));
-      await env.DB.prepare("UPDATE admins SET password_hash=?,salt=? WHERE id=?").bind(hash,salt,a.admin_id).run();
+      if(!adm||!await verifyPw(adm,String(b.current)))return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
+      const ap2=await makePw(String(b.next));
+      await env.DB.prepare("UPDATE admins SET password_hash=?,salt=? WHERE id=?").bind(ap2.hash,ap2.salt,a.admin_id).run();
       const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);
       if(m)await env.DB.prepare("DELETE FROM sessions WHERE admin_id=? AND token<>?").bind(a.admin_id,m[1]).run();
       await audit(env,a.username,"password","পাসওয়ার্ড পরিবর্তন");return json({ok:true});}
@@ -742,7 +845,7 @@ async function api(req,env,url){
         {method:"PUT",headers:{...ghHeaders(env),"Content-Type":"application/json"},
          body:JSON.stringify(payload)});
       if(!up.ok){const t=await up.text().catch(()=>"");
-        return json({error:"GitHub-এ আপলোড হয়নি ("+up.status+") — টোকেনের অনুমতি দেখুন",detail:t.slice(0,200)},502)}
+        return json({error:"GitHub-এ আপলোড হয়নি ("+up.status+") — টোকেনের অনুমতি দেখুন"},502)}
       const d=await up.json().catch(()=>({}));
       const liveUrl=(d.content&&d.content.html_url)||("https://github.com/"+BOOKS_REPO+"/blob/main/"+path);
       await audit(env,a.username,"book_pdf_upload",path+" "+buf.length+" bytes");
@@ -776,7 +879,7 @@ async function api(req,env,url){
       await env.DB.prepare("DELETE FROM media WHERE id=?").bind(id).run();return json({ok:true});
     }
     if(table==="settings"&&req.method==="GET"){const r=await env.DB.prepare("SELECT key,value FROM settings").all();return json({rows:r.results})}
-    if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b))await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,String(b[k])).run();await audit(env,a.username,"settings","সেটিংস আপডেট: "+Object.keys(b).slice(0,8).join(", "));return json({ok:true})}
+    if(table==="settings"&&req.method==="POST"){const b=await body(req);for(const k of Object.keys(b)){if(!/^[a-z0-9_]{1,60}$/.test(k))continue;await env.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)").bind(k,clean(b[k],20000)).run()}await audit(env,a.username,"settings","সেটিংস আপডেট: "+Object.keys(b).slice(0,8).join(", "));return json({ok:true})}
     if(table==="donations"&&req.method==="POST"&&id&&parts[4]==="status"){
       const b=await body(req);const st=String(b.status||"").toLowerCase();
       if(!["pending","approved","rejected"].includes(st))return json({error:"অবস্থা ঠিক নয়"},400);
@@ -855,8 +958,8 @@ async function api(req,env,url){
         if(!password)password=String(Math.floor(10000000+Math.random()*90000000));
         const mb=await env.DB.prepare("SELECT id,name,phone FROM members WHERE id=?").bind(id).first();
         if(!mb)return json({error:"সদস্য পাওয়া যায়নি"},404);
-        const salt=rnd(16);
-        await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,id).run();
+        const mp=await makePw(password);
+        await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(mp.hash,mp.salt,id).run();
         await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=?").bind(id).run();
         await audit(env,a.username,"member_reset","সদস্য #"+id+" পাসওয়ার্ড রিসেট");
         return json({ok:true,password,member:mb});
@@ -947,10 +1050,10 @@ async function api(req,env,url){
 }
 export default{async fetch(req,env){
   const url=new URL(req.url);
-  if(url.pathname.startsWith("/api/")){try{return await api(req,env,url)}catch(e){return json({error:"সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন",detail:String(e).slice(0,200)},500)}}
-  if(url.pathname==="/robots.txt")return new Response("User-agent: *\nAllow: /\n",{headers:{"Content-Type":"text/plain"}});
+  if(url.pathname.startsWith("/api/")){try{return withSec(await api(req,env,url))}catch(e){return json({error:"সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন"},500)}}
+  if(url.pathname==="/robots.txt")return withSec(new Response("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n",{headers:{"Content-Type":"text/plain"}}));
   let res;
-  if(url.pathname==="/")return new Response(ROOT_HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300"}});
+  if(url.pathname==="/")return withSec(new Response(ROOT_HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300, stale-while-revalidate=86400"}}));
   else res=await env.ASSETS.fetch(req);
   if(res.status===404&&!url.pathname.includes(".")){
     const u2=new URL(req.url);u2.pathname=url.pathname.replace(/\/$/,"")+"/index.html";
@@ -973,6 +1076,6 @@ export default{async fetch(req,env){
     else if(pn==="/pdf.min.mjs"||pn==="/pdf.worker.min.mjs")h.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
     else if(pn.startsWith("/app/"))h.set("Cache-Control","no-cache");
     else if(pn.endsWith("/")||pn.endsWith(".html"))h.set("Cache-Control","public, max-age=300, stale-while-revalidate=86400");
-    return new Response(res.body,{status:res.status,headers:h})}
-  return res;
+    return withSec(new Response(res.body,{status:res.status,headers:h}))}
+  return withSec(res);
 }};
