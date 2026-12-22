@@ -66,6 +66,7 @@ export function Header() {
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
+          </nav>
             {memberName ? (
               <a className="btn headUserBtn headUserDark" href="/account" aria-label="ইউজার অ্যাকাউন্ট ও নোটিফিকেশন">
                 <span className="headBell" aria-label={notifCount ? notifCount + "টি নোটিফিকেশন" : "নোটিফিকেশন"}>
@@ -86,7 +87,6 @@ export function Header() {
                 <span className="headUserName">লগইন</span>
               </a>
             )}
-          </nav>
         </div>
       </header>
       <div id="menuBackdrop" onClick={() => (window as any).closeMenu?.()} />
@@ -160,19 +160,28 @@ export function Footer() {
           </div>
         </div>
       </footer>
+      <div id="sheetBackdrop" onClick={() => (window as any).closeBottomSheet?.()} />
+      <div id="bottomSheet" role="dialog" aria-label="মেনু">
+        <div className="sheetHandle" aria-hidden="true" />
+        <nav className="sheetLinks">
+          <a href="/">🏠 হোম</a><a href="/about">🕌 আমাদের সম্পর্কে</a><a href="/activities">🎓 কার্যক্রম</a>
+          <a href="/projects">🎯 প্রকল্প</a><a href="/publications">📚 দাওয়াহ প্রকাশনা</a><a href="/news">📰 খবর</a>
+          <a href="/gallery">🖼️ গ্যালারি</a><a href="/contact">✉️ যোগাযোগ</a><a href="/account">👤 লগইন / অ্যাকাউন্ট</a>
+        </nav>
+      </div>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
-        <a className="bbBtn" id="bbUser" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
-          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
-          <span className="bbLbl" id="bbUserLbl">ইউজার</span>
-        </a>
+        <button type="button" className="bbBtn" id="bbMenu" onClick={() => (window as any).toggleBottomSheet?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="bottomSheet">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg></span>
+          <span className="bbLbl">মেনু</span>
+        </button>
         <a className="bbBtn bbMid" id="bbHistory" href="/history" aria-label="আমার পড়া বইয়ের হিস্টোরি">
           <span className="bbIco bbMidIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
           <span className="bbLbl">হিস্টোরি</span>
         </a>
-        <button type="button" className="bbBtn" id="bbMenu" onClick={() => (window as any).toggleMenu?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
-          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg></span>
-          <span className="bbLbl">মেনু</span>
-        </button>
+        <a className="bbBtn" id="bbUser" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
+          <span className="bbLbl" id="bbUserLbl">ইউজার</span>
+        </a>
       </nav>
     </>
   );
