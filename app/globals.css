@@ -2334,3 +2334,24 @@ body.readerOpen{overflow:hidden!important}
 .profCompleteBox{padding:12px 14px;margin-bottom:12px}
 .profPhotoRow{padding:11px 12px}
 .acctProfile small{margin-bottom:0}
+
+/* ===== title section compact ~130px desktop (2026-12-22) ===== */
+.pageHero{padding:14px 0 16px}
+.pageHero .crumb{font-size:12px;padding:3px 12px;animation:badgePop .55s cubic-bezier(.22,1.4,.36,1) both}
+.pageHero h1{font-size:clamp(25px,3.4vw,34px);font-weight:900;line-height:1.22;margin:5px 0 1px;animation:shimmer 6s linear infinite,titleReveal .7s .08s cubic-bezier(.22,1,.36,1) both}
+.pageHero p{font-size:15px;line-height:1.45;margin:1px auto 0}
+.pageHero .archLine{width:96px;height:4px;margin:7px auto 0;animation:goldGrow .8s .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes badgePop{from{opacity:0;transform:translateY(-8px) scale(.82)}to{opacity:1;transform:none}}
+@keyframes titleReveal{from{opacity:0;transform:translateY(14px);letter-spacing:.02em}to{opacity:1;transform:none;letter-spacing:0}}
+@keyframes goldGrow{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
+@media(max-width:900px){
+ .pageHero{padding:12px 0 14px}
+ .pageHero .crumb{font-size:11.5px;padding:3px 11px}
+ .pageHero h1{font-size:clamp(23px,6.4vw,28px);margin:4px 0 1px}
+ .pageHero p{font-size:13.5px;line-height:1.42}
+ .pageHero .archLine{width:76px;margin-top:6px}
+ .pageHero:after{font-size:84px;bottom:-16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pageHero,.pageHero:before,.pageHero:after,.pageHero h1,.pageHero p,.pageHero .crumb,.pageHero .archLine{animation:none!important}
+}
