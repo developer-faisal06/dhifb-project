@@ -37,12 +37,14 @@ async function pwHash(salt,password){
 async function verifyPw(row,password){if(!row||!row.salt||!row.password_hash)return false;
  return eq(await pwHash(row.salt,String(password||"")),row.password_hash)}
 /* Rate limiting / anti-bot (D1 counter, no extra service) */
+async function ensureCached(key,fn){try{const c=caches.default;const k=new Request("https://dhifb.internal/ensure/"+key);
+ if(await c.match(k))return;await fn();await c.put(k,new Response("1",{headers:{"Cache-Control":"max-age=86400"}}))}catch(e){await fn()}}
 let secReady=null;
-function ensureSec(env){if(!secReady)secReady=(async()=>{
- await env.DB.prepare("CREATE TABLE IF NOT EXISTS sec_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,ip TEXT,phone TEXT,ok INTEGER,created_at INTEGER)").run();
- await env.DB.prepare("CREATE INDEX IF NOT EXISTS sec_attempts_idx ON sec_attempts(kind,ip,created_at)").run();
- await env.DB.prepare("DELETE FROM sec_attempts WHERE created_at<?").bind(Date.now()-7*864e5).run();
-})().catch(e=>{secReady=null});return secReady}
+function ensureSec(env){if(!secReady)secReady=ensureCached('sec',async()=>{
+ await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS sec_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,ip TEXT,phone TEXT,ok INTEGER,created_at INTEGER)"),
+  env.DB.prepare("CREATE INDEX IF NOT EXISTS sec_attempts_idx ON sec_attempts(kind,ip,created_at)"),
+  env.DB.prepare("DELETE FROM sec_attempts WHERE created_at<?").bind(Date.now()-7*864e5)]);
+}).catch(e=>{secReady=null});return secReady}
 async function rateCount(env,kind,ip,windowMs,phone){
  await ensureSec(env);
  const q=phone?"SELECT COUNT(*) c FROM sec_attempts WHERE kind=? AND (ip=? OR phone=?) AND created_at>?"
@@ -91,7 +93,7 @@ const ADMIN_DAYS=180;
 function adminCookie(token){return "dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+(ADMIN_DAYS*86400)}
 let memberTablesReady=null;
 function ensureMemberTables(env){
-  if(!memberTablesReady)memberTablesReady=(async()=>{
+  if(!memberTablesReady)memberTablesReady=ensureCached('member',async()=>{
     const stmts=[
       "CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,salt TEXT NOT NULL,blocked INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,last_login_at INTEGER)",
       "CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,member_id INTEGER NOT NULL,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL)",
@@ -104,12 +106,13 @@ function ensureMemberTables(env){
       "INSERT OR IGNORE INTO sms_device(id) VALUES(1)",
       "INSERT OR IGNORE INTO sms_config(id,provider,sender_id) VALUES(1,'phone-app','DHIFB')"
     ];
-    for(const sql of stmts)await env.DB.prepare(sql).run();
-    for(const col of ["verified_at INTEGER","reset_token_hash TEXT"]){try{await env.DB.prepare("ALTER TABLE otp_codes ADD COLUMN "+col).run()}catch(e){}}
-    for(const col of ["photo TEXT","address TEXT","district TEXT","occupation TEXT","about TEXT"]){try{await env.DB.prepare("ALTER TABLE members ADD COLUMN "+col).run()}catch(e){}}
-    for(const col of ["photo TEXT","address TEXT","district TEXT","occupation TEXT","about TEXT"]){try{await env.DB.prepare("ALTER TABLE members ADD COLUMN "+col).run()}catch(e){}}
-    try{await env.DB.prepare("ALTER TABLE donations ADD COLUMN member_id INTEGER").run()}catch(e){}
-  })().catch(e=>{memberTablesReady=null;throw e});
+    await env.DB.batch(stmts.map(sql=>env.DB.prepare(sql)));
+    await Promise.all([
+      ...["verified_at INTEGER","reset_token_hash TEXT"].map(col=>env.DB.prepare("ALTER TABLE otp_codes ADD COLUMN "+col).run().catch(()=>{})),
+      ...["photo TEXT","address TEXT","district TEXT","occupation TEXT","about TEXT"].map(col=>env.DB.prepare("ALTER TABLE members ADD COLUMN "+col).run().catch(()=>{})),
+      env.DB.prepare("ALTER TABLE donations ADD COLUMN member_id INTEGER").run().catch(()=>{})
+    ]);
+  }).catch(e=>{memberTablesReady=null;throw e});
   return memberTablesReady;
 }
 function normPhone(v){
@@ -130,8 +133,8 @@ async function memberAuth(req,env){
 }
 async function memberSession(env,memberId){
   const token=rnd(32);
-  await env.DB.prepare("INSERT INTO member_sessions(token,member_id,expires_at,created_at) VALUES(?,?,?,?)").bind(token,memberId,Date.now()+MEMBER_DAYS*864e5,Date.now()).run();
-  await env.DB.prepare("UPDATE members SET last_login_at=? WHERE id=?").bind(Date.now(),memberId).run();
+  await env.DB.batch([env.DB.prepare("INSERT INTO member_sessions(token,member_id,expires_at,created_at) VALUES(?,?,?,?)").bind(token,memberId,Date.now()+MEMBER_DAYS*864e5,Date.now()),
+   env.DB.prepare("UPDATE members SET last_login_at=? WHERE id=?").bind(Date.now(),memberId)]);
   return token;
 }
 async function smsDevice(env){
@@ -195,14 +198,14 @@ async function queueSms(env,phone,message,kind){
 const PUSH_TTL=172800; // 2 days
 let pushTablesReady=null;
 function ensurePushTables(env){
-  if(!pushTablesReady)pushTablesReady=(async()=>{
+  if(!pushTablesReady)pushTablesReady=ensureCached('push',async()=>{
     const stmts=[
       "CREATE TABLE IF NOT EXISTS push_subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,member_id INTEGER,phone TEXT,ua TEXT,created_at INTEGER NOT NULL,last_seen INTEGER)",
       "CREATE TABLE IF NOT EXISTS push_notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,body TEXT,url TEXT,audience TEXT,sent INTEGER DEFAULT 0,accepted INTEGER DEFAULT 0,failed INTEGER DEFAULT 0,clicked INTEGER DEFAULT 0,created_at INTEGER NOT NULL,created_by TEXT)",
       "CREATE TABLE IF NOT EXISTS push_clicks(notification_id INTEGER NOT NULL,endpoint_hash TEXT NOT NULL,created_at INTEGER,PRIMARY KEY(notification_id,endpoint_hash))"
     ];
-    for(const sql of stmts)await env.DB.prepare(sql).run();
-  })().catch(e=>{pushTablesReady=null;throw e});
+    await env.DB.batch(stmts.map(sql=>env.DB.prepare(sql)));
+  }).catch(e=>{pushTablesReady=null;throw e});
   return pushTablesReady;
 }
 function b64uToBytes(s){s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
