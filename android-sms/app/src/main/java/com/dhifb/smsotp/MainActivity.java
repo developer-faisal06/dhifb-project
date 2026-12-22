@@ -1,0 +1,345 @@
+package com.dhifb.smsotp;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * DHIFB SMS OTP — sends password-recovery OTP SMS from this phone's SIM.
+ * Update check is MANUAL only (Update button), never automatic.
+ */
+public class MainActivity extends Activity {
+    private static final int GREEN = Color.parseColor("#065F46");
+    private static final int GOLD = Color.parseColor("#C9A227");
+    private static final int CREAM = Color.parseColor("#FFFBEB");
+
+    private TextView statusView;
+    private TextView logView;
+    private EditText codeInput;
+    private Spinner simSpinner;
+    private final List<Integer> simIds = new ArrayList<>();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        buildUi();
+        requestNeededPermissions();
+        refresh();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        refresh();
+    }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    private TextView text(String s, float size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        return t;
+    }
+
+    private Button button(String label, int bg, int fg, View.OnClickListener onClick) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(16);
+        b.setTextColor(fg);
+        b.setBackgroundColor(bg);
+        b.setAllCaps(false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
+        lp.topMargin = dp(10);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(CREAM);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(24), dp(20), dp(24));
+        scroll.addView(root);
+
+        TextView title = text("DHIFB SMS OTP", 26, GREEN, true);
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
+        TextView sub = text("দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ\nপাসওয়ার্ড রিকভারি OTP এই ফোনের সিম থেকে যাবে\nভার্সন " + Api.VERSION_NAME, 14, Color.DKGRAY, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(6), 0, dp(14));
+        root.addView(sub);
+
+        statusView = text("", 16, GREEN, true);
+        statusView.setBackgroundColor(Color.WHITE);
+        statusView.setPadding(dp(14), dp(14), dp(14), dp(14));
+        root.addView(statusView);
+
+        root.addView(text("\nঅ্যাডমিন প্যানেল থেকে পেয়ারিং কোড নিয়ে এখানে বসান:", 15, Color.BLACK, true));
+        codeInput = new EditText(this);
+        codeInput.setHint("৬ সংখ্যার পেয়ারিং কোড");
+        codeInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        codeInput.setTextSize(20);
+        codeInput.setGravity(Gravity.CENTER);
+        root.addView(codeInput);
+        root.addView(button("🔗 পেয়ার করুন (যুক্ত করুন)", GREEN, Color.WHITE, v -> pair()));
+
+        root.addView(text("\nকোন সিম থেকে SMS যাবে:", 15, Color.BLACK, true));
+        simSpinner = new Spinner(this);
+        root.addView(simSpinner);
+        loadSims();
+
+        root.addView(button("▶️ সার্ভিস চালু করুন", GOLD, Color.BLACK, v -> {
+            saveSim();
+            Api.prefs(this).edit().putBoolean("enabled", true).apply();
+            SmsService.start(this);
+            toast("সার্ভিস চালু হয়েছে");
+            refresh();
+        }));
+        root.addView(button("⏹️ সার্ভিস বন্ধ করুন", Color.parseColor("#B91C1C"), Color.WHITE, v -> {
+            Api.prefs(this).edit().putBoolean("enabled", false).apply();
+            SmsService.stop(this);
+            toast("সার্ভিস বন্ধ হয়েছে");
+            refresh();
+        }));
+        root.addView(button("🔋 ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন (জরুরি)", Color.WHITE, GREEN,
+                v -> requestBatteryExemption()));
+        // Manual update check ONLY — no automatic check anywhere.
+        root.addView(button("🔄 Update চেক করুন", Color.WHITE, GREEN, v -> checkUpdate()));
+
+        TextView note = text("\nমনে রাখুন:\n• ফোন চালু + ইন্টারনেট + সিমে SMS প্যাক থাকতে হবে\n"
+                + "• SMS আপনার নিজের নম্বর থেকেই যাবে (নম্বর দেখা যাবে)\n"
+                + "• অ্যাপটা ব্যাকগ্রাউন্ডে চলতে দিন, Force Stop করবেন না", 14, Color.DKGRAY, false);
+        root.addView(note);
+
+        root.addView(text("\nলগ:", 15, Color.BLACK, true));
+        logView = text("", 13, Color.DKGRAY, false);
+        logView.setBackgroundColor(Color.WHITE);
+        logView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        root.addView(logView);
+
+        setContentView(scroll);
+    }
+
+    private void loadSims() {
+        List<String> labels = new ArrayList<>();
+        simIds.clear();
+        labels.add("ডিফল্ট সিম");
+        simIds.add(-1);
+        try {
+            if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+                SubscriptionManager sm = getSystemService(SubscriptionManager.class);
+                List<SubscriptionInfo> subs = sm == null ? null : sm.getActiveSubscriptionInfoList();
+                if (subs != null) {
+                    for (SubscriptionInfo s : subs) {
+                        String label = "SIM " + (s.getSimSlotIndex() + 1) + " — " + s.getDisplayName();
+                        if (s.getNumber() != null && !s.getNumber().isEmpty()) label += " (" + s.getNumber() + ")";
+                        labels.add(label);
+                        simIds.add(s.getSubscriptionId());
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        simSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
+        int saved = Api.subId(this);
+        int idx = simIds.indexOf(saved);
+        if (idx >= 0) simSpinner.setSelection(idx);
+    }
+
+    private void saveSim() {
+        int pos = simSpinner.getSelectedItemPosition();
+        if (pos >= 0 && pos < simIds.size()) {
+            Api.prefs(this).edit().putInt("sub_id", simIds.get(pos)).apply();
+        }
+    }
+
+    private void refresh() {
+        boolean paired = Api.paired(this);
+        boolean enabled = Api.enabled(this);
+        boolean smsPerm = checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        statusView.setText(
+                (paired ? "✅ পেয়ার করা আছে" : "❌ পেয়ার করা নেই — অ্যাডমিন প্যানেল থেকে কোড নিন") + "\n"
+                + (enabled ? "✅ সার্ভিস চালু" : "⏹️ সার্ভিস বন্ধ") + "\n"
+                + (smsPerm ? "✅ SMS অনুমতি আছে" : "❌ SMS অনুমতি নেই — অনুমতি দিন"));
+        logView.setText(Api.prefs(this).getString("log", "—"));
+        loadSims();
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    private void requestNeededPermissions() {
+        List<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.SEND_SMS);
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.READ_PHONE_STATE);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), 10);
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(req, perms, results);
+        refresh();
+    }
+
+    private void pair() {
+        String code = codeInput.getText().toString().trim();
+        if (code.length() < 4) { toast("পেয়ারিং কোড বসান"); return; }
+        saveSim();
+        toast("পেয়ার করা হচ্ছে…");
+        new Thread(() -> {
+            try {
+                JSONObject body = new JSONObject();
+                body.put("code", code);
+                body.put("deviceName", Build.MANUFACTURER + " " + Build.MODEL);
+                JSONObject res = Api.request(this, "POST", "/api/sms/pair", body, false);
+                String token = res.optString("token", "");
+                if (!token.isEmpty()) {
+                    Api.prefs(this).edit().putString("token", token).putBoolean("enabled", true).apply();
+                    Api.log(this, "পেয়ার সফল ✓");
+                    ui.post(() -> {
+                        SmsService.start(this);
+                        toast("পেয়ার সফল ✓ সার্ভিস চালু হয়েছে");
+                        refresh();
+                    });
+                } else {
+                    String err = res.optString("error", "পেয়ার করা যায়নি");
+                    Api.log(this, "পেয়ার ব্যর্থ: " + err);
+                    ui.post(() -> toast(err));
+                }
+            } catch (Exception e) {
+                ui.post(() -> toast("নেটওয়ার্ক সমস্যা: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void requestBatteryExemption() {
+        try {
+            PowerManager pm = getSystemService(PowerManager.class);
+            if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                toast("ব্যাটারি অপ্টিমাইজেশন ইতিমধ্যে বন্ধ আছে ✓");
+                return;
+            }
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+            catch (Exception ignored) { toast("সেটিংস থেকে ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন"); }
+        }
+    }
+
+    /** Manual update check — only runs when the user taps the Update button. */
+    private void checkUpdate() {
+        toast("আপডেট চেক করা হচ্ছে…");
+        new Thread(() -> {
+            try {
+                JSONObject res = Api.request(this, "GET", "/api/sms/app-version", null, false);
+                int serverCode = res.optInt("versionCode", Api.VERSION_CODE);
+                String serverName = res.optString("versionName", Api.VERSION_NAME);
+                String apkUrl = res.optString("apkUrl", "");
+                String notes = res.optString("notes", "");
+                ui.post(() -> {
+                    if (serverCode > Api.VERSION_CODE && !apkUrl.isEmpty()) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("নতুন আপডেট আছে — ভার্সন " + serverName)
+                                .setMessage((notes.isEmpty() ? "" : notes + "\n\n")
+                                        + "ডাউনলোড করে ইনস্টল করবেন? ইনস্টলের সময় Android আপনার অনুমতি চাইবে।")
+                                .setPositiveButton("ডাউনলোড করুন", (d, w) -> downloadUpdate(apkUrl))
+                                .setNegativeButton("পরে", null)
+                                .show();
+                    } else {
+                        toast("আপনার অ্যাপ আপ-টু-ডেট আছে ✓ (ভার্সন " + Api.VERSION_NAME + ")");
+                    }
+                });
+            } catch (Exception e) {
+                ui.post(() -> toast("আপডেট চেক করা যায়নি: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void downloadUpdate(String apkUrl) {
+        toast("আপডেট ডাউনলোড হচ্ছে…");
+        new Thread(() -> {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setInstanceFollowRedirects(true);
+                File out = ApkProvider.updateFile(this);
+                try (InputStream is = conn.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(out)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                }
+                Api.log(this, "আপডেট ডাউনলোড হয়েছে (" + (out.length() / 1024) + " KB)");
+                ui.post(this::promptInstall);
+            } catch (Exception e) {
+                ui.post(() -> toast("ডাউনলোড ব্যর্থ: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void promptInstall() {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("ইনস্টলের অনুমতি লাগবে")
+                    .setMessage("আপডেট ইনস্টল করতে এই অ্যাপকে ‘অজানা অ্যাপ ইনস্টল’-এর অনুমতি দিন, তারপর আবার Update চাপুন।")
+                    .setPositiveButton("সেটিংস খুলুন", (d, w) -> {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (Exception ignored) {}
+                    })
+                    .setNegativeButton("বাতিল", null)
+                    .show();
+            return;
+        }
+        Uri uri = Uri.parse("content://com.dhifb.smsotp.apkprovider/apk");
+        Intent install = new Intent(Intent.ACTION_VIEW);
+        install.setDataAndType(uri, "application/vnd.android.package-archive");
+        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(install); }
+        catch (Exception e) { toast("ইনস্টলার খোলা যায়নি: " + e.getMessage()); }
+    }
+}
