@@ -2435,3 +2435,38 @@ body.readerOpen{overflow:hidden!important}
 }
 .acctPanel.acctGuestPanel{max-width:540px;margin:0 auto}
 @media(max-width:900px){.acctMain{padding-bottom:86px}}
+
+/* 2026-12-22: header user button visible mobile + compact hamburger */
+body.menuOpen{overflow:hidden}
+@media(max-width:900px){
+ .nav{gap:8px}
+ .logo{flex:1 1 auto}
+ .headUserBtn{display:inline-flex!important;order:2;margin-left:auto;flex:0 1 auto;min-width:0}
+ .burger{order:3;margin-left:0}
+ .headUserDark{padding:4px 5px 4px 8px;gap:6px}
+ .headBell{width:28px;height:28px}.headBell svg{width:15px;height:15px}
+ .headUserTxt b{font-size:13px;max-width:58px}.headUserTxt small{font-size:9.5px}
+ .headAvatar{width:31px;height:31px;font-size:14px}
+ .headGuestBtn{padding:8px 13px;font-size:14px}
+ .menu{gap:3px;padding:10px;max-height:calc(100dvh - 118px);overflow-y:auto;overscroll-behavior:contain}
+ .menu a{padding:8px 11px;font-size:15px;border-radius:11px;gap:9px}
+ .menu a:before{width:28px;height:28px;flex-basis:28px;font-size:14px;border-radius:9px}
+ .menu a.adminPanelLink{justify-content:center}
+}
+@media(max-width:380px){.headUserTxt{display:none}.headUserDark{padding:4px 5px 4px 6px}}
+.acctTabBody{padding-top:18px}.acctTabBody h2{margin-top:2px}
+
+/* Bottom bar order menu|history|user; history member-only; bottom sheet */
+#bbHistory{display:none}
+body.bbMember #bbHistory{display:flex}
+body:not(.bbMember) .bottomBar{grid-template-columns:1fr 1fr}
+body.sheetOpen{overflow:hidden}
+#sheetBackdrop{position:fixed;inset:0;background:rgba(3,46,33,.5);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:63}
+body.sheetOpen #sheetBackdrop{opacity:1;pointer-events:auto}
+#bottomSheet{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:64;background:linear-gradient(165deg,rgba(255,251,235,.98),rgba(236,253,245,.97));border:1.5px solid rgba(201,162,39,.65);border-radius:22px;box-shadow:0 30px 60px rgba(3,46,33,.35);padding:8px 10px 10px;max-height:calc(100dvh - 190px);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transform:translateY(110%);transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s,visibility .38s}
+#bottomSheet.open{opacity:1;visibility:visible;transform:none}
+.sheetHandle{width:44px;height:5px;border-radius:99px;background:#C9A227;margin:2px auto 8px}
+.sheetLinks{display:flex;flex-direction:column;gap:3px}
+.sheetLinks a{display:flex;align-items:center;padding:8px 11px;border-radius:11px;font-size:15px;font-weight:700;color:#17352a;background:rgba(255,255,255,.65);border:1px solid rgba(231,223,200,.9);text-decoration:none}
+@media(min-width:901px){#bottomSheet,#sheetBackdrop{display:none}}
+@media(max-width:560px){.logoImg{width:46px;height:46px;flex-basis:46px}.logo b{font-size:14px;line-height:1.25}.burger{width:46px;height:46px;flex-basis:46px}}
