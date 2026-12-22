@@ -1249,10 +1249,6 @@ body.homeMode .hero{padding:56px 0 64px}
 body.homeMode .hero p{max-width:620px}
 .heroPrimary{border:2px solid rgba(245,214,123,.85)!important;box-shadow:0 10px 26px rgba(0,0,0,.32)}
 /* quick-link chips under hero */
-.quickChips{background:#FFFBEB;border-bottom:1.5px solid #ecdfae;padding:14px 0}
-.quickChipsRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.quickChips a{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 20px;border-radius:999px;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);border:1.5px solid #C9A227;color:#065F46;font-weight:800;font-size:15.5px;box-shadow:0 4px 14px rgba(201,162,39,.22);transition:transform .18s ease,box-shadow .18s ease;white-space:nowrap}
-.quickChips a:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(201,162,39,.34)}
 /* intro arch photo (replaces duplicate logo) */
 .introArchImg{position:relative;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 30%;border-radius:999px 999px 18px 18px;border:3px solid #f5d67b;box-shadow:0 16px 38px rgba(0,0,0,.38);display:block}
 body.homeMode .introArch{padding:clamp(26px,4vw,40px) clamp(20px,3vw,36px) clamp(28px,3.5vw,38px)}
@@ -1337,19 +1333,16 @@ body.homeMode .cta .kicker{margin-bottom:14px}
  .homeGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .agPanel{padding:22px 17px;border-radius:20px}
  .agPanel .btn{align-self:stretch}
- .quickChips a{padding:8px 15px;font-size:14.5px}
  .directorBigImg{width:188px;height:188px}
  body.homeMode .directorHome .quote{font-size:21.5px;line-height:1.8}
  .ctaBtns .btn{flex:1 1 100%;max-width:340px}
 }
-@media(prefers-reduced-motion:reduce){.hRow{scroll-behavior:auto}.quickChips a{transition:none}}
 
 body.homeMode .hero h1{line-height:1.28}
 /* homepage polish fixes from screenshot inspection */
 .agPanel .kicker{align-self:flex-start}
 body.homeMode .hRow .card .badge{align-self:flex-start}
 body.homeMode #rowBooks .card .badge{align-self:center}
-@media(max-width:640px){.quickChipsRow{gap:7px;flex-wrap:nowrap}.quickChips a{padding:8px 11px;font-size:13.5px;gap:5px}}
 
 /* ===== project card: card-final design (2026-12-22) global badge overlay + thick bar ===== */
 .projCard{padding:0!important;background:linear-gradient(180deg,#fffdf4,#fff);border:1.5px solid #C9A227;border-top:1.5px solid #C9A227;border-radius:22px;box-shadow:0 6px 0 #065F46,0 16px 34px rgba(6,95,70,.14)}
@@ -1853,3 +1846,12 @@ body.dataRefreshing::before{content:"";position:fixed;top:0;left:0;right:0;heigh
 .admUploadPrev.kind-logo img,.admUploadPrev.kind-favicon img,.admUploadPrev.kind-square img{object-fit:contain}
 .admUploadDel{height:46px;align-self:center;border-radius:14px}
 @media(max-width:860px){.wrap{padding:0 16px}}
+
+/* ===== hero: logo fixed, section taller/gorgeous; quick chips removed (2026-12-22) ===== */
+body.homeMode .hero{padding:86px 0 98px}
+.heroImgWrap{animation:none!important;transition:none!important;transform:none!important}
+.heroImgWrap:hover,.heroImgWrap:active{transform:none!important}
+.heroImg{animation:logoGlow 3.4s ease-in-out infinite!important;transform:none!important}
+.heroImgWrap.gsap-on .heroImg{animation:none!important}
+@media(max-width:900px){body.homeMode .hero{padding:54px 0 66px}}
+@media(max-width:380px){body.homeMode .hero{padding:46px 0 58px}}
