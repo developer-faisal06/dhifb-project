@@ -19,6 +19,10 @@ import android.telephony.SmsManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkRequest;
+import android.net.wifi.WifiManager;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.ComponentName;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -39,6 +43,8 @@ public class SmsService extends Service {
     private volatile boolean wakeNow = false;
     private ConnectivityManager.NetworkCallback netCallback;
     private Thread worker;
+    private PowerManager.WakeLock wakeLock;
+    private WifiManager.WifiLock wifiLock;
     private BroadcastReceiver sentReceiver;
     private final Map<Long, int[]> pendingParts = new HashMap<>(); // id -> [remaining, failed]
 
@@ -81,7 +87,9 @@ public class SmsService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(1001, notification("DHIFB SMS OTP চলছে — অনলাইন হচ্ছে…"));
         isRunning = true;
+        acquireLocks();
         scheduleWatchdog(this);
+        scheduleKeepAliveJob(this);
         registerNetworkCallback();
         if (!running) {
             running = true;
@@ -102,6 +110,7 @@ public class SmsService extends Service {
     }
 
     @Override public void onDestroy() {
+        releaseLocks();
         running = false;
         isRunning = false;
         unregisterNetworkCallback();
@@ -119,7 +128,7 @@ public class SmsService extends Service {
                     new Intent(this, SmsService.class),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    SystemClock.elapsedRealtime() + 60_000, pi);
+                    SystemClock.elapsedRealtime() + 20_000, pi);
         } catch (Exception ignored) {}
     }
 
@@ -132,7 +141,7 @@ public class SmsService extends Service {
             PendingIntent pi = PendingIntent.getBroadcast(c, 78, i,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    SystemClock.elapsedRealtime() + 90_000, pi);
+                    SystemClock.elapsedRealtime() + 45_000, pi);
         } catch (Exception ignored) {}
     }
 
@@ -145,6 +154,12 @@ public class SmsService extends Service {
                 @Override public void onAvailable(Network n) {
                     wakeNow = true;
                     Api.log(SmsService.this, "ইন্টারনেট ফিরেছে — এখনই অনলাইন হচ্ছি");
+                }
+                @Override public void onLost(Network n) {
+                    Api.log(SmsService.this, "ইন্টারনেট সংযোগ বিচ্ছিন্ন — ফিরলেই আবার অনলাইন হব");
+                }
+                @Override public void onCapabilitiesChanged(Network n, android.net.NetworkCapabilities caps) {
+                    if (caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) wakeNow = true;
                 }
             };
             cm.registerNetworkCallback(new NetworkRequest.Builder().build(), netCallback);
@@ -166,17 +181,12 @@ public class SmsService extends Service {
         boolean wasOnline = false;
         boolean permWarned = false;
         while (running) {
-            PowerManager.WakeLock wl = null;
             try {
-                if (pm != null) {
-                    wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dhifb:sms");
-                    wl.acquire(30_000);
-                }
                 if (Api.paired(this)) {
                     long now = System.currentTimeMillis();
                     // Heartbeat does NOT depend on SMS permission: paired +
                     // service alive must show online in the admin panel.
-                    if (wakeNow || now - lastHeartbeat > 20_000) {
+                    if (wakeNow || now - lastHeartbeat > 15_000) {
                         wakeNow = false;
                         boolean ok = Api.heartbeat(this);
                         lastHeartbeat = now;
@@ -197,14 +207,61 @@ public class SmsService extends Service {
                 }
             } catch (Exception e) {
                 Api.log(this, "সমস্যা: " + e.getMessage());
-            } finally {
-                if (wl != null && wl.isHeld()) wl.release();
             }
             // Short sleep slices so a network-reconnect wake is honoured fast.
             for (int i = 0; i < 5 && running && !wakeNow; i++) {
                 try { Thread.sleep(1_000); } catch (InterruptedException e) { return; }
             }
         }
+    }
+
+    /** Persistent partial wake lock + Wi-Fi lock: CPU/Wi-Fi must not sleep
+     *  the service away (main Vivo offline cause). Released on destroy. */
+    private void acquireLocks() {
+        try {
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dhifb:sms-keepalive");
+                    wakeLock.setReferenceCounted(false);
+                }
+            }
+            if (wakeLock != null && !wakeLock.isHeld()) wakeLock.acquire();
+        } catch (Exception ignored) {}
+        try {
+            if (wifiLock == null) {
+                WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                if (wm != null) {
+                    int mode = Build.VERSION.SDK_INT >= 29
+                            ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                            : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                    wifiLock = wm.createWifiLock(mode, "dhifb:sms-wifi");
+                    wifiLock.setReferenceCounted(false);
+                }
+            }
+            if (wifiLock != null && !wifiLock.isHeld()) wifiLock.acquire();
+        } catch (Exception ignored) {}
+    }
+
+    private void releaseLocks() {
+        try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
+        try { if (wifiLock != null && wifiLock.isHeld()) wifiLock.release(); } catch (Exception ignored) {}
+    }
+
+    /** JobScheduler backup: even if alarms are deferred, Android itself
+     *  revives us at least every ~15 minutes. */
+    public static void scheduleKeepAliveJob(Context c) {
+        if (!Api.enabled(c) || !Api.paired(c)) return;
+        try {
+            JobScheduler js = (JobScheduler) c.getSystemService(JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+            JobInfo job = new JobInfo.Builder(1002, new ComponentName(c, KeepAliveJob.class))
+                    .setPeriodic(15 * 60_000L)
+                    .setPersisted(true)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .build();
+            js.schedule(job);
+        } catch (Exception ignored) {}
     }
 
     private void updateNotification(boolean online) {
@@ -318,6 +375,7 @@ public class SmsService extends Service {
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setShowWhen(false)
                 .build();
     }
 }
