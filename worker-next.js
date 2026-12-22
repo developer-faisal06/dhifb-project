@@ -6,7 +6,7 @@ const TABLES = {
   activities:["title","description","icon","link","serial"],
   goals:["title","serial"],
   news:["title","slug","category","image","summary","content","date","status"],
-  projects:["title","slug","image","description","goal_amount","collected_amount","goal_label","status","serial"],
+  projects:["title","slug","image","description","content","goal_amount","collected_amount","goal_label","status","serial"],
   publications:["title","slug","author","cover","pages","price","description","status"],
   gallery:["title","album","image","description"],
   committee:["name","designation","photo","phone","duty","serial"],
