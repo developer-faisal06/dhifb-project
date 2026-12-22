@@ -44,6 +44,7 @@ function ensureMemberTables(env){
       "CREATE TABLE IF NOT EXISTS sms_device(id INTEGER PRIMARY KEY CHECK(id=1),token_hash TEXT,pairing_code_hash TEXT,pairing_expires INTEGER,pair_attempts INTEGER NOT NULL DEFAULT 0,device_name TEXT,sim_info TEXT,app_version TEXT,last_heartbeat INTEGER,paired_at INTEGER)",
       "CREATE TABLE IF NOT EXISTS member_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,phone TEXT,ip TEXT,kind TEXT,ok INTEGER,created_at INTEGER)",
       "CREATE TABLE IF NOT EXISTS sms_config(id INTEGER PRIMARY KEY CHECK(id=1),provider TEXT NOT NULL DEFAULT 'phone-app',api_key TEXT,api_url TEXT,sender_id TEXT NOT NULL DEFAULT 'DHIFB')",
+      "CREATE TABLE IF NOT EXISTS reading_history(member_id INTEGER NOT NULL,slug TEXT NOT NULL,title TEXT,cover TEXT,page INTEGER NOT NULL DEFAULT 1,total INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,PRIMARY KEY(member_id,slug))",
       "INSERT OR IGNORE INTO sms_device(id) VALUES(1)",
       "INSERT OR IGNORE INTO sms_config(id,provider,sender_id) VALUES(1,'phone-app','DHIFB')"
     ];
@@ -273,16 +274,57 @@ async function api(req,env,url){
       const token=await memberSession(env,mb.id);
       return json({ok:true,member:{name:mb.name,phone:mb.phone},message:"পাসওয়ার্ড বদলানো হয়েছে — লগইন করা হয়েছে।"},200,{"Set-Cookie":memberCookie(token)});
     }
+    /* ----- reading history (recently read books, per member) ----- */
+    if(p==="/api/member/history"||p.startsWith("/api/member/history/")){
+      const mb=await memberAuth(req,env);
+      if(!mb)return json({error:"লগইন প্রয়োজন",needLogin:true},401);
+      if(req.method==="GET"&&p==="/api/member/history"){
+        const r=await env.DB.prepare("SELECT slug,title,cover,page,total,updated_at FROM reading_history WHERE member_id=? ORDER BY updated_at DESC LIMIT 50").bind(mb.id).all();
+        return json({ok:true,items:r.results||[]});
+      }
+      if(req.method==="POST"&&p==="/api/member/history"){
+        const b=await body(req);const slug=String(b.slug||"").slice(0,120);
+        const book=await env.DB.prepare("SELECT title,slug,cover FROM publications WHERE slug=?").bind(slug).first();
+        if(!book)return json({error:"বইটি পাওয়া যায়নি"},404);
+        const total=Math.max(0,Math.min(100000,parseInt(b.total)||0));
+        const page=Math.max(1,Math.min(total||100000,parseInt(b.page)||1));
+        await env.DB.prepare("INSERT INTO reading_history(member_id,slug,title,cover,page,total,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(member_id,slug) DO UPDATE SET title=excluded.title,cover=excluded.cover,page=excluded.page,total=excluded.total,updated_at=excluded.updated_at")
+          .bind(mb.id,book.slug,book.title,book.cover||"",page,total,Date.now()).run();
+        return json({ok:true});
+      }
+      if(req.method==="DELETE"&&p==="/api/member/history"){
+        await env.DB.prepare("DELETE FROM reading_history WHERE member_id=?").bind(mb.id).run();
+        return json({ok:true});
+      }
+      if(req.method==="DELETE"&&p.startsWith("/api/member/history/")){
+        const slug=decodeURIComponent(p.slice("/api/member/history/".length));
+        await env.DB.prepare("DELETE FROM reading_history WHERE member_id=? AND slug=?").bind(mb.id,slug).run();
+        return json({ok:true});
+      }
+      return json({error:"Not found"},404);
+    }
+    if(req.method==="POST"&&p==="/api/member/change-password"){
+      const mb=await memberAuth(req,env);
+      if(!mb)return json({error:"লগইন প্রয়োজন",needLogin:true},401);
+      const b=await body(req);const current=String(b.current||"");const password=String(b.password||"");
+      if(password.length<6)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে"},400);
+      const row=await env.DB.prepare("SELECT * FROM members WHERE id=?").bind(mb.id).first();
+      if(!row||await sha(row.salt+":"+current)!==row.password_hash)return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
+      const salt=rnd(16);
+      await env.DB.prepare("UPDATE members SET password_hash=?,salt=? WHERE id=?").bind(await sha(salt+":"+password),salt,mb.id).run();
+      await env.DB.prepare("DELETE FROM member_sessions WHERE member_id=? AND token<>?").bind(mb.id,mb.token).run();
+      return json({ok:true,message:"পাসওয়ার্ড পরিবর্তন হয়েছে ✓"});
+    }
     /* ----- gated book reader ----- */
     if(p.startsWith("/api/member/read/")||p.startsWith("/api/member/pdf/")){
       const mb=await memberAuth(req,env);
       if(!mb)return json({error:"বই পড়তে সদস্য লগইন প্রয়োজন",needLogin:true},401);
       const slug=decodeURIComponent(p.split("/")[4]||"");
-      const book=await env.DB.prepare("SELECT id,title,slug,author,pdf FROM publications WHERE slug=?").bind(slug).first();
+      const book=await env.DB.prepare("SELECT id,title,slug,author,cover,pdf FROM publications WHERE slug=?").bind(slug).first();
       if(!book)return json({error:"বইটি পাওয়া যায়নি"},404);
       if(!book.pdf)return json({error:"এই বইয়ের PDF এখনো যোগ করা হয়নি"},404);
       if(p.startsWith("/api/member/read/")){
-        return json({ok:true,book:{title:book.title,slug:book.slug,author:book.author},
+        return json({ok:true,book:{title:book.title,slug:book.slug,author:book.author,cover:book.cover||""},
           pdfUrl:"/api/member/pdf/"+encodeURIComponent(book.slug),member:{name:mb.name}});
       }
       const gm=String(book.pdf).match(/^github:(books\/[A-Za-z0-9._-]+\.pdf)$/);
