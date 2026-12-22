@@ -5,8 +5,9 @@ var D=null;function appEl(){return document.getElementById('app')} var app={set 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function bn(n){return Number(n||0).toLocaleString('bn-BD')}
 function S(k,fb){var v=D&&D.settings?D.settings[k]:null;return (v==null||v==='')?(fb||''):v}
-window.toggleMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');var open=m.classList.toggle('open');b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন');document.body.classList.toggle('menuOpen',open)};
-window.closeMenu=function(){var m=document.getElementById('menu'),b=document.getElementById('burgerBtn');m.classList.remove('open');b.classList.remove('open');b.setAttribute('aria-expanded','false');document.body.classList.remove('menuOpen')};
+function syncMenuBtns(open){var b=document.getElementById('burgerBtn');if(b){b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')}var bb=document.getElementById('bbMenu');if(bb){bb.classList.toggle('on',open);bb.setAttribute('aria-expanded',open?'true':'false');bb.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')}}
+window.toggleMenu=function(){var m=document.getElementById('menu');if(!m)return;var open=m.classList.toggle('open');syncMenuBtns(open);document.body.classList.toggle('menuOpen',open)};
+window.closeMenu=function(){var m=document.getElementById('menu');if(m)m.classList.remove('open');syncMenuBtns(false);document.body.classList.remove('menuOpen')};
 document.documentElement.classList.add('js-anim');
 var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:'0px 0px 60px 0px'}):null;
 function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
@@ -505,8 +506,121 @@ window.memberReset=function(ev){ev.preventDefault();var b={};new FormData(ev.tar
  }).catch(function(){memMsg('memMsg2','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
 window.memberLogout=function(){fetch('/api/member/logout',{method:'POST'}).then(function(){location.href='/login'})};
 
+/* ===== Bottom bar: ইউজার sheet + reading হিস্টোরি ===== */
+function histLocal(){try{var a=JSON.parse(localStorage.getItem('dhifb-history')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function histSaveLocal(a){try{localStorage.setItem('dhifb-history',JSON.stringify(a.slice(0,50)))}catch(e){}}
+var histSyncTimer=null;
+function recordHistory(slug,title,cover,page,total){
+ if(!slug)return;
+ var item={slug:slug,title:title||'',cover:cover||'',page:page||1,total:total||0,updated_at:Date.now()};
+ var a=histLocal().filter(function(x){return x.slug!==slug});a.unshift(item);histSaveLocal(a);
+ try{localStorage.setItem('dhifb-read-'+slug,String(item.page))}catch(e){}
+ if(histSyncTimer)clearTimeout(histSyncTimer);
+ histSyncTimer=setTimeout(function(){
+  fetch('/api/member/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug,page:item.page,total:item.total})}).catch(function(){});
+ },600);
+}
+function relTime(ts){var d=Date.now()-(ts||0);if(d<60000)return 'এইমাত্র';if(d<3600e3)return bn(Math.floor(d/60000))+' মিনিট আগে';if(d<86400e3)return bn(Math.floor(d/3600e3))+' ঘণ্টা আগে';if(d<7*86400e3)return bn(Math.floor(d/86400e3))+' দিন আগে';var dt=new Date(ts);return bn(dt.getDate())+'/'+bn(dt.getMonth()+1)+'/'+bn(dt.getFullYear())}
+window.closeUserSheet=function(){var r=document.getElementById('userSheetRoot');if(r)r.innerHTML='';document.body.classList.remove('sheetOpen')};
+window.openUserSheet=function(){
+ if(window.closeMenu)closeMenu();
+ var root=document.getElementById('userSheetRoot');if(!root)return;
+ document.body.classList.add('sheetOpen');
+ root.innerHTML='<div class="sheetBackdrop" onclick="closeUserSheet()"></div><div class="userSheet" role="dialog" aria-modal="true" aria-label="ইউজার অ্যাকাউন্ট"><div class="sheetGrab"></div><div class="sheetBody" id="sheetBody"><div class="lbSpin" style="position:static;margin:18px auto"></div><p style="text-align:center">লোড হচ্ছে…</p></div></div>';
+ Promise.all([
+  fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
+  fetch('/api/admin/status').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
+  fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}})
+ ]).then(function(res){
+  var me=res[0],adm=res[1],histItems=(res[2]&&res[2].items)||[],body=document.getElementById('sheetBody');if(!body)return;
+  var h='';
+  if(me&&me.loggedIn&&me.member){
+   var initial=esc(String(me.member.name||'স').trim().charAt(0)||'স');
+   h+='<div class="sheetProfile"><span class="sheetAvatar">'+initial+'</span><div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>'
+   +'<a class="sheetRow" href="/history"><span class="sheetIco">🕘</span><span><b>আমার পড়া বই</b><small>সম্প্রতি পড়া বইয়ের হিস্টোরি</small></span><span class="sheetArrow">›</span></a>'
+   +(histItems.length?'<a class="sheetRow sheetRowMain" href="/read?book='+encodeURIComponent(histItems[0].slug)+'&page='+encodeURIComponent(histItems[0].page)+'"><span class="sheetIco">▶️</span><span><b>পড়া চালিয়ে যান</b><small>'+esc(histItems[0].title||'')+' — পৃষ্ঠা '+bn(histItems[0].page)+'</small></span><span class="sheetArrow">›</span></a>':'')
+   +'<a class="sheetRow" href="/publications"><span class="sheetIco">📖</span><span><b>বই পড়ুন</b><small>সব দাওয়াহ প্রকাশনা ফ্রিতে পড়ুন</small></span><span class="sheetArrow">›</span></a>'
+   +'<button type="button" class="sheetRow" onclick="toggleChangePw()"><span class="sheetIco">🔑</span><span><b>পাসওয়ার্ড পরিবর্তন</b><small>নতুন পাসওয়ার্ড সেট করুন</small></span><span class="sheetArrow">›</span></button>'
+   +'<form class="sheetPwForm" id="sheetPwForm" style="display:none" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
+   +'<label>বর্তমান পাসওয়ার্ড</label><input name="current" type="password" required autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">'
+   +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড">'
+   +'<label>নতুন পাসওয়ার্ড আবার</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার">'
+   +'<p><button class="btn gold memBtn">পাসওয়ার্ড পরিবর্তন করুন</button></p></form>';
+  }else{
+   h+='<div class="sheetGuest"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><h3>সদস্য অ্যাকাউন্ট</h3><p>ফ্রি অ্যাকাউন্ট করে সব বই অনলাইনে পড়ুন, ইনশাআল্লাহ।</p></div>'
+   +'<a class="sheetRow sheetRowMain" href="/login"><span class="sheetIco">🔐</span><span><b>লগইন করুন</b><small>মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে</small></span><span class="sheetArrow">›</span></a>'
+   +'<a class="sheetRow" href="/signup"><span class="sheetIco">✨</span><span><b>রেজিস্টার করুন</b><small>নাম, মোবাইল ও পাসওয়ার্ড — সম্পূর্ণ ফ্রি</small></span><span class="sheetArrow">›</span></a>'
+   +'<a class="sheetRow" href="/forgot-password"><span class="sheetIco">🔑</span><span><b>পাসওয়ার্ড ভুলে গেছেন?</b><small>SMS OTP দিয়ে নতুন পাসওয়ার্ড সেট করুন</small></span><span class="sheetArrow">›</span></a>';
+  }
+  if(adm&&adm.loggedIn)h+='<a class="sheetRow sheetAdmin" href="/admin"><span class="sheetIco">🛠</span><span><b>Admin Panel</b><small>ওয়েবসাইট পরিচালনা করুন</small></span><span class="sheetArrow">›</span></a>';
+  if(me&&me.loggedIn)h+='<button type="button" class="sheetRow sheetLogout" onclick="memberLogoutStay()"><span class="sheetIco">🚪</span><span><b>লগআউট</b><small>এই ডিভাইস থেকে বের হয়ে যান</small></span><span class="sheetArrow">›</span></button>';
+  h+='<button type="button" class="sheetClose" onclick="closeUserSheet()">বন্ধ করুন</button>';
+  body.innerHTML=h;pwEnhance(body);
+ });
+};
+window.toggleChangePw=function(){var f=document.getElementById('sheetPwForm');if(f){f.style.display=f.style.display==='none'?'':'none';pwEnhance(f)}};
+window.memberChangePw=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ if(b.password!==b.confirm){memMsg('sheetPwMsg','নতুন পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
+ fetch('/api/member/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){memMsg('sheetPwMsg',d.message||'পাসওয়ার্ড পরিবর্তন হয়েছে ✓',1);ev.target.reset();setTimeout(function(){var f=document.getElementById('sheetPwForm');if(f)f.style.display='none'},1200)}
+  else memMsg('sheetPwMsg',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){memMsg('sheetPwMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.memberLogoutStay=function(){fetch('/api/member/logout',{method:'POST'}).then(function(){closeUserSheet();location.reload()}).catch(function(){closeUserSheet();location.reload()})};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeUserSheet();if(window.closeMenu)closeMenu()}});
+
+function historyPage(){
+ return head('আমার পড়া বই','সম্প্রতি যেসব বই পড়েছেন — যেখান থেকে ছেড়েছিলেন, সেখান থেকেই আবার শুরু করুন।')
+ +'<section class="histSec"><div class="wrap"><div id="histBody"><div class="histLoading"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>হিস্টোরি লোড হচ্ছে…</p></div></div></div></section>';
+}
+function histCard(x){
+ var pct=x.total>0?Math.min(100,Math.round(x.page/x.total*100)):0;
+ var cover=x.cover||imgFor({slug:x.slug});
+ return '<article class="histCard reveal in"><div class="histCoverWrap">'+thumbImg('histCover',cover,x.title)+'<span class="badge projBadge">✦ পড়া বই ✦</span></div>'
+ +'<div class="histInfo"><h3>'+esc(x.title||x.slug)+'</h3>'
+ +'<p class="histMeta">পৃষ্ঠা <b>'+bn(x.page)+'</b>'+(x.total?' / <b>'+bn(x.total)+'</b>':'')+' &nbsp;•&nbsp; '+esc(relTime(x.updated_at))+'</p>'
+ +(x.total?'<div class="histBar"><i style="width:'+pct+'%"></i><span>'+bn(pct)+'%</span></div>':'')
+ +'<div class="histBtns"><a class="btn gold histResume" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">পড়া চালিয়ে যান</a>'
+ +'<button type="button" class="histDel" onclick="histDelete(\''+esc(x.slug)+'\')" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'
+ +'</div></article>';
+}
+function renderHistory(items){
+ var el=document.getElementById('histBody');if(!el)return;
+ if(!items.length){
+  el.innerHTML='<div class="histEmpty"><div class="histEmptyIco">📚</div><h3>এখনো কোনো বই পড়া হয়নি</h3><p>বই পড়া শুরু করলেই সম্প্রতি পড়া বইগুলো এখানে হিস্টোরিতে থাকবে, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';return;
+ }
+ el.innerHTML='<div class="histHead"><span>মোট <b>'+bn(items.length)+'</b>টি বই</span><button type="button" class="histClear" onclick="histClearAll()">সব হিস্টোরি মুছুন</button></div><div class="histGrid">'+items.map(histCard).join('')+'</div>';
+}
+function initHistory(){
+ var el=document.getElementById('histBody');if(!el)return;
+ fetch('/api/member/me').then(function(r){return r.json()}).then(function(me){
+  if(!me||!me.loggedIn){
+   el.innerHTML='<div class="memCard" style="margin:0 auto"><h2>হিস্টোরি দেখতে লগইন করুন</h2><p class="memSub">সদস্য অ্যাকাউন্ট ফ্রি — লগইন করলেই আপনার পড়া বইয়ের হিস্টোরি এখানে দেখতে পাবেন, ইনশাআল্লাহ।</p>'
+   +'<p><a class="btn gold memBtn" href="/login?next='+encodeURIComponent('/history')+'">লগইন করুন</a></p>'
+   +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup?next='+encodeURIComponent('/history')+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></div>';return;
+  }
+  fetch('/api/member/history').then(function(r){return r.json()}).then(function(d){
+   var server=(d&&d.items)||[],bySlug={};
+   server.forEach(function(x){bySlug[x.slug]=x});
+   histLocal().forEach(function(x){var s=bySlug[x.slug];if(!s||(x.updated_at||0)>(s.updated_at||0))bySlug[x.slug]=x});
+   var items=Object.keys(bySlug).map(function(k){return bySlug[k]}).sort(function(a,b){return (b.updated_at||0)-(a.updated_at||0)});
+   histSaveLocal(items);renderHistory(items);
+  }).catch(function(){renderHistory(histLocal())});
+ }).catch(function(){renderHistory(histLocal())});
+}
+window.histDelete=function(slug){
+ histSaveLocal(histLocal().filter(function(x){return x.slug!==slug}));
+ fetch('/api/member/history/'+encodeURIComponent(slug),{method:'DELETE'}).catch(function(){});
+ renderHistory(histLocal());
+};
+window.histClearAll=function(){
+ if(!confirm('সব পড়ার হিস্টোরি মুছে ফেলবেন?'))return;
+ histSaveLocal([]);
+ fetch('/api/member/history',{method:'DELETE'}).catch(function(){});
+ renderHistory([]);
+};
+
 /* ----- PDF reader (pdf.js, lazy-loaded only on /read) ----- */
-var RD={doc:null,page:1,total:0,zoom:1,rendering:false,pending:null,slug:''};
+var RD={doc:null,page:1,total:0,zoom:1,rendering:false,pending:null,slug:'',title:'',cover:''};
 function readPage(){
  var slug='';try{slug=new URLSearchParams(location.search).get('book')||''}catch(e){}
  RD.slug=slug;
@@ -546,6 +660,7 @@ function initReader(){
    return;
   }
   if(!x.d.ok){readerFail('<div class="card" style="text-align:center"><p>'+esc(x.d.error||'বই লোড করা যায়নি')+'</p><p><a class="btn" href="/publications/'+esc(slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');return}
+  RD.title=x.d.book.title;RD.cover=x.d.book.cover||imgFor({slug:slug});
   document.getElementById('readerBookTitle').textContent=x.d.book.title;
   document.getElementById('readerMember').textContent='পড়ছেন: '+(x.d.member?x.d.member.name:'');
   document.getElementById('readerBack').href='/publications/'+slug;
@@ -559,7 +674,7 @@ function loadPdf(url){
   return pdfjs.getDocument({url:url,withCredentials:true}).promise;
  }).then(function(doc){
   RD.doc=doc;RD.total=doc.numPages;
-  var saved=1;try{saved=parseInt(localStorage.getItem('dhifb-read-'+RD.slug))||1}catch(e){}
+  var saved=1;try{saved=parseInt(new URLSearchParams(location.search).get('page'))||parseInt(localStorage.getItem('dhifb-read-'+RD.slug))||1}catch(e){}
   RD.page=Math.min(Math.max(1,saved),RD.total);
   document.getElementById('readerLoad').style.display='none';
   document.getElementById('readerMain').style.display='';
@@ -594,7 +709,7 @@ function renderReaderPage(){
   document.getElementById('readerPageInput').value=RD.page;
   document.getElementById('readerPageInfo2').innerHTML='পৃষ্ঠা <b>'+bn(RD.page)+'</b> / <b>'+bn(RD.total)+'</b>';
   document.getElementById('readerZoomVal').textContent=bn(Math.round(RD.zoom*100))+'%';
-  try{localStorage.setItem('dhifb-read-'+RD.slug,String(RD.page))}catch(e){}
+  recordHistory(RD.slug,RD.title,RD.cover,RD.page,RD.total);
   if(RD.pending!=null){var p=RD.pending;RD.pending=null;if(p!==RD.page){RD.page=p;renderReaderPage()}}
  }).catch(function(){RD.rendering=false});
 }
@@ -622,6 +737,7 @@ function skeletonHtml(path){var parts=(path||'/').split('/').filter(Boolean);var
  else{body='<div class="skelHead">'+L('gold w30 center')+L('title w50 center')+'</div><div class="skelGrid">';for(i=0;i<6;i++)body+='<div class="skelCard"><div class="skelImg"></div>'+L('title w80')+L('w70')+L('short')+'<div class="skelBtn"></div></div>';body+='</div>'}
  return '<span class="skelSr" role="status">লোড হচ্ছে…</span><div class="skelWrap" aria-hidden="true">'+hero+'<section><div class="wrap">'+body+'</div></section></div>'}
 
+function syncBottomBar(path){var u=document.getElementById('bbUser'),hst=document.getElementById('bbHistory');if(u)u.classList.toggle('on',['/login','/signup','/forgot-password'].indexOf(path)>=0);if(hst)hst.classList.toggle('on',path==='/history'||path==='/read')}
 function render(){
  var path=location.pathname.replace(/\/$/,'')||'/';
  document.querySelectorAll('.menu a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===path)});
@@ -685,11 +801,14 @@ function render(){
  else if(path==='/signup')h=signupPage();
  else if(path==='/forgot-password')h=forgotPage();
  else if(path==='/read')h=readPage();
+ else if(path==='/history')h=historyPage();
  else if(path==='/privacy')h=simplePage('গোপনীয়তা নীতি','','<div class="card"><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ ওয়েবসাইট ব্যবহারকারীদের ব্যক্তিগত তথ্যের গোপনীয়তাকে সম্মান করে। যোগাযোগ, অনুদান ও স্বেচ্ছাসেবী ফরমে দেওয়া তথ্য শুধুমাত্র প্রতিষ্ঠানের কাজে ব্যবহার করা হবে এবং তৃতীয় পক্ষের কাছে বিক্রি বা হস্তান্তর করা হবে না।</p></div>');
  else if(path==='/terms')h=simplePage('শর্তাবলি','','<div class="card"><p>এই ওয়েবসাইটের লেখা, ছবি ও প্রকাশনা প্রতিষ্ঠানের অনুমতি ছাড়া বাণিজ্যিক কাজে ব্যবহার করা যাবে না। দ্বীনি প্রচারের উদ্দেশ্যে সূত্র উল্লেখ করে শেয়ার করা যাবে।</p><h3>অনুদান ফেরত নীতি</h3><p>ভুলবশত অনুদান পাঠালে ৭ দিনের মধ্যে প্রমাণসহ যোগাযোগ করলে যাচাই সাপেক্ষে ফেরতের ব্যবস্থা করা হবে।</p></div>');
  else h=simplePage('পেজ পাওয়া যায়নি (404)','','<div class="card" style="text-align:center"><div style="font-size:64px">🕌</div><p>আপনি যে পেজটি খুঁজছেন তা পাওয়া যায়নি।</p><a class="btn" href="/">হোমে ফিরুন</a></div>');
  app.innerHTML=h;observeReveals();
  if(path==='/read')initReader();
+ if(path==='/history')initHistory();
+ syncBottomBar(path);
 }
 var ADMIN_TABLES={services:['title','description','content','icon','link','serial','image'],activities:['title','description','content','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','content','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','content','pdf','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
 var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
