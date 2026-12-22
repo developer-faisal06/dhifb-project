@@ -586,7 +586,6 @@ function admShell(){
  +'<span class="admProfileMenu" id="admProfileMenu"><span class="admProfileHead"><b id="admProfileName">'+esc(adminUser)+'</b><small id="admProfileEmail">অ্যাডমিন</small></span>'
  +'<button type="button" onclick="admOpenProfile()">✏️ Edit Profile</button>'
  +'<button type="button" onclick="admOpenProfile()">⚙️ Profile Settings</button>'
- +'<button type="button" onclick="admCloseProfileMenu();adminLoad(\'settings\')">🛠️ Settings</button>'
  +'<button type="button" class="danger" onclick="adminLogout()">🚪 Logout</button></span></span></div>'
  +'<div class="admContent" id="adminMain"><div class="admSkel"></div><div class="admSkel" style="height:130px"></div></div></div></div>'
  +'<nav class="admBottom" aria-label="অ্যাডমিন নেভিগেশন">'
@@ -768,16 +767,17 @@ var ADM_FIELD_LABEL={title:'শিরোনাম',slug:'স্লাগ (ইং
 var ADM_FIELD_HINT={slug:'খালি রাখলে শিরোনাম থেকে নিজে তৈরি হবে',image:'যেমন: /img/winter.webp',cover:'যেমন: /img/tinoti-cover.webp',photo:'যেমন: /img/director.webp',status:'যেমন: চলমান / পরিকল্পনাধীন / সম্পন্ন',date:'যেমন: ২০২৬-১২-২০'};
 
 /* ===== Admin image upload (device file -> compress -> D1 media) ===== */
-function admImgKind(tab,c){if(c==='photo')return 'square';if(tab==='settings'&&c==='about_intro_image')return 'portrait';if(tab==='settings'&&(c==='logo_image'||c==='developer_image'||c==='director_photo'))return 'square';return 'card'}
+function admImgKind(tab,c){if(c==='og_image')return 'og';if(c==='favicon_image')return 'favicon';if(c==='logo_image')return 'logo';if(c==='photo'||c==='developer_image'||c==='director_photo')return 'square';if(c==='about_intro_image')return 'portrait';return 'card'}
+function admImgHint(kind){return kind==='og'?'প্রয়োজনীয় সাইজ: ১২০০×৬৩০ (OG শেয়ার ছবি)':kind==='favicon'?'প্রয়োজনীয় সাইজ: ১:১ বর্গ, ৫১২×৫১২':kind==='logo'?'প্রয়োজনীয় সাইজ: ১:১ বর্গ, ৭২০×৭২০ (লোগো)':kind==='square'?'প্রয়োজনীয় সাইজ: ১:১ বর্গ, ৭২০×৭২০':kind==='portrait'?'প্রয়োজনীয় সাইজ: পোর্ট্রেট, ৭৬০×১১১১':'প্রয়োজনীয় সাইজ: ৪:৩, ৯৬০×৭২০ (কার্ড ছবি)'}
 function admUploadHtml(tab,c,value){
  var kind=admImgKind(tab,c);
  return '<div class="admUpload" data-kind="'+kind+'">'
- +'<span class="admUploadPrev">'+(value?'<img src="'+esc(value)+'" alt="">':'<span class="admUploadEmpty">🖼️<small>ছবি নেই</small></span>')+'</span>'
+ +'<span class="admUploadPrev kind-'+kind+'">'+(value?'<img src="'+esc(value)+'" alt="">':'<span class="admUploadEmpty">🖼️<small>ছবি নেই</small></span>')+'</span>'
  +'<span class="admUploadMain"><span class="admUploadBtns">'
- +'<label class="admBtn sm gold admUploadPick">📤 ডিভাইস থেকে ছবি তুলুন<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onchange="admUploadFile(this)"></label>'
- +'<button type="button" class="admBtn sm danger" onclick="admUploadRemove(this)">ছবি সরান</button></span>'
+ +'<label class="admBtn sm gold admUploadPick">📤 আপলোড করুন<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onchange="admUploadFile(this)"></label>'
+ +'<button type="button" class="admBtn sm danger admUploadDel" onclick="admUploadRemove(this)" aria-label="ছবি সরান" title="ছবি সরান">🗑</button></span>'
  +'<input class="admUploadUrl" name="'+c+'" value="'+esc(value||'')+'" placeholder="অথবা ছবির লিংক বসান" oninput="admUploadUrlSync(this)">'
- +'<small class="admUploadHint">'+(kind==='card'?'ছবি নিজে ৪:৩ কার্ড সাইজে সাজিয়ে সংরক্ষণ হবে':kind==='portrait'?'ছবি নিজে পোর্ট্রেট সাইজে সাজিয়ে সংরক্ষণ হবে':'ছবি নিজে বর্গাকার সাইজে সাজিয়ে সংরক্ষণ হবে')+'</small>'
+ +'<small class="admUploadHint">'+admImgHint(kind)+' — এই মাপের ছবি আপলোড করুন</small>'
  +'<small class="admUploadStatus"></small></span></div>';
 }
 window.admUploadUrlSync=function(inp){var w=inp.closest('.admUpload');if(!w)return;var prev=w.querySelector('.admUploadPrev');
@@ -791,13 +791,13 @@ function admCompressImage(file,kind){
  return new Promise(function(resolve,reject){
   var img=new Image();var url=URL.createObjectURL(file);
   img.onload=function(){URL.revokeObjectURL(url);
-   var W=kind==='card'?960:kind==='portrait'?760:720;
-   var H=kind==='card'?720:kind==='portrait'?1111:720;
+   var W=kind==='card'?960:kind==='portrait'?760:kind==='og'?1200:kind==='favicon'?512:720;
+   var H=kind==='card'?720:kind==='portrait'?1111:kind==='og'?630:kind==='favicon'?512:720;
    var cv=document.createElement('canvas');cv.width=W;cv.height=H;
    var ctx=cv.getContext('2d');
-   if(kind==='square'){
-     var side=Math.min(img.width,img.height);
-     ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,W,H);
+   if(kind==='logo'||kind==='favicon'){
+     var sc0=Math.min(W/img.width,H/img.height);
+     ctx.drawImage(img,(W-img.width*sc0)/2,(H-img.height*sc0)/2,img.width*sc0,img.height*sc0);
    }else{
      /* blurred cover background + full image contained (no important crop) */
      var sc=Math.max(W/img.width,H/img.height);
@@ -855,9 +855,9 @@ function admFieldHtml(tab,c){
  if(tab==='news'&&c==='status')hint='published = প্রকাশিত, draft = খসড়া';
  var wide=(c==='description'||c==='content'||c==='summary'||c==='title'||c==='goal_label'||c==='duty'||c==='link');
  var input;
- if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— PDF আপলোড করুন (সর্বোচ্চ ৯৫০KB), থাকলে ওয়েবসাইটে ডাউনলোড বাটন দেখাবে</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 PDF আপলোড করুন<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger" onclick="admRemovePdf(this)">PDF সরান</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
+ if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— PDF আপলোড করুন (সর্বোচ্চ ৯৫০KB), থাকলে ওয়েবসাইটে ডাউনলোড বাটন দেখাবে</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 PDF আপলোড<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger admUploadDel" onclick="admRemovePdf(this)" aria-label="PDF সরান" title="PDF সরান">🗑</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
  if(c==='image'||c==='cover'||c==='photo')return '<div class="admField wide"><label>'+esc(label)+' <small>— ডিভাইস থেকে আপলোড করুন অথবা লিংক বসান</small></label>'+admUploadHtml(tab,c,'')+'</div>';
- if(c==='description'||c==='content'||c==='summary')input='<textarea name="'+c+'" rows="'+(c==='content'?6:3)+'" placeholder="'+esc(label)+' লিখুন"></textarea>';
+ if(c==='description'||c==='content'||c==='summary')input='<textarea name="'+c+'" rows="'+(c==='content'?12:6)+'" maxlength="200000" placeholder="'+esc(label)+' লিখুন (৫,০০০–৭,০০০ শব্দ পর্যন্ত লেখা যাবে)"></textarea>';
  else if(c==='goal_amount'||c==='collected_amount'||c==='serial')input='<input name="'+c+'" type="number" min="0" inputmode="numeric" placeholder="0">';
  else input='<input name="'+c+'" placeholder="'+esc(label)+' লিখুন">';
  return '<div class="admField'+(wide?' wide':'')+'"><label>'+esc(label)+(hint?' <small>— '+esc(hint)+'</small>':'')+'</label>'+input+'</div>';
@@ -977,7 +977,7 @@ function admSettings(main,rows){
   +g[3].map(function(f){seen[f[0]]=1;var v=vals[f[0]]==null?'':vals[f[0]];
    var long=(f[0]==='appeal_1'||f[0]==='appeal_2'||f[0]==='appeal_3'||f[0]==='youth_library'||f[0]==='bank'||f[0]==='director_message'||f[0]==='footer_about'||f[0]==='address'||f[0]==='site_name'||f[0]==='slogan'||f[0]==='hero_title'||f[0]==='director_title'||f[0].indexOf('about_')===0||f[0]==='hero_subtitle'||f[0]==='marquee_text'||f[0]==='seo_title'||f[0]==='seo_description'||f[0]==='footer_copyright');
    if(/_image$|_photo$/.test(f[0]))return '<div class="admField wide"><label>'+f[1]+'</label>'+admUploadHtml('settings',f[0],v)+'</div>';
-   return '<div class="admField'+(long?' wide':'')+'"><label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="'+(f[0]==='director_message'?5:2)+'">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')+'</div>'}).join('')
+   return '<div class="admField'+(long?' wide':'')+'"><label>'+f[1]+'</label>'+(long?'<textarea name="'+f[0]+'" rows="'+(f[0]==='director_message'?8:4)+'" maxlength="200000">'+esc(v)+'</textarea>':'<input name="'+f[0]+'" value="'+esc(v)+'">')+'</div>'}).join('')
   +'</div></div>'}).join('');
 
  var socRows=[];try{socRows=JSON.parse(vals.social_links||'[]')}catch(e){socRows=[]}
