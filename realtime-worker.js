@@ -32,6 +32,7 @@ export class Hub {
         if (!att) continue;
         const ok = b.target === "admin" ? att.role === "admin"
           : b.target === "member" ? (att.role === "member" && att.memberId === Number(b.memberId))
+          : b.target === "members" ? att.role === "member"
           : false;
         if (!ok) continue;
         try { ws.send(msg); sent++; } catch (e) {}
