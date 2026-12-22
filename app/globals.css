@@ -2238,3 +2238,99 @@ body.readerOpen{overflow:hidden!important}
 .admMemberPhoto{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #C9A227;flex:0 0 auto;background:#fff}
 .admMemberPhoto.lg{width:58px;height:58px}
 @media(max-width:560px){.profPhotoRow{align-items:flex-start}.profPhoneRow{flex-direction:column}.profOtpBtn{width:100%}}
+
+/* ===== nav hover Design 15: Border Draw Around (2026-12-22) ===== */
+@media(min-width:901px){
+ .menu a:not(.btn):not(.adminPanelLink){
+  position:relative;border-radius:10px;font-weight:700;color:#17352a;
+  background-color:transparent;box-shadow:none;transform:none;
+  background-image:
+   linear-gradient(#C9A227,#C9A227),
+   linear-gradient(#C9A227,#C9A227),
+   linear-gradient(#C9A227,#C9A227),
+   linear-gradient(#C9A227,#C9A227);
+  background-repeat:no-repeat;
+  background-position:top left,top right,bottom right,bottom left;
+  background-size:0 2.5px,2.5px 0,0 2.5px,2.5px 0;
+  transition:color .3s ease,background-color .3s ease,
+   background-size .075s linear .225s,
+   background-size .075s linear .15s,
+   background-size .075s linear .075s,
+   background-size .075s linear 0s;
+ }
+ .menu a:not(.btn):not(.adminPanelLink):hover,
+ .menu a:not(.btn):not(.adminPanelLink):focus-visible,
+ .menu a:not(.btn):not(.adminPanelLink).on{
+  color:#065F46;font-weight:700;background-color:rgba(255,251,235,.65);
+  box-shadow:none;transform:none;
+  background-size:100% 2.5px,2.5px 100%,100% 2.5px,2.5px 100%;
+ }
+ .menu a:not(.btn):not(.adminPanelLink):hover,
+ .menu a:not(.btn):not(.adminPanelLink):focus-visible{
+  transition:color .3s ease,background-color .3s ease,
+   background-size .075s linear 0s,
+   background-size .075s linear .075s,
+   background-size .075s linear .15s,
+   background-size .075s linear .225s;
+ }
+ .menu a:not(.btn):not(.adminPanelLink).on{transition:color .3s ease,background-color .3s ease}
+ .menu a:not(.btn):not(.adminPanelLink):focus-visible{outline:2px solid rgba(201,162,39,.55);outline-offset:2px}
+}
+@media(prefers-reduced-motion:reduce){
+ .menu a:not(.btn):not(.adminPanelLink){transition:none!important}
+}
+
+/* ===== user dashboard responsive fix (2026-12-22) ===== */
+.acctPanel,.acctMain,.acctSide,.acctPane{min-width:0;max-width:100%}
+.acctMain img{max-width:100%}
+.acctHistRow{min-width:0}
+.acctHistRow>span:nth-child(2){flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.acctHistRow b{overflow-wrap:break-word}
+.acctHistRow small{white-space:normal;overflow-wrap:break-word}
+.acctDonMain{flex:1 1 150px;min-width:0}
+.acctDonMain b{white-space:nowrap}
+.acctDonMeta{flex:2 1 180px;min-width:0}
+.acctDonMeta span{overflow-wrap:anywhere}
+.acctDonStatus{margin-left:auto}
+.acctProfile b,.acctProfile small{overflow-wrap:break-word}
+.acctPaneT{overflow-wrap:break-word}
+.acctDonForm,.profForm,.acctPwForm{max-width:100%}
+.acctDonForm input,.acctDonForm select,.profForm input,.profForm select,.profForm textarea,.acctPwForm input{box-sizing:border-box;min-width:0}
+@media(max-width:900px){
+ .acctSide{padding:10px}
+ .acctProfile{padding:9px 12px;margin-bottom:9px;gap:10px;border-radius:16px}
+ .acctProfile .sheetAvatar,.acctProfile .acctAvatarImg,.acctGuestProfile .memLogo{width:44px;height:44px;flex:0 0 44px;font-size:20px}
+ .acctProfile b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .acctProfile small{margin:1px 0 0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .acctProfile .sheetMemberBadge{display:none}
+ .acctNav{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:2px}
+ .acctNavBtn{scroll-snap-align:start;min-height:46px}
+ .acctPaneT{font-size:22px}
+}
+@media(max-width:560px){
+ .acctMain{padding:18px 13px}
+ .acctHistCover{width:62px}
+ .acctHistRow{gap:10px;padding:10px}
+ .histDel{flex:0 0 44px}
+ .acctDonRow{gap:9px;padding:12px}
+ .acctDonMain{flex:1 1 120px}
+ .acctDonMeta{flex:1 1 100%;order:3}
+ .acctDonStatus{order:2}
+ .acctDonTotal{padding:15px 16px}
+ .profPhotoRow{gap:12px;padding:12px}
+ .profPhotoPrev{width:72px;height:72px}
+ .acctContinueCover{width:100%}
+ .btn{white-space:normal;text-align:center}
+}
+@media(min-width:701px) and (max-width:900px){
+ .acctPanel{max-width:720px;margin:0 auto}
+ .acctDonForm,.profForm,.acctPwForm{max-width:560px}
+}
+.acctMain .num,.acctSide .num{display:inline}
+.profSaveState{min-height:24px;font-weight:800;color:#5b6b62;font-size:14.5px;padding:2px 2px 8px}
+.profSaveState.ok{color:#065F46}.profSaveState.err{color:#b3261e}
+.profForm{gap:6px}.profForm label{margin-top:7px;font-size:15px}
+.profForm input,.profForm select,.profForm textarea{padding:11px 13px}
+.profCompleteBox{padding:12px 14px;margin-bottom:12px}
+.profPhotoRow{padding:11px 12px}
+.acctProfile small{margin-bottom:0}
