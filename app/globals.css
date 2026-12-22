@@ -1665,3 +1665,109 @@ body.homeMode .heroBtns{margin-top:22px}
 .projPctIn{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#fff;font-weight:900;font-size:13.5px;line-height:1;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:2}
 @media(max-width:768px){.projCard .projBar{height:26px}.projPctIn{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.projCard .projBar i,.projCard .projBar i::after{animation:none}}
+
+/* ===== services Design 2I light timeline (2026-12-22, Noman) ===== */
+.svcTlSec .secHead .kicker{display:inline-block;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#043f2e;border:1.5px solid #C9A227;border-radius:999px;padding:7px 20px;font-weight:800;letter-spacing:.3px;box-shadow:0 4px 14px rgba(201,162,39,.28);white-space:nowrap}
+.svcTl{display:grid;grid-template-columns:1fr 44px 1fr;background:linear-gradient(165deg,#fffef8,#fffdf2 55%,#fdf6dd);border:1.5px solid rgba(201,162,39,.65);border-radius:28px;padding:14px 26px;box-shadow:0 18px 40px rgba(4,63,46,.10)}
+.svcTlCol{position:relative}
+.svcTlCol::before{content:"";position:absolute;left:27px;top:40px;bottom:40px;width:3px;border-radius:3px;background:linear-gradient(180deg,#C9A227,#065F46 55%,#C9A227);transform-origin:top}
+html.js-anim .svcTl:not(.in) .svcTlCol::before{transform:scaleY(0)}
+html.js-anim .svcTl.in .svcTlCol::before{animation:svcLineDraw 1.5s ease both}
+@keyframes svcLineDraw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.svcTlRow{position:relative;display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1.5px dashed rgba(201,162,39,.55)}
+.svcTlCol:last-child .svcTlRow:last-child{border-bottom:0}
+.svcTlNum{position:relative;z-index:1;flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#0a7a5c,#043f2e);border:2.5px solid #C9A227;color:#f5d67b;font-weight:900;font-size:17px;box-shadow:0 8px 18px rgba(6,95,70,.30)}
+html.js-anim .svcTl.in .svcTlNum{animation:svcNumPop .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d,0ms)}
+@keyframes svcNumPop{from{transform:scale(.4)}to{transform:scale(1)}}
+.svcTlTitle{flex:1;min-width:0;margin:0;color:#12352a;font-size:16.5px;font-weight:800;line-height:1.5;min-height:3em;display:flex;align-items:center}
+.svcTlBtn{flex:0 0 auto;white-space:nowrap;background:linear-gradient(145deg,#0a7a5c,#043f2e);color:#fff;font-weight:800;font-size:14px;line-height:1;padding:12px 18px;border-radius:999px;border:1.5px solid rgba(201,162,39,.7);box-shadow:0 8px 18px rgba(6,95,70,.28);text-decoration:none;transition:transform .25s ease,box-shadow .25s ease}
+.svcTlBtn:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(6,95,70,.36)}
+.svcTlDivider{position:relative}
+.svcTlDivider::before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:3px;transform:translateX(-50%);border-radius:3px;background:linear-gradient(180deg,transparent,#C9A227 12%,#f5d67b 50%,#C9A227 88%,transparent);box-shadow:0 0 12px rgba(201,162,39,.55)}
+.svcTlDia{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(145deg,#fff9de,#f5d67b);border:2.5px solid #C9A227;border-radius:4px;box-shadow:0 4px 12px rgba(146,112,12,.35)}
+.svcTlDia.sm{width:12px;height:12px}
+.svcTlDia.top{top:2px}.svcTlDia.bot{top:auto;bottom:-4px}
+@media(min-width:861px){.svcTlCol:first-child .svcTlRow:last-child{border-bottom:0}}
+@media(max-width:860px){
+ .svcTl{grid-template-columns:1fr;padding:8px 16px;border-radius:24px}
+ .svcTlDivider{display:none}
+ .svcTlCol::before{left:23px;top:36px;bottom:36px}
+ .svcTlRow{gap:11px;padding:11px 2px}
+ .svcTlNum{flex-basis:40px;width:40px;height:40px;font-size:15px}
+ .svcTlTitle{font-size:12px;font-weight:800;line-height:1.55;min-height:3.1em}
+ .svcTlBtn{font-size:12px;padding:10px 14px}
+}
+@media(prefers-reduced-motion:reduce){.svcTlCol::before,.svcTlNum{animation:none!important;transform:none!important}.svcTlBtn{transition:none}}
+.svcTlSecKicker{display:inline-block;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#043f2e;border:1.5px solid #C9A227;border-radius:999px;padding:7px 20px;font-weight:800;box-shadow:0 4px 14px rgba(201,162,39,.28);white-space:nowrap}
+.svcTlRel{grid-template-columns:1fr;max-width:860px;margin:0 auto}
+
+/* ===== admin redesign: list + popup form (2026-12-22, Noman) ===== */
+.admPageHead{flex-wrap:nowrap}
+.admHeadTxt{flex:1;min-width:0}
+.admPageHead h2,.admPageHead p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admAddBtn{flex:0 0 auto;margin-left:auto;white-space:nowrap}
+.admCard img.admThumb,.admProj img{aspect-ratio:4/3;object-fit:contain;object-position:center;background:#F7EFDA}
+.admModalWrap{position:fixed;inset:0;z-index:120;display:none}
+.admModalWrap.open{display:block}
+.admModalBg{position:absolute;inset:0;background:rgba(3,40,29,.55);backdrop-filter:blur(3px)}
+.admModal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#FFFDF7;border:1.5px solid #C9A227;border-radius:26px;box-shadow:0 30px 70px rgba(3,40,29,.45);overflow:hidden;animation:admModalIn .28s cubic-bezier(.22,1,.36,1)}
+@keyframes admModalIn{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.admModal form{display:flex;flex-direction:column;min-height:0}
+.admModalHead{display:flex;align-items:center;gap:13px;padding:18px 20px 12px;border-bottom:1px dashed var(--line)}
+.admModalHead .admPHIco{width:50px;height:50px;flex:0 0 50px;border-radius:16px;display:grid;place-items:center;color:#332600;background:linear-gradient(145deg,#F2D06B,#C9A227);box-shadow:0 11px 24px rgba(146,112,12,.35)}
+.admModalHead .admPHIco svg{width:25px;height:25px}
+.admModalHead h3{font-family:'Noto Serif Bengali',serif;font-size:21px;color:var(--deep);margin:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admModalHead p{margin:0;color:var(--mut);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admModalClose{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--deep);font-size:17px;font-weight:900;cursor:pointer}
+.admModalBody{overflow-y:auto;padding:4px 20px 18px;min-height:0}
+.admModalFoot{display:flex;align-items:center;gap:11px;padding:14px 20px;border-top:1px dashed var(--line);background:#FFF9EA}
+.admModalFoot .admBtn{min-height:50px;padding:0 24px;font-size:16px;white-space:nowrap}
+.admModalFootSpacer{flex:1}
+.admModal .msg{margin:12px 20px 0}
+@media(max-width:860px){
+ .admPageHead{gap:10px}
+ .admPageHead .admPHIco{width:48px;height:48px;flex-basis:48px;border-radius:16px}
+ .admPageHead h2{font-size:21px}
+ .admPageHead p{font-size:13px}
+ .admPageHead .admBtn{width:auto;margin-left:auto}
+ .admAddBtn{padding:0 16px;min-height:46px}
+ .admModal{width:calc(100vw - 16px);max-height:calc(100dvh - 20px);border-radius:22px}
+ .admModalHead{padding:14px 14px 10px}
+ .admModalBody{padding:2px 14px 14px}
+ .admModalFoot{padding:12px 14px;gap:8px}
+ .admModalFoot .admBtn{padding:0 17px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.admModal{animation:none}}
+/* service detail related: no double wrap padding */
+.svcRelSec>.wrap{padding:0}
+/* popup near full-display, sticky head/foot */
+.admModal{width:min(920px,calc(100vw - 16px));height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+.admModalHead,.admModalFoot{flex:0 0 auto}
+.admModalBody{flex:1}
+@media(max-width:860px){.admModal{width:calc(100vw - 10px);height:calc(100dvh - 10px);max-height:calc(100dvh - 10px)}}
+/* admin home compact stats */
+.admStats{gap:10px;margin:14px 0 4px}
+.admStat{padding:12px 13px 11px;border-radius:18px}
+.admStat .admStatIco{width:38px;height:38px;border-radius:13px;margin-bottom:7px}
+.admStat .admStatIco svg{width:20px;height:20px}
+.admStat .admStatNum{font-size:27px;line-height:1.1}
+.admStat .admStatName{font-size:15px}
+.admStat .admStatSub{font-size:12.5px;line-height:1.4}
+.admMiniStats{gap:10px;margin-top:10px}
+.admMini{padding:11px 13px;border-radius:17px;gap:10px}
+.admMini .admStatIco{width:38px;height:38px;flex-basis:38px;border-radius:13px}
+.admMini .admStatIco svg{width:20px;height:20px}
+.admMini b{font-size:17px}
+.admMini small{font-size:12.5px}
+@media(max-width:860px){.admStats{gap:9px}.admStat{padding:11px 12px 10px}.admStat .admStatNum{font-size:24px}}
+.admProfileWrap{position:relative;display:inline-flex}
+.admTopAvatar{border:0;cursor:pointer;padding:0;overflow:hidden}
+.admTopAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+.admProfileMenu{position:absolute;right:0;top:calc(100% + 10px);width:240px;background:#FFFDF7;border:1.5px solid #C9A227;border-radius:20px;box-shadow:0 24px 50px rgba(4,63,46,.28);padding:8px;display:none;z-index:90}
+.admProfileMenu.open{display:block;animation:admModalIn .22s ease}
+.admProfileHead{display:block;padding:10px 12px;border-bottom:1px dashed var(--line);margin-bottom:6px}
+.admProfileHead b{display:block;color:var(--deep);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admProfileHead small{color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.admProfileMenu button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:none;padding:12px;border-radius:13px;font-family:inherit;font-size:15.5px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+.admProfileMenu button:hover{background:#ECFDF5}
+.admProfileMenu button.danger{color:#B91C1C}
