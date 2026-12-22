@@ -1080,6 +1080,25 @@ function admFieldHtml(tab,c){
 }
 function admCardHtml(tab,r,i){
  var search=esc(Object.keys(r).map(function(k){return r[k]==null?'':String(r[k])}).join(' ').toLowerCase());
+ if(tab==='gallery'){
+  var gsrc=r.image||'/img/logo.webp',gth=admThumb(gsrc),gtitle=r.title||('#'+r.id);
+  var gimg='<img class="admGalBlur" src="'+esc(gth)+'" alt="" aria-hidden="true" loading="lazy" onerror="this.onerror=null;this.src=\''+esc(gsrc)+'\'">'
+   +'<img class="admGalImg" src="'+esc(gth)+'" alt="'+esc(gtitle)+'" loading="lazy" onerror="this.onerror=null;this.src=\''+esc(gsrc)+'\'">';
+  return '<article class="admCard admGalTile" data-search="'+search+'">'+gimg
+   +'<span class="admGalActions">'
+   +'<button type="button" class="admGalBtn edit" onclick="editRow('+Number(r.id)+')" aria-label="এডিট" title="এডিট">'+admIco('edit')+'</button>'
+   +'<button type="button" class="admGalBtn del" onclick="delRow('+Number(r.id)+')" aria-label="মুছুন" title="মুছুন">'+admIco('trash')+'</button>'
+   +'</span><h4 class="admGalTitle">'+esc(gtitle)+'</h4></article>';
+ }
+ if(tab==='committee'){
+  var cname=r.name||('#'+r.id),cdesc=[r.designation,r.duty].filter(Boolean).join(' • ');
+  var cimg=r.photo?('<img class="admComBlur" src="'+esc(admThumb(r.photo))+'" alt="" aria-hidden="true" loading="lazy" onerror="this.onerror=null;this.src=\''+esc(r.photo)+'\'"><img class="admComImg" src="'+esc(admThumb(r.photo))+'" alt="'+esc(cname)+'" loading="lazy" onerror="this.onerror=null;this.src=\''+esc(r.photo)+'\'">')
+   :'<span class="admComAva" style="background:'+ADM_AVA[(i||0)%ADM_AVA.length]+'">'+esc(String(cname).trim().charAt(0)||'?')+'</span>';
+  return '<article class="admCard admComCard" data-search="'+search+'"><span class="admComMedia">'+cimg+'</span>'
+   +'<span class="admComBody"><h4 class="admComTitle">'+esc(cname)+'</h4><span class="admComDesc">'+esc(cdesc)+'</span>'
+   +'<span class="admComFoot"><button type="button" class="admBtn sm admComBtn" onclick="editRow('+Number(r.id)+')">'+admIco('edit')+' এডিট</button>'
+   +'<button type="button" class="admBtn sm danger admComBtn" onclick="delRow('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button></span></span></article>';
+ }
  var head='';
  if(tab==='projects'||tab==='news'||tab==='publications')head=admImg(imgFor(r),r.title,'admThumb');
  else if(tab==='gallery')head=admImg(r.image||'/img/logo.webp',r.title,'admThumb');
@@ -1253,7 +1272,7 @@ function admListPage(main,tab,rows){
   +(cols?'<button class="admBtn gold admAddBtn" onclick="admOpenForm()">＋ যোগ করুন</button>':'')+'</div>';
  if(rows.length>3)h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="খুঁজুন…" oninput="admFilter(this.value)" aria-label="খুঁজুন"></div>';
  if(rows.length){
-  h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){return admCardHtml(tab,r,i)}).join('')+'</div>'
+  h+='<div class="admCards'+(tab==='gallery'?' admGalGrid':tab==='committee'?' admComGrid':'')+'" id="admCards">'+rows.map(function(r,i){return admCardHtml(tab,r,i)}).join('')+'</div>'
    +'<div class="admEmpty" id="admNoMatch" style="display:none;margin-top:16px"><b>কিছু পাওয়া যায়নি</b>অন্য শব্দ দিয়ে খুঁজে দেখুন।</div>';
  }else{
   h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco(admTabIcon(tab))+'</span><b>কোনো তথ্য নেই</b>'+(cols?'উপরের যোগ করুন বাটনে চাপ দিয়ে প্রথমটি যোগ করুন।':'ওয়েবসাইট থেকে তথ্য এলেই এখানে দেখা যাবে।')+'</div>';
