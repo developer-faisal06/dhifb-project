@@ -1365,6 +1365,47 @@ function loadData(force){var path=location.pathname.replace(/\/$/,'');var full=(
  return fetch(url).then(function(r){return r.json()}).then(function(d){document.body.classList.remove('dataRefreshing');var str=JSON.stringify(d);try{localStorage.setItem(key,str);sessionStorage.setItem('dhifb_site_data_at',String(Date.now()))}catch(e){}var changed=!cached||cached!==str;D=d;applySettings();if(path!=='/admin'){if(changed){window.__DHIFB_PRERENDER__=0;render()}}else observeReveals();
  }).catch(function(){document.body.classList.remove('dataRefreshing');if(!D&&path!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
 
+/* ===== Password eye toggle: automatically on EVERY password field =====
+   Central enhancer + MutationObserver, so future password inputs added
+   anywhere (member, admin, popups) get the eye button automatically. */
+var PW_EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7.5 11-7.5S23 12 23 12s-4 7.5-11 7.5S1 12 1 12z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+var PW_EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 19.5c-7 0-11-7.5-11-7.5a18.6 18.6 0 0 1 4.06-4.94M9.9 5.24A9.5 9.5 0 0 1 12 4.5c7 0 11 7.5 11 7.5a18.4 18.4 0 0 1-2.16 3.19M14.12 14.12A3.2 3.2 0 1 1 9.88 9.88"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+function pwEnhanceOne(input){
+ if(!input||input.dataset.eye||!input.parentNode)return;
+ input.dataset.eye='1';
+ var wrap=document.createElement('span');wrap.className='pwWrap';
+ input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+ var btn=document.createElement('button');btn.type='button';btn.className='pwEye';
+ var what=(input.id==='admSmsApiKey')?'API Key':'পাসওয়ার্ড';
+ btn.setAttribute('aria-label',what+' দেখুন');btn.setAttribute('aria-pressed','false');btn.title=what+' দেখুন';
+ btn.innerHTML=PW_EYE;if(input.disabled)btn.disabled=true;
+ btn.addEventListener('mousedown',function(e){e.preventDefault()});
+ btn.addEventListener('click',function(){
+  if(input.disabled)return;
+  var show=input.type==='password';
+  var ss=null,se=null;try{ss=input.selectionStart;se=input.selectionEnd}catch(e){}
+  input.type=show?'text':'password';
+  btn.innerHTML=show?PW_EYE_OFF:PW_EYE;
+  btn.setAttribute('aria-label',what+(show?' লুকান':' দেখুন'));
+  btn.setAttribute('aria-pressed',show?'true':'false');btn.title=what+(show?' লুকান':' দেখুন');
+  btn.classList.toggle('on',show);
+  input.focus();try{if(ss!=null)input.setSelectionRange(ss,se)}catch(e){}
+ });
+ wrap.appendChild(btn);
+}
+function pwEnhance(root){
+ if(!root)return;
+ if(root.nodeType===1&&root.matches&&root.matches('input[type="password"]'))pwEnhanceOne(root);
+ if(root.querySelectorAll)root.querySelectorAll('input[type="password"]:not([data-eye])').forEach(pwEnhanceOne);
+}
+if('MutationObserver' in window){
+ new MutationObserver(function(muts){muts.forEach(function(m){
+  m.addedNodes.forEach(function(n){if(n.nodeType===1)pwEnhance(n)});
+  if(m.type==='attributes'&&m.target&&m.target.dataset&&m.target.dataset.eye){
+   var b=m.target.parentNode&&m.target.parentNode.querySelector('.pwEye');if(b)b.disabled=!!m.target.disabled}
+ })}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+}
+
 /* bold digits everywhere */
 function boldDigits(root){if(!root)return;var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
  if(!/[0-9০-৯]/.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
@@ -1383,5 +1424,5 @@ function boldAll(){if(boldGuard)return;boldGuard=true;try{boldDigits(document.bo
 if('MutationObserver' in window){var boldTimer=null;var boldPending=[];new MutationObserver(function(muts){if(boldGuard)return;muts.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)boldPending.push(n)})});clearTimeout(boldTimer);boldTimer=setTimeout(function(){var nodes=boldPending;boldPending=[];nodes.forEach(function(n){if(n.isConnected)boldDigits(n)})},350)}).observe(document.body,{childList:true,subtree:true})}
 
 
-export function startSite(){document.documentElement.classList.add('js-anim');boldAll();render();loadData();}
-export function renderSite(){render();if(D)applySettings();boldAll();}
+export function startSite(){document.documentElement.classList.add('js-anim');boldAll();render();pwEnhance(document);loadData();}
+export function renderSite(){render();pwEnhance(document);if(D)applySettings();boldAll();}
