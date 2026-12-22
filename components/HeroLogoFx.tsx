@@ -1,5 +1,6 @@
 "use client";
-/* Hero logo full animation: GSAP entrance/float/tilt/parallax + tsParticles sparkles.
+/* Hero logo FIXED in place (no float/tilt/parallax/movement, Noman 2026-12-22);
+   surrounding ring/halo/orbit/sparkle/particle/glow effects keep animating + tsParticles.
    Libraries are lazy-loaded (dynamic import) only on the home page, only when the
    hero logo exists, and skipped entirely for prefers-reduced-motion. */
 import { useEffect } from "react";
@@ -46,16 +47,15 @@ export default function HeroLogoFx() {
 
       const ctx = gsap.context(() => {
         /* entrance choreography */
-        const tl = gsap.timeline({ defaults: { ease: "back.out(1.6)" } });
-        tl.fromTo(wrap, { opacity: 0, scale: 0.7, rotation: -8, y: 40 },
-            { opacity: 1, scale: 1, rotation: 0, y: 0, duration: 1.15 })
+        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+        tl.fromTo(wrap, { opacity: 0 }, { opacity: 1, duration: 0.9 })
           .fromTo([ring, orbit], { opacity: 0, scale: 0.8 },
             { opacity: 1, scale: 1, duration: 0.9, stagger: 0.12, ease: "power3.out" }, "-=0.7")
           .fromTo(halo, { opacity: 0 }, { opacity: 1, duration: 1.1, ease: "power2.out" }, "-=0.8");
 
-        /* endless float + breathing scale on the logo itself */
+        /* logo itself stays fixed; only its glow pulses */
         if (img) {
-          gsap.to(img, { y: -14, rotation: 1.2, scale: 1.02, duration: 3, ease: "sine.inOut", yoyo: true, repeat: -1 });
+          gsap.set(img, { y: 0, rotation: 0, scale: 1 });
           gsap.to(img, {
             boxShadow:
               "0 34px 74px rgba(0,0,0,.46),0 0 0 10px rgba(201,162,39,.14),0 0 84px rgba(245,214,123,.66)",
@@ -68,27 +68,8 @@ export default function HeroLogoFx() {
         if (orbit) gsap.to(orbit, { rotation: 360, duration: 18, ease: "none", repeat: -1 });
         if (spark) gsap.to(spark, { rotation: -360, duration: 40, ease: "none", repeat: -1 });
 
-        /* scroll parallax */
-        gsap.to(wrap, {
-          y: -34, ease: "none",
-          scrollTrigger: { trigger: wrap, start: "top 70%", end: "bottom top", scrub: 0.6 },
-        });
       }, wrap);
 
-      /* 3D tilt following mouse / touch */
-      gsap.set(wrap, { transformPerspective: 900 });
-      const rX = gsap.quickTo(wrap, "rotationX", { duration: 0.55, ease: "power3.out" });
-      const rY = gsap.quickTo(wrap, "rotationY", { duration: 0.55, ease: "power3.out" });
-      const onMove = (e: PointerEvent) => {
-        const r = wrap.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5;
-        const py = (e.clientY - r.top) / r.height - 0.5;
-        rY(px * 14); rX(-py * 12);
-      };
-      const onLeave = () => { rX(0); rY(0); };
-      wrap.addEventListener("pointermove", onMove);
-      wrap.addEventListener("pointerleave", onLeave);
-      wrap.addEventListener("pointerup", onLeave);
 
       /* tsParticles gold/emerald sparkles around the logo */
       let container: { destroy: () => void; pause: () => void; play: () => void } | undefined;
@@ -150,9 +131,6 @@ export default function HeroLogoFx() {
 
       cleanup = () => {
         io.disconnect();
-        wrap.removeEventListener("pointermove", onMove);
-        wrap.removeEventListener("pointerleave", onLeave);
-        wrap.removeEventListener("pointerup", onLeave);
         container?.destroy();
         ctx.revert();
         delete wrap.dataset.fx;
