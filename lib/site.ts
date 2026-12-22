@@ -1261,8 +1261,8 @@ window.admOpenForm=function(id){
  var first=modal.querySelector('input:not([type=hidden]),textarea,select');if(first)setTimeout(function(){first.focus({preventScroll:true})},80);
 };
 window.admCloseForm=function(){var w=document.getElementById('admModalWrap');if(w){w.classList.remove('open');w.setAttribute('aria-hidden','true')}document.body.style.overflow=''};
-function admRefreshList(){try{localStorage.removeItem('dhifb-boot-lite');localStorage.removeItem('dhifb-boot-full')}catch(e){}
- loadData();
+function admRefreshList(){try{localStorage.removeItem('dhifb-site-data-lite');localStorage.removeItem('dhifb-site-data-full');try{sessionStorage.removeItem('dhifb_site_data_at')}catch(e){}}catch(e){}
+ loadData(true);
  var main=document.getElementById('adminMain');if(!main)return;
  admFetchRows(adminTab).then(function(rows){adminRows=rows;admSetCounts();admListPage(main,adminTab,rows)});}
 window.admFilter=function(q){q=String(q||'').trim().toLowerCase();var shown=0;
@@ -1331,15 +1331,19 @@ function admSettings(main,rows){
 window.saveSettings=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
   var m=document.getElementById('smsg');if(m){m.className='msg '+(d.ok?'ok':'err');m.textContent=d.ok?'সংরক্ষণ হয়েছে ✓':(d.error||'সমস্যা হয়েছে')}
-  if(d.ok){admToast('সব সেটিংস সংরক্ষণ হয়েছে ✓');loadData();window.scrollTo({top:0,behavior:'smooth'})}else admToast(d.error||'সমস্যা হয়েছে','err')}).catch(function(){var m=document.getElementById('smsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
+  if(d.ok){admToast('সব সেটিংস সংরক্ষণ হয়েছে ✓');loadData(true);window.scrollTo({top:0,behavior:'smooth'})}else admToast(d.error||'সমস্যা হয়েছে','err')}).catch(function(){var m=document.getElementById('smsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 
-function loadData(){var path=location.pathname.replace(/\/$/,'');var full=(path==='/gallery'||path==='/admin');var url='/api/bootstrap'+(full?'':'?lite=1');var key='dhifb-boot-'+(full?'full':'lite');var cached=null;
+function loadData(force){var path=location.pathname.replace(/\/$/,'');var full=(path==='/gallery'||path==='/admin');var url='/api/site-data'+(full?'':'?lite=1')+(force?(full?'?':'&')+'t='+Date.now():'');var key='dhifb-site-data-'+(full?'full':'lite');var cached=null;
  try{var ls=localStorage.getItem(key);if(ls)cached=ls}catch(e){}
- if(!D&&window.__DHIFB_BOOT__&&!full){D=window.__DHIFB_BOOT__;cached=JSON.stringify(D);applySettings();if(path!=='/admin')render()}
+ if(!D&&window.__DHIFB_SITE_DATA__&&!full){D=window.__DHIFB_SITE_DATA__;cached=JSON.stringify(D);applySettings();if(path!=='/admin')render()}
  else if(cached&&!D){try{D=JSON.parse(cached);applySettings();if(path!=='/admin')render()}catch(e){}}
+ /* Speed: inline site-data already rendered instantly; skip the duplicate
+    fetch when data was fetched within 5 minutes (admin edits force it).
+    Full data (gallery) loads on demand only, never idle-prefetched. */
+ var fresh=false;try{fresh=!!window.__DHIFB_SITE_DATA__&&!full&&(Date.now()-(+sessionStorage.getItem('dhifb_site_data_at')||0)<300000)}catch(e){}
+ if(!force&&fresh)return Promise.resolve();
  document.body.classList.add('dataRefreshing');
- return fetch(url).then(function(r){return r.json()}).then(function(d){document.body.classList.remove('dataRefreshing');var str=JSON.stringify(d);try{localStorage.setItem(key,str)}catch(e){}var changed=!cached||cached!==str;D=d;applySettings();if(path!=='/admin'){if(changed){window.__DHIFB_PRERENDER__=0;render()}}else observeReveals();
-  if(!full&&window.requestIdleCallback)requestIdleCallback(function(){fetch('/api/bootstrap').then(function(r){return r.json()}).then(function(fd){try{localStorage.setItem('dhifb-boot-full',JSON.stringify(fd))}catch(e){}}).catch(function(){})},{timeout:4000});
+ return fetch(url).then(function(r){return r.json()}).then(function(d){document.body.classList.remove('dataRefreshing');var str=JSON.stringify(d);try{localStorage.setItem(key,str);sessionStorage.setItem('dhifb_site_data_at',String(Date.now()))}catch(e){}var changed=!cached||cached!==str;D=d;applySettings();if(path!=='/admin'){if(changed){window.__DHIFB_PRERENDER__=0;render()}}else observeReveals();
  }).catch(function(){document.body.classList.remove('dataRefreshing');if(!D&&path!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
 
 /* bold digits everywhere */
@@ -1357,8 +1361,8 @@ function boldDigits(root){if(!root)return;var walker=document.createTreeWalker(r
   n.parentNode.replaceChild(frag,n)})}
 var boldGuard=false;
 function boldAll(){if(boldGuard)return;boldGuard=true;try{boldDigits(document.body)}finally{setTimeout(function(){boldGuard=false},50)}}
-if('MutationObserver' in window){var boldTimer=null;new MutationObserver(function(){if(boldGuard)return;clearTimeout(boldTimer);boldTimer=setTimeout(boldAll,350)}).observe(document.body,{childList:true,subtree:true})}
+if('MutationObserver' in window){var boldTimer=null;var boldPending=[];new MutationObserver(function(muts){if(boldGuard)return;muts.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)boldPending.push(n)})});clearTimeout(boldTimer);boldTimer=setTimeout(function(){var nodes=boldPending;boldPending=[];nodes.forEach(function(n){if(n.isConnected)boldDigits(n)})},350)}).observe(document.body,{childList:true,subtree:true})}
 
 
-export function bootSite(){document.documentElement.classList.add('js-anim');boldAll();render();loadData();}
+export function startSite(){document.documentElement.classList.add('js-anim');boldAll();render();loadData();}
 export function renderSite(){render();if(D)applySettings();boldAll();}
