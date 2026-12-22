@@ -5,6 +5,7 @@ DB="8055d213-8226-4413-94da-8b8c51e7b4bc"
 ROOT=pathlib.Path("/home/hatch/workspace/dhifb-project")
 OUT=ROOT/"out"
 branch=sys.argv[1] if len(sys.argv)>1 else "nextjs-preview"
+subprocess.run(["node","scripts/prerender.mjs"],cwd=str(ROOT),check=True)
 files={}
 for f in sorted(OUT.rglob("*")):
     if f.is_file():
