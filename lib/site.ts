@@ -913,6 +913,7 @@ function rtAdminRefresh(tab){
 }
 function rtHandle(msg){
  var t=msg&&msg.type;if(!t)return;
+ if(rtRole==='member'&&t==='notification-new'){try{window.dispatchEvent(new CustomEvent('dhifb:notif-refresh'))}catch(e){}return}
  if(rtRole==='member'&&t==='donation-status'){rtRefreshDonHist();return}
  if(rtRole!=='admin')return;
  var map={'donation-new':['donations','🤲 নতুন অনুদান এসেছে'],'message-new':['messages','✉️ নতুন বার্তা এসেছে'],
@@ -1097,8 +1098,8 @@ function histRow(x,mode){
  +'<div class="histRowMain"><h3><a href="'+href+'">'+esc(x.title||x.slug)+'</a>'+'</h3>'
  +'<p class="histMeta">পৃষ্ঠা <b>'+bn(x.page)+'</b>'+(x.total?' / <b>'+bn(x.total)+'</b>':'')+' &nbsp;•&nbsp; '+esc(relTime(x.updated_at))+'</p>'
  +(x.total?'<div class="histBarRow"><div class="histBar"><i style="width:'+pct+'%"></i></div><span class="histPct">'+bn(pct)+'%</span>'+(done?'<span class="histDoneBadge">✦ পড়া শেষ ✦</span>':'')+'</div>':'')
- +'</div><a class="histReadBtn" href="'+href+'">পড়ুন</a>'
- +(done?'<button type="button" class="histDelDone" onclick="'+del+'" aria-label="শেষ হওয়া বই হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑 মুছুন</button>':'')+'</article>';
+ +'</div><span class="histActions"><a class="histReadBtn" href="'+href+'">পড়ুন</a>'
+ +(done?'<button type="button" class="histDelDone" onclick="'+del+'" aria-label="শেষ হওয়া বই হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑 মুছুন</button>':'')+'</span></article>';
 }
 function histDoneCount(items){return (items||[]).filter(function(x){return x.total>0&&x.page>=x.total}).length}
 function histClearBtns(items,mode){
