@@ -49,6 +49,9 @@ public class MainActivity extends Activity {
     private TextView statusView;
     private TextView logView;
     private EditText codeInput;
+    private Button pairButton;
+    private Button unpairButton;
+    private boolean wasPaired = false;
     private Spinner simSpinner;
     private final List<Integer> simIds = new ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -137,7 +140,11 @@ public class MainActivity extends Activity {
         codeInput.setTextSize(20);
         codeInput.setGravity(Gravity.CENTER);
         root.addView(codeInput);
-        root.addView(button("🔗 পেয়ার করুন (যুক্ত করুন)", GREEN, Color.WHITE, v -> pair()));
+        pairButton = button("🔗 পেয়ার করুন (যুক্ত করুন)", GREEN, Color.WHITE, v -> pair());
+        root.addView(pairButton);
+        unpairButton = button("Unpair করুন (আনপেয়ার)", Color.parseColor("#B91C1C"), Color.WHITE, v -> unpair());
+        unpairButton.setVisibility(View.GONE);
+        root.addView(unpairButton);
 
         root.addView(text("\nকোন সিম থেকে SMS যাবে:", 15, Color.BLACK, true));
         simSpinner = new Spinner(this);
@@ -243,6 +250,20 @@ public class MainActivity extends Activity {
                         : "⚠️ ব্যাটারি অপ্টিমাইজেশন চালু — নিচের বাটনে বন্ধ করুন") + "\n"
                 + (notifPerm ? "✅ নোটিফিকেশন অনুমতি আছে" : "⚠️ নোটিফিকেশন অনুমতি নেই")
                 + (err == null || err.isEmpty() || online ? "" : "\nকারণ: " + err));
+        // Active pairing: field shows first+last char masked, disabled, Unpair below.
+        if (paired) {
+            String hint = Api.pairingHint(this);
+            codeInput.setText(hint == null || hint.isEmpty() ? "••••••" : hint);
+            codeInput.setEnabled(false);
+            pairButton.setVisibility(View.GONE);
+            unpairButton.setVisibility(View.VISIBLE);
+        } else {
+            if (wasPaired) codeInput.setText("");
+            codeInput.setEnabled(true);
+            pairButton.setVisibility(View.VISIBLE);
+            unpairButton.setVisibility(View.GONE);
+        }
+        wasPaired = paired;
         logView.setText(Api.prefs(this).getString("log", "—"));
         loadSims();
     }
@@ -339,7 +360,7 @@ public class MainActivity extends Activity {
                 JSONObject res = Api.request(this, "POST", "/api/sms/pair", body, false);
                 String token = res.optString("token", "");
                 if (!token.isEmpty()) {
-                    Api.prefs(this).edit().putString("token", token).putBoolean("enabled", true).apply();
+                    Api.prefs(this).edit().putString("token", token).putString("pairing_hint", Api.maskCode(code)).putBoolean("enabled", true).apply();
                     Api.log(this, "পেয়ার সফল ✓");
                     Api.heartbeat(this);
                     ui.post(() -> {
@@ -355,6 +376,40 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 ui.post(() -> toast("নেটওয়ার্ক সমস্যা: " + e.getMessage()));
             }
+        }).start();
+    }
+
+    /** Unpair: server token cancelled, local pairing cleared, field editable again. */
+    private void unpair() {
+        new AlertDialog.Builder(this)
+                .setTitle("Unpair করবেন?")
+                .setMessage("আনপেয়ার করলে এই ফোন থেকে OTP যাবে না। আবার চালু করতে অ্যাডমিন প্যানেল থেকে নতুন পেয়ারিং কোড নিয়ে পেয়ার করতে হবে।")
+                .setPositiveButton("হ্যাঁ, Unpair করুন", (d, w) -> doUnpair())
+                .setNegativeButton("না", null)
+                .show();
+    }
+
+    private void doUnpair() {
+        toast("আনপেয়ার করা হচ্ছে…");
+        new Thread(() -> {
+            boolean serverOk = false;
+            try {
+                JSONObject res = Api.request(this, "POST", "/api/sms/unpair", new JSONObject(), true);
+                int st = res.optInt("_status", 0);
+                serverOk = (st >= 200 && st < 300 && res.optBoolean("ok")) || st == 401;
+            } catch (Exception ignored) {}
+            if (!serverOk) {
+                ui.post(() -> toast("আনপেয়ার হয়নি — ইন্টারনেট চেক করে আবার চেষ্টা করুন"));
+                return;
+            }
+            Api.prefs(this).edit().remove("token").remove("pairing_hint")
+                    .putBoolean("enabled", false).apply();
+            Api.log(this, "আনপেয়ার হয়েছে");
+            ui.post(() -> {
+                SmsService.stop(this);
+                toast("আনপেয়ার হয়েছে ✓");
+                refresh();
+            });
         }).start();
     }
 
