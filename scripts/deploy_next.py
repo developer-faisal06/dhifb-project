@@ -17,7 +17,7 @@ print("files",len(files),"bytes",sum(len(v) for v in files.values()))
 # PATCH merges per key; omitting env_vars leaves existing vars/secrets untouched.
 cfg={"deployment_configs":{}}
 for env_name in ("production","preview"):
-    cfg["deployment_configs"][env_name]={"d1_databases":{"DB":{"id":DB}},"compatibility_date":"2025-12-01"}
+    cfg["deployment_configs"][env_name]={"d1_databases":{"DB":{"id":DB}},"compatibility_date":"2025-12-01","services":{"RT":{"service":"dhifb-realtime","environment":"production"}}}
 print("env vars untouched (omitted from PATCH)")
 s,d=call("PATCH",f"/client/v4/accounts/{ACCOUNT}/pages/projects/dhifb",cfg)
 print("pages config",s,d.get("success"))
