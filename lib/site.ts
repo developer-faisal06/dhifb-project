@@ -315,6 +315,37 @@ function home(){
  return h;
 }
 
+
+function projContentHtml(txt,fallback){
+ var t=String(txt||'').trim(); if(!t)t='## প্রকল্প সম্পর্কে\n'+String(fallback||'');
+ var lines=t.split(/\n/),out='',inList=false;
+ function closeList(){if(inList){out+='</ul>';inList=false}}
+ lines.forEach(function(ln){
+  ln=ln.trim(); if(!ln){closeList();return}
+  if(ln.indexOf('## ')===0){closeList();out+='<h3 class="pdH">'+esc(ln.slice(3))+'</h3>'}
+  else if(ln.indexOf('- ')===0){if(!inList){out+='<ul class="pdList">';inList=true}out+='<li>'+esc(ln.slice(2))+'</li>'}
+  else{closeList();out+='<p>'+esc(ln)+'</p>'}
+ });
+ closeList();return out;
+}
+function projDetail(p){
+ var remain=Math.max(0,(p.goal_amount||0)-(p.collected_amount||0));
+ var bk=S('bkash','01730-590728'),mob=S('mobile','০১৭৪৪-৯৭৬০৭৭');
+ var rel=D.projects.filter(function(x){return x.slug!==p.slug}).slice(0,3);
+ var hero='<div class="pageHero pdHero"><div class="wrap"><span class="crumb"><a href="/">🏠 হোম</a> &nbsp;›&nbsp; <a href="/projects">প্রকল্পসমূহ</a> &nbsp;›&nbsp; বিস্তারিত</span><h1>'+esc(p.title)+'</h1><p>'+esc(p.description)+'</p><div class="archLine"></div></div></div>';
+ var main='<article class="card pdMain reveal"><div class="projImgWrap pdImgWrap"><img class="pdImg" src="'+esc(imgFor(p))+'" alt="'+esc(p.title)+'"><span class="badge projBadge">'+esc(projBadge(p.status))+'</span></div><div class="pdBody">'+projContentHtml(p.content,p.description)+'</div></article>';
+ var aside='<aside class="card pdAside reveal"><h3 class="pdAsideT">প্রকল্পের অগ্রগতি</h3>'
+  +'<div class="pdStats"><div><small>লক্ষ্য</small><b>৳'+bn(p.goal_amount)+'</b></div><div><small>সংগৃহীত</small><b>৳'+bn(p.collected_amount)+'</b></div><div><small>বাকি</small><b>৳'+bn(remain)+'</b></div></div>'
+  +(p.goal_label?'<p class="pdGoal">🎯 লক্ষ্য: <b>'+esc(p.goal_label)+'</b></p>':'')
+  +'<div class="bar pdBar"><i style="width:'+pct(p)+'%"></i></div><p class="pdPct"><b>'+bn(pct(p))+'%</b> সম্পন্ন</p>'
+  +'<a class="btn pdDonate" href="/donate">🤲 এই প্রকল্পে অনুদান করুন</a>'
+  +'<div class="pdBkash"><small>বিকাশ (পার্সোনাল)</small><b class="pdBkashNum">'+esc(bk)+'</b><button type="button" class="copy pdCopy" onclick="copyNum(this,\''+bk.replace(/[^0-9+]/g,'')+'\')">নম্বর কপি করুন</button><p>অনুদানের পর TrxID জানাতে কল/WhatsApp করুন<br><a href="tel:+8801744976077"><b>'+esc(mob)+'</b></a></p></div>'
+  +'<h4 class="pdShareT">শেয়ার করুন</h4>'+shareBox(1)
+  +'<a class="btn ghost pdAll" href="/projects">সব প্রকল্প দেখুন</a></aside>';
+ var relHtml=rel.length?sec('সম্পর্কিত প্রকল্পসমূহ','','<div class="grid projGrid pdRelated">'+rel.map(function(x){return projCard(x)}).join('')+'</div>',1,'✦ আরও প্রকল্প ✦'):'';
+ return hero+'<section class="pdSec"><div class="wrap"><div class="pdGrid">'+main+aside+'</div></div></section>'+relHtml;
+}
+
 function simplePage(title,sub,inner){return head(title,sub)+'<section><div class="wrap" style="max-width:900px">'+inner+'</div></section>'}
 function payRow(label,num,note){return '<div class="pay"><div><small>'+label+'</small><br><b>'+num+'</b>'+(note?' <span class="badge">'+note+'</span>':'')+'</div><button class="copy" onclick="copyNum(this,\''+num.replace(/[^0-9+]/g,'')+'\')">Copy</button></div>'}
 window.copyNum=function(btn,num){navigator.clipboard.writeText(num).then(function(){btn.textContent='Copied ✓';setTimeout(function(){btn.textContent='Copy'},1800)})};
@@ -339,7 +370,7 @@ function render(){
  else if(path==='/departments')h=head('সেবা ও বিভাগসমূহ','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ-এর সেবা সমূহ')+servicesSection();
  else if(path==='/activities')h=head('কার্যক্রম','শিক্ষা, দাওয়াহ, প্রকাশনা, মানবিক সেবা ও মিডিয়া।')+activitiesSection()+sec('বার্ষিক কর্মসূচি','','<div class="tableWrap"><table><tr><th>সময়</th><th>কর্মসূচি</th></tr>'+[['রমজান','ইফতার ও খাদ্য সহযোগিতা, কুরআন বিতরণ'],['ঈদুল ফিতর','ঈদ উপহার বিতরণ'],['ঈদুল আজহা','কুরবানির গোশত বিতরণ'],['সারা বছর','বিনামূল্যে বই বিতরণ ও অনলাইন দাওয়াহ'],['অক্টোবর–নভেম্বর','ইসলামী মহাসম্মেলন'],['নভেম্বর–ডিসেম্বর','শীতবস্ত্র বিতরণ']].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>',1);
  else if(path==='/projects')h=head('প্রকল্প','চলমান ও পরিকল্পনাধীন প্রকল্পসমূহ।')+sec('সব প্রকল্প','','<div class="grid projGrid">'+D.projects.map(projCard).join('')+'</div>');
- else if(parts[0]==='projects'&&parts[1]){var p=D.projects.find(function(x){return x.slug===parts[1]});h=p?simplePage(esc(p.title),esc(p.status),'<div class="card"><img class="detailImg" src="'+imgFor(p)+'" alt="'+esc(p.title)+'"><p style="font-size:19px">'+esc(p.description)+'</p><p><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'<br><b>বাজেট:</b> ৳'+bn(p.goal_amount)+'<br><b>সংগৃহীত:</b> ৳'+bn(p.collected_amount)+'</p><div class="bar"><i style="width:'+pct(p)+'%"></i></div><p>'+bn(pct(p))+'% সম্পন্ন</p><a class="btn gold" href="/donate">এই প্রকল্পে অনুদান করুন</a></div>'+shareBox()):simplePage('পাওয়া যায়নি','','<p>প্রকল্পটি পাওয়া যায়নি। <a href="/projects">সব প্রকল্প</a></p>')}
+ else if(parts[0]==='projects'&&parts[1]){var p=D.projects.find(function(x){return x.slug===parts[1]});h=p?projDetail(p):simplePage('পাওয়া যায়নি','','<p>প্রকল্পটি পাওয়া যায়নি। <a href="/projects">সব প্রকল্প</a></p>')}
  else if(path==='/publications')h=head('প্রকাশনা','দারুল হাদীছ প্রকাশনী')+sec('আমাদের বই','','<div class="grid">'+D.publications.map(bookCard).join('')+'</div>');
  else if(parts[0]==='publications'&&parts[1]){var b=D.publications.find(function(x){return x.slug===parts[1]});h=b?simplePage(esc(b.title),esc(b.status),'<div class="card" style="text-align:center"><img class="bookDetail" style="width:210px;height:260px;object-fit:cover;border-radius:14px;border:3px solid #C9A227" src="'+imgFor(b)+'" alt="'+esc(b.title)+'"><p style="font-size:18px">'+esc(b.description)+'</p><p><b>লেখক/প্রকাশক:</b> '+esc(b.author)+'<br><b>পৃষ্ঠা:</b> '+esc(b.pages)+'<br><b>মূল্য:</b> '+esc(b.price)+'</p><a class="btn" href="/contact">বই পেতে যোগাযোগ করুন</a></div>'+shareBox()):simplePage('পাওয়া যায়নি','','<p><a href="/publications">সব বই</a></p>')}
  else if(path==='/education')h=simplePage('শিক্ষা কার্যক্রম','আল-ফালাহ মাদ্রাসা কোচিং সেন্টার ও ভবিষ্যৎ শিক্ষা প্রতিষ্ঠান।','<div class="grid"><div class="card"><h3>আল-ফালাহ মাদ্রাসা কোচিং সেন্টার</h3><p>স্থান: কামদেবপুর, বিরল, দিনাজপুর<br>শিক্ষক: এম ওমর ফারুক<br>শ্রেণি: ষষ্ঠ থেকে দাখিল<br>বিষয়: আরবি, কুরআন, হাদীস, ফিকহ, বাংলা, ইংরেজি, গণিত<br>সময়: বিকাল ৩টা – সন্ধ্যা ৭টা<br>মাসিক বেতন: ৫০০ টাকা</p><a class="btn" href="/contact">ভর্তির যোগাযোগ</a></div><div class="card"><h3>Darul Hadith Ideal School</h3><p>Knowledge, Discipline, Excellence — জ্ঞান, শৃঙ্খলা, উৎকর্ষ। বাংলা, ইংরেজি ও আরবি সমন্বয়ে আধুনিক মাদ্রাসা/স্কুল গড়ার পরিকল্পনা।</p><span class="badge">পরিকল্পনাধীন — ভর্তি শুরু হয়নি</span></div><div class="card"><h3>কুইজ প্রতিযোগিতা</h3><p>ষষ্ঠ থেকে দশম শ্রেণির শিক্ষার্থীদের জন্য কুরআন, হাদীস, সীরাত ও ইসলামি ইতিহাস বিষয়ে প্রতিযোগিতা। পুরস্কার: বই, সনদ ও ক্রেস্ট।</p></div></div>');
@@ -372,7 +403,7 @@ function render(){
  else h=simplePage('পেজ পাওয়া যায়নি (404)','','<div class="card" style="text-align:center"><div style="font-size:64px">🕌</div><p>আপনি যে পেজটি খুঁজছেন তা পাওয়া যায়নি।</p><a class="btn" href="/">হোমে ফিরুন</a></div>');
  app.innerHTML=h;observeReveals();
 }
-var ADMIN_TABLES={services:['title','description','icon','link','serial','image'],activities:['title','description','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
+var ADMIN_TABLES={services:['title','description','icon','link','serial','image'],activities:['title','description','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','content','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
 var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
 var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['settings','সেটিংস','gear']];
 var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
