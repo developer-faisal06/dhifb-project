@@ -221,6 +221,10 @@ export function Footer() {
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg></span>
           <span className="bbLbl">নোটিফিকেশন</span>
         </button>
+        <a className="bbBtn bbDash" id="bbDashboard" href="/account#dashboard" onClick={()=>{announcePanel("none");closeSheet();try{localStorage.setItem("dhifb-acct-sec","dashboard")}catch(e){}}} aria-label="ড্যাশবোর্ড">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.8" /></svg></span>
+          <span className="bbLbl">ড্যাশবোর্ড</span>
+        </a>
         <a className="bbBtn" id="bbHistory" href="/history" onClick={()=>{announcePanel("none");closeSheet();}} aria-label="বই পড়ার হিস্টোরি">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
           <span className="bbLbl">হিস্টোরি</span>
