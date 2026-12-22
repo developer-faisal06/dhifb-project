@@ -486,7 +486,7 @@ window.submitForm=function(ev,url,msgId){ev.preventDefault();var f=ev.target,b={
    OTP only for password recovery, sent by admin's phone SMS app. */
 function waAdminLink(text){var num=String(S('mobile','০১৭৪৪-৯৭৬০৭৭')).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).replace(/\D/g,'');if(num.indexOf('88')!==0)num='88'+num;return 'https://wa.me/'+num+'?text='+encodeURIComponent(text||'আসসালামু আলাইকুম, আমার পাসওয়ার্ড রিসেট করতে সাহায্য করুন।')}
 function nextParam(){try{var n=new URLSearchParams(location.search).get('next')||'';return (n.charAt(0)==='/'&&n.charAt(1)!=='/')?n:''}catch(e){return ''}}
-function authCard(title,sub,inner){return head(title,sub)+'<section class="memSec"><div class="wrap"><div class="memCard reveal"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><h2>'+title+'</h2><p class="memSub">'+sub+'</p>'+inner+'</div></div></section>'}
+function authCard(title,sub,inner,badge){return '<section class="memSec"><div class="wrap"><div class="memCard reveal"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><br><span class="badge memBadge">✦ '+(badge||'সদস্য অ্যাকাউন্ট')+' ✦</span><h2>'+title+'</h2><p class="memSub">'+sub+'</p>'+inner+'</div></div></section>'}
 function memberCacheGet(){try{var m=JSON.parse(localStorage.getItem('dhifb-member')||'null');return m&&m.name?m:null}catch(e){return null}}
 function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||''}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity()}
 function applyMemberIdentity(){var m=memberCacheGet();var first=m?String(m.name).trim().split(/\s+/)[0]:'';
@@ -500,7 +500,7 @@ function loginPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent
  +'<label>পাসওয়ার্ড</label><input name="password" type="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন">'
  +'<p><button class="btn gold memBtn">লগইন করুন</button></p>'
  +'<p class="memLinks"><a href="/forgot-password">পাসওয়ার্ড ভুলে গেছেন?</a></p>'
- +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup'+q+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></form>')}
+ +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup'+q+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></form>','সদস্য লগইন')}
 function signupPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
  return authCard('ফ্রিতে সদস্য হোন','নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই অ্যাকাউন্ট — সব বই ফ্রিতে পড়তে পারবেন।',
  '<form class="memForm" onsubmit="return memberSignup(event)"><div class="msg" id="memMsg"></div>'
@@ -509,7 +509,7 @@ function signupPage(){var next=nextParam();var q=next?'?next='+encodeURIComponen
  +'<label>পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="পাসওয়ার্ড লিখুন">'
  +'<label>পাসওয়ার্ড আবার লিখুন</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার লিখুন">'
  +'<p><button class="btn gold memBtn">অ্যাকাউন্ট করুন</button></p>'
- +'<p class="memLinks">ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="/login'+q+'"><b>লগইন করুন</b></a></p></form>')}
+ +'<p class="memLinks">ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="/login'+q+'"><b>লগইন করুন</b></a></p></form>','ফ্রিতে সদস্য')}
 function forgotSteps(active){var labels=['মোবাইল নম্বর','OTP যাচাই','নতুন পাসওয়ার্ড'];var h='<div class="fgSteps" aria-label="ধাপ '+(active)+' / ৩">';
  for(var i=1;i<=3;i++){h+='<div class="fgStep'+(i===active?' on':(i<active?' done':''))+'"><span class="fgStepNum">'+(i<active?'✓':bn(i))+'</span><small>'+labels[i-1]+'</small></div>'+(i<3?'<span class="fgStepLine'+(i<active?' done':'')+'"></span>':'')}
  return h+'</div>'}
@@ -534,7 +534,7 @@ function forgotPage(){
  +'<p><a class="btn ghost memBtn" href="/publications" style="display:block;text-align:center">বই পড়ুন</a></p></div>'
  +'<div class="memOffline" id="memOffline" style="display:none"><p><b>OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন</b></p>'
  +'<p><a class="btn memWaBtn" href="'+waAdminLink()+'" target="_blank" rel="noopener">💬 WhatsApp-এ মেসেজ করুন</a></p></div>'
- +'<p class="memLinks"><a href="/login">← লগইনে ফিরুন</a></p>')}
+ +'<p class="memLinks"><a href="/login">← লগইনে ফিরুন</a></p>','পাসওয়ার্ড রিকভারি')}
 function fgStep(n){var w=document.getElementById('fgStepsWrap');if(w)w.innerHTML=forgotSteps(n);
  ['forgotForm1','forgotForm2','forgotForm3','forgotDone'].forEach(function(id,i){var el=document.getElementById(id);if(el)el.style.display=(i===n-1||(n===4&&id==='forgotDone'))?'':'none'});
  if(n===4&&w)w.innerHTML=forgotSteps(3).replace(/fgStep on/g,'fgStep done').replace(/>৩</g,'>✓<');
@@ -567,15 +567,25 @@ function verifyOtp(code){var phone=document.getElementById('forgotPhone').value;
  }).catch(function(){memMsg('memMsg2','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});}
 function memMsg(id,text,ok){var m=document.getElementById(id);if(m){m.className='msg '+(ok?'ok':'err');m.textContent=text}}
 function memGoNext(){var next=nextParam()||'/publications';location.href=next}
-window.memberLogin=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
- fetch('/api/member/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+function normPhoneClient(v){var d=String(v||'').replace(/[০-৯]/g,function(c){return '০১২৩৪৫৬৭৮৯'.indexOf(c)}).replace(/\D/g,'');if(d.indexOf('880')===0)d='0'+d.slice(3);else if(d.indexOf('88')===0&&d.length===13)d='0'+d.slice(2);return /^01[3-9]\d{8}$/.test(d)?d:''}
+function memFetch(url,b){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.text().then(function(t){var d={};try{d=JSON.parse(t)}catch(e){d={error:'সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন'}}if(!r.ok&&!d.error)d.error='সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন';return d})})}
+function memBtnBusy(form,busy,label){var btn=form?form.querySelector('button.memBtn'):null;if(!btn)return;if(busy){btn.dataset.label=btn.textContent;btn.disabled=true;btn.textContent=label}else{btn.disabled=false;if(btn.dataset.label)btn.textContent=btn.dataset.label}}
+window.memberLogin=function(ev){ev.preventDefault();var f=ev.target,b={};new FormData(f).forEach(function(v,k){b[k]=v});
+ b.phone=normPhoneClient(b.phone);if(!b.phone){memMsg('memMsg','সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return false}
+ memBtnBusy(f,1,'লগইন করা হচ্ছে…');
+ memFetch('/api/member/login',b).then(function(d){memBtnBusy(f,0);
   if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg','লগইন হয়েছে ✓',1);setTimeout(memGoNext,400)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
- }).catch(function(){memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
-window.memberSignup=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ }).catch(function(){memBtnBusy(f,0);memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.memberSignup=function(ev){ev.preventDefault();var f=ev.target,b={};new FormData(f).forEach(function(v,k){b[k]=v});
+ b.name=String(b.name||'').trim();b.phone=normPhoneClient(b.phone);
+ if(!b.name){memMsg('memMsg','আপনার নাম লিখুন',0);return false}
+ if(!b.phone){memMsg('memMsg','সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return false}
+ if(!b.password||b.password.length<6){memMsg('memMsg','পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে',0);return false}
  if(b.password!==b.confirm){memMsg('memMsg','পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
- fetch('/api/member/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+ memBtnBusy(f,1,'অ্যাকাউন্ট করা হচ্ছে…');
+ memFetch('/api/member/signup',b).then(function(d){memBtnBusy(f,0);
   if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoNext,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
- }).catch(function(){memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+ }).catch(function(){memBtnBusy(f,0);memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
 window.memberForgot=function(ev){ev.preventDefault();var phone=document.getElementById('forgotPhone').value;
  var btn=document.getElementById('forgotBtn');btn.disabled=true;btn.textContent='OTP পাঠানো হচ্ছে…';
  document.getElementById('memOffline').style.display='none';
