@@ -133,7 +133,7 @@ function bookDetail(b){
  var h=head('দাওয়াহ প্রকাশনা','বই, ক্যালেন্ডার, ডায়েরি ও দাওয়াহমূলক প্রকাশনা');
  h+='<section class="pdSec"><div class="wrap"><div class="pdGrid">'
  +'<article class="card pdMain reveal"><div class="pdImgWrap"><img class="pdImg" src="'+esc(imgFor(b))+'" alt="'+esc(b.title)+'"><span class="projBadge">'+esc(bookBadge(b.status))+'</span></div>'
- +'<div class="pdBody"><h2 class="pdH">'+esc(b.title)+'</h2><p>'+esc(b.description)+'</p>'+(b.pdf?'<p><a class="btn gold" href="'+esc(b.pdf)+'" download target="_blank" rel="noopener">📄 PDF ডাউনলোড করুন</a></p>':'')+(b.content?svcContentHtml(b.content,b.description):'')
+ +'<div class="pdBody"><h2 class="pdH">'+esc(b.title)+'</h2><p>'+esc(b.description)+'</p>'+(b.content?svcContentHtml(b.content,b.description):'')
  +'<h3 class="pdH">প্রকাশনা সম্পর্কে</h3><p>“'+esc(b.title)+'” দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের দাওয়াহ প্রকাশনার একটি অংশ। কুরআন ও সহীহ হাদীসের আলোকে বিশুদ্ধ দ্বীনি জ্ঞান সাধারণ মানুষের কাছে সহজ ভাষায় পৌঁছে দেওয়াই এই প্রকাশনার উদ্দেশ্য। বইয়ের পাশাপাশি ক্যালেন্ডার, ডায়েরি, লিফলেট ও অন্যান্য দাওয়াহমূলক প্রকাশনাও এই বিভাগের আওতায় রয়েছে।</p>'
  +'<h3 class="pdH">কেন পড়বেন</h3><ul class="pdList"><li>সহীহ আকীদা ও আমল সম্পর্কে পরিষ্কার ধারণা পেতে</li><li>দৈনন্দিন জীবনে কুরআন ও সহীহ হাদীসের শিক্ষা প্রয়োগ করতে</li><li>পরিবার, শিক্ষার্থী ও পরিচিতদের মাঝে দ্বীনি জ্ঞান ছড়িয়ে দিতে</li><li>দাওয়াহর কাজে উপহার হিসেবে বিতরণ করতে</li></ul>'
  +'<h3 class="pdH">কারা উপকৃত হবেন</h3><p>সাধারণ পাঠক, শিক্ষার্থী, অভিভাবক, শিক্ষক এবং দ্বীন শিখতে আগ্রহী সকলেই এই প্রকাশনা থেকে উপকৃত হতে পারবেন, ইনশাআল্লাহ। সহজ ভাষায় উপস্থাপন করা হয়েছে বলে নতুন পাঠকদের জন্যও এটি উপযোগী।</p>'
@@ -145,6 +145,7 @@ function bookDetail(b){
  +'<p class="pdGoal"><b>লেখক/প্রকাশক:</b> '+esc(b.author||'দারুল হাদীছ প্রকাশনী')+'</p>'
  +(price&&price!=='—'?'<div class="pdBkash"><small>মূল্য / বিতরণ</small><b class="pdBkashNum bookPrice">'+esc(price)+'</b><p>বইটি পেতে যোগাযোগ করুন</p></div>':'<div class="pdBkash"><small>মূল্য / বিতরণ</small><b class="pdBkashNum bookPrice">শীঘ্রই জানানো হবে</b></div>')
  +'<p style="margin-top:18px"><a class="btn pdDonate" href="/contact">বই পেতে যোগাযোগ করুন</a></p>'
+ +((b.has_pdf||b.pdf)?'<p><a class="btn gold pdRead" href="/read?book='+encodeURIComponent(b.slug)+'">📖 অনলাইনে পড়ুন</a></p><p class="pdReadNote">সদস্য অ্যাকাউন্ট ফ্রি — লগইন করে পড়ুন</p>':'')
  +'<p><a class="btn ghost pdAll" href="/donate">প্রকাশনায় সহযোগিতা করুন</a></p>'
  +'<h3 class="pdShareT">শেয়ার করুন</h3>'+shareBox(1)
  +'<p><a class="btn ghost pdAll" href="/publications">সব দাওয়াহ প্রকাশনা</a></p></aside>'
@@ -327,7 +328,7 @@ function home(){
  function row(id,cards,label){var n=(cards.match(/<article/g)||[]).length;var dots='';for(var i=0;i<n;i++)dots+='<button type="button" class="hDot'+(i===0?' on':'')+'" onclick="hGo(\''+id+'\','+i+')" aria-label="'+label+' '+(i+1)+' নম্বর কার্ড"></button>';return '<div class="hRowWrap"><button type="button" class="hArrow hPrev dim" onclick="hScroll(\''+id+'\',-1)" aria-label="'+label+' — আগেরগুলো দেখুন"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 4.5 8 12l7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button><div class="hRow" id="'+id+'" tabindex="0" onscroll="hDots(\''+id+'\')" aria-label="'+label+' (পাশে সরিয়ে দেখুন)">'+cards+'</div><button type="button" class="hArrow hNext" onclick="hScroll(\''+id+'\',1)" aria-label="'+label+' — পরেরগুলো দেখুন"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button><div class="hDots" aria-hidden="false">'+dots+'</div></div>'}
  function seeAll(href,text){return '<p class="seeAllRow"><a class="btn" href="'+href+'">'+text+' →</a></p>'}
  /* hero: short text, buttons in first screen, slogan once (h1) */
- var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>'+esc(S('hero_subtitle','কুরআন ও সহীহ হাদীসের আলোকে শিক্ষা, দাওয়াহ, প্রকাশনা ও মানবিক সেবা — কামদেবপুর, বিরল, দিনাজপুর থেকে।'))+'</p><div class="heroBtns"><a class="btn heroPrimary" href="'+esc(S('hero_btn1_link','#activities'))+'">'+esc(S('hero_btn1_text','কার্যক্রম দেখুন'))+'</a><a class="btn gold" href="'+esc(S('hero_btn2_link','/donate'))+'">'+esc(S('hero_btn2_text','🤲 অনুদান করুন'))+'</a></div></div><div class="heroImgWrap"><span class="heroHalo" aria-hidden="true"></span><span class="heroParticles" id="heroParticles" aria-hidden="true"></span><span class="heroRing2" aria-hidden="true"></span><span class="heroOrbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="heroSpark" aria-hidden="true"></span><img class="heroImg" src="/img/logo.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512" fetchpriority="high" decoding="async"><span class="heroShine" aria-hidden="true"></span><span class="heroShadow" aria-hidden="true"></span></div></div></div>';
+ var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>'+esc(S('hero_subtitle','কুরআন ও সহীহ হাদীসের আলোকে শিক্ষা, দাওয়াহ, প্রকাশনা ও মানবিক সেবা — কামদেবপুর, বিরল, দিনাজপুর থেকে।'))+'</p><div class="heroBtns"><a class="btn heroPrimary" href="'+esc(S('hero_btn1_link','#activities'))+'">'+esc(S('hero_btn1_text','কার্যক্রম দেখুন'))+'</a><a class="btn gold" href="'+esc(S('hero_btn2_link','/donate'))+'">'+esc(S('hero_btn2_text','🤲 অনুদান করুন'))+'</a></div></div><div class="heroImgWrap"><span class="heroHalo" aria-hidden="true"></span><span class="heroParticles" id="heroParticles" aria-hidden="true"></span><span class="heroRing2" aria-hidden="true"></span><span class="heroOrbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="heroSpark" aria-hidden="true"></span><img class="heroImg" src="/img/logo-384.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512" fetchpriority="high" decoding="async"><span class="heroShine" aria-hidden="true"></span><span class="heroShadow" aria-hidden="true"></span></div></div></div>';
  /* intro: arch photo (no duplicate logo) */
  h+='<section class="introSec" id="about"><div class="wrap"><div class="introGrid">'
  +'<div class="introArch reveal"><span class="introArchPattern" aria-hidden="true"></span><span class="introArchGlow" aria-hidden="true"></span>'
@@ -424,6 +425,192 @@ window.submitForm=function(ev,url,msgId){ev.preventDefault();var f=ev.target,b={
   var m=document.getElementById(msgId);m.className='msg '+(d.ok?'ok':'err');m.textContent=d.message||d.error||'সমস্যা হয়েছে';if(d.ok)f.reset();
  }).catch(function(){var m=document.getElementById(msgId);m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'});return false};
 
+/* ===== Member accounts + gated book reader =====
+   Signup: name + phone + password (free, no email, no OTP).
+   OTP only for password recovery, sent by admin's phone SMS app. */
+function waAdminLink(text){var num=String(S('mobile','০১৭৪৪-৯৭৬০৭৭')).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).replace(/\D/g,'');if(num.indexOf('88')!==0)num='88'+num;return 'https://wa.me/'+num+'?text='+encodeURIComponent(text||'আসসালামু আলাইকুম, আমার পাসওয়ার্ড রিসেট করতে সাহায্য করুন।')}
+function nextParam(){try{var n=new URLSearchParams(location.search).get('next')||'';return (n.charAt(0)==='/'&&n.charAt(1)!=='/')?n:''}catch(e){return ''}}
+function authCard(title,sub,inner){return head(title,sub)+'<section class="memSec"><div class="wrap"><div class="memCard reveal"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><h2>'+title+'</h2><p class="memSub">'+sub+'</p>'+inner+'</div></div></section>'}
+function loginPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
+ return authCard('সদস্য লগইন','লগইন করে সব বই ফ্রিতে পড়ুন, ইনশাআল্লাহ।',
+ '<form class="memForm" onsubmit="return memberLogin(event)"><div class="msg" id="memMsg"></div>'
+ +'<label>মোবাইল নম্বর</label><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
+ +'<label>পাসওয়ার্ড</label><input name="password" type="password" required autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন">'
+ +'<p><button class="btn gold memBtn">লগইন করুন</button></p>'
+ +'<p class="memLinks"><a href="/forgot-password">পাসওয়ার্ড ভুলে গেছেন?</a></p>'
+ +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup'+q+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></form>')}
+function signupPage(){var next=nextParam();var q=next?'?next='+encodeURIComponent(next):'';
+ return authCard('ফ্রিতে সদস্য হোন','নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই অ্যাকাউন্ট — সব বই ফ্রিতে পড়তে পারবেন।',
+ '<form class="memForm" onsubmit="return memberSignup(event)"><div class="msg" id="memMsg"></div>'
+ +'<label>আপনার নাম</label><input name="name" required autocomplete="name" placeholder="নাম লিখুন">'
+ +'<label>মোবাইল নম্বর</label><input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
+ +'<label>পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="পাসওয়ার্ড লিখুন">'
+ +'<label>পাসওয়ার্ড আবার লিখুন</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার লিখুন">'
+ +'<p><button class="btn gold memBtn">অ্যাকাউন্ট করুন</button></p>'
+ +'<p class="memLinks">ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="/login'+q+'"><b>লগইন করুন</b></a></p></form>')}
+function forgotPage(){
+ return authCard('পাসওয়ার্ড রিকভারি','আপনার মোবাইল নম্বরে OTP কোড পাঠানো হবে।',
+ '<form class="memForm" id="forgotForm1" onsubmit="return memberForgot(event)"><div class="msg" id="memMsg"></div>'
+ +'<label>মোবাইল নম্বর</label><input name="phone" id="forgotPhone" required inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">'
+ +'<p><button class="btn gold memBtn" id="forgotBtn">OTP পাঠান</button></p></form>'
+ +'<form class="memForm" id="forgotForm2" style="display:none" onsubmit="return memberReset(event)"><div class="msg" id="memMsg2"></div>'
+ +'<label>OTP কোড <small>(SMS-এ পাওয়া ৬ সংখ্যা, ৫ মিনিট কার্যকর)</small></label><input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" class="memOtp">'
+ +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড লিখুন">'
+ +'<p><button class="btn gold memBtn">নতুন পাসওয়ার্ড সেট করুন</button></p></form>'
+ +'<div class="memOffline" id="memOffline" style="display:none"><p><b>OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন</b></p>'
+ +'<p><a class="btn memWaBtn" href="'+waAdminLink()+'" target="_blank" rel="noopener">💬 WhatsApp-এ মেসেজ করুন</a></p></div>'
+ +'<p class="memLinks"><a href="/login">← লগইনে ফিরুন</a></p>')}
+function memMsg(id,text,ok){var m=document.getElementById(id);if(m){m.className='msg '+(ok?'ok':'err');m.textContent=text}}
+function memGoNext(){var next=nextParam()||'/publications';location.href=next}
+window.memberLogin=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ fetch('/api/member/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){memMsg('memMsg','লগইন হয়েছে ✓',1);setTimeout(memGoNext,400)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.memberSignup=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ if(b.password!==b.confirm){memMsg('memMsg','পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
+ fetch('/api/member/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoNext,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.memberForgot=function(ev){ev.preventDefault();var phone=document.getElementById('forgotPhone').value;
+ var btn=document.getElementById('forgotBtn');btn.disabled=true;btn.textContent='OTP পাঠানো হচ্ছে…';
+ document.getElementById('memOffline').style.display='none';
+ fetch('/api/member/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone})}).then(function(r){return r.json()}).then(function(d){
+  btn.disabled=false;btn.textContent='OTP পাঠান';
+  if(d.ok){
+   memMsg('memMsg','আপনার মোবাইলে OTP পাঠানো হচ্ছে… SMS আসতে একটু সময় লাগতে পারে।',1);
+   document.getElementById('forgotForm2').style.display='';
+   pollOtpStatus(d.queueId,d.check,0);
+  }else{
+   memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+   if(d.offline)document.getElementById('memOffline').style.display='';
+  }
+ }).catch(function(){btn.disabled=false;btn.textContent='OTP পাঠান';memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+function pollOtpStatus(id,check,tries){
+ if(!id||tries>20)return;
+ setTimeout(function(){
+  fetch('/api/member/forgot/status?id='+id+'&check='+encodeURIComponent(check)).then(function(r){return r.json()}).then(function(d){
+   if(d.status==='sent'){memMsg('memMsg','OTP পাঠানো হয়েছে ✓ SMS দেখে কোডটি নিচে বসান।',1)}
+   else if(d.status==='failed'||d.status==='offline'){
+    memMsg('memMsg','OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন',0);
+    document.getElementById('memOffline').style.display='';
+   }else pollOtpStatus(id,check,tries+1);
+  }).catch(function(){pollOtpStatus(id,check,tries+1)});
+ },3000);
+}
+window.memberReset=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ b.phone=document.getElementById('forgotPhone').value;
+ fetch('/api/member/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){memMsg('memMsg2',d.message||'পাসওয়ার্ড বদলানো হয়েছে ✓',1);setTimeout(function(){location.href='/publications'},700)}
+  else memMsg('memMsg2',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){memMsg('memMsg2','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
+window.memberLogout=function(){fetch('/api/member/logout',{method:'POST'}).then(function(){location.href='/login'})};
+
+/* ----- PDF reader (pdf.js, lazy-loaded only on /read) ----- */
+var RD={doc:null,page:1,total:0,zoom:1,rendering:false,pending:null,slug:''};
+function readPage(){
+ var slug='';try{slug=new URLSearchParams(location.search).get('book')||''}catch(e){}
+ RD.slug=slug;
+ return head('অনলাইনে পড়ুন','সদস্যদের জন্য ফ্রি বই পড়ার ব্যবস্থা')
+ +'<section class="readerSec"><div class="wrap"><div class="readerBox" id="readerBox">'
+ +'<div class="readerLoad" id="readerLoad"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>বই লোড হচ্ছে…</p></div>'
+ +'<div id="readerMain" style="display:none">'
+ +'<div class="readerTop"><div class="readerTitle"><b id="readerBookTitle"></b><small id="readerMember"></small></div>'
+ +'<div class="readerTopBtns"><a class="btn ghost readerBack" id="readerBack" href="/publications">← বইয়ের পেজ</a>'
+ +'<button type="button" class="btn ghost readerBack" onclick="memberLogout()">লগআউট</button></div></div>'
+ +'<div class="readerBar">'
+ +'<button type="button" class="readerNav" onclick="readerGo(-1)" aria-label="আগের পৃষ্ঠা">‹ আগের</button>'
+ +'<span class="readerPageInfo"><input id="readerPageInput" type="number" min="1" inputmode="numeric" aria-label="পৃষ্ঠা নম্বর" onchange="readerJump(this.value)"> / <b id="readerTotal">—</b></span>'
+ +'<span class="readerZoom"><button type="button" onclick="readerZoom(-0.2)" aria-label="ছোট করুন">−</button><b id="readerZoomVal">১০০%</b><button type="button" onclick="readerZoom(0.2)" aria-label="বড় করুন">+</button></span>'
+ +'<button type="button" class="readerNav" onclick="readerGo(1)" aria-label="পরের পৃষ্ঠা">পরের ›</button>'
+ +'</div>'
+ +'<div class="readerStage" id="readerStage"><canvas id="readerCanvas"></canvas></div>'
+ +'<div class="readerBar readerBarBottom">'
+ +'<button type="button" class="readerNav" onclick="readerGo(-1)">‹ আগের পৃষ্ঠা</button>'
+ +'<span class="readerPageInfo2" id="readerPageInfo2"></span>'
+ +'<button type="button" class="readerNav" onclick="readerGo(1)">পরের পৃষ্ঠা ›</button>'
+ +'</div></div>'
+ +'<div id="readerError" style="display:none"></div>'
+ +'</div></div></section>';
+}
+function readerFail(html){var l=document.getElementById('readerLoad'),e=document.getElementById('readerError');
+ if(l)l.style.display='none';if(e){e.style.display='';e.innerHTML=html}}
+function initReader(){
+ var slug=RD.slug;
+ if(!slug){readerFail('<div class="card" style="text-align:center"><p>কোন বই পড়তে চান, বেছে নিন।</p><p><a class="btn" href="/publications">সব দাওয়াহ প্রকাশনা</a></p></div>');return}
+ fetch('/api/member/read/'+encodeURIComponent(slug)).then(function(r){return r.json().then(function(d){return{status:r.status,d:d}})}).then(function(x){
+  if(x.status===401){
+   var next=encodeURIComponent('/read?book='+slug);
+   readerFail('<div class="memCard" style="margin:0 auto"><h2>বই পড়তে লগইন করুন</h2><p class="memSub">সদস্য অ্যাকাউন্ট ফ্রি — লগইন করলেই সব বই পড়তে পারবেন, ইনশাআল্লাহ।</p>'
+   +'<p><a class="btn gold memBtn" href="/login?next='+next+'">লগইন করুন</a></p>'
+   +'<p class="memLinks">অ্যাকাউন্ট নেই? <a href="/signup?next='+next+'"><b>ফ্রিতে অ্যাকাউন্ট করুন</b></a></p></div>');
+   return;
+  }
+  if(!x.d.ok){readerFail('<div class="card" style="text-align:center"><p>'+esc(x.d.error||'বই লোড করা যায়নি')+'</p><p><a class="btn" href="/publications/'+esc(slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');return}
+  document.getElementById('readerBookTitle').textContent=x.d.book.title;
+  document.getElementById('readerMember').textContent='পড়ছেন: '+(x.d.member?x.d.member.name:'');
+  document.getElementById('readerBack').href='/publications/'+slug;
+  loadPdf(x.d.pdfUrl);
+ }).catch(function(){readerFail('<div class="card" style="text-align:center"><p>নেটওয়ার্ক সমস্যা — পেজটি রিফ্রেশ করুন।</p></div>')});
+}
+function loadPdf(url){
+ var libUrl='/pdf.min.mjs';
+ import(/* webpackIgnore: true */ libUrl).then(function(pdfjs){
+  pdfjs.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';
+  return pdfjs.getDocument({url:url,withCredentials:true}).promise;
+ }).then(function(doc){
+  RD.doc=doc;RD.total=doc.numPages;
+  var saved=1;try{saved=parseInt(localStorage.getItem('dhifb-read-'+RD.slug))||1}catch(e){}
+  RD.page=Math.min(Math.max(1,saved),RD.total);
+  document.getElementById('readerLoad').style.display='none';
+  document.getElementById('readerMain').style.display='';
+  document.getElementById('readerTotal').textContent=bn(RD.total);
+  renderReaderPage();
+  var stage=document.getElementById('readerStage'),tx=null;
+  stage.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',function(e){
+   if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
+   if(Math.abs(dx)>60)readerGo(dx<0?1:-1);
+  },{passive:true});
+ }).catch(function(err){
+  readerFail('<div class="card" style="text-align:center"><p>বইটি লোড করা যায়নি। আবার চেষ্টা করুন।</p><p><a class="btn" href="/publications/'+esc(RD.slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');
+ });
+}
+function renderReaderPage(){
+ if(!RD.doc)return;
+ if(RD.rendering){RD.pending=RD.page;return}
+ RD.rendering=true;
+ var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');
+ RD.doc.getPage(RD.page).then(function(page){
+  var base=page.getViewport({scale:1});
+  var fitW=Math.max(280,stage.clientWidth-8);
+  var scale=(fitW/base.width)*RD.zoom;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var vp=page.getViewport({scale:scale*dpr});
+  canvas.width=vp.width;canvas.height=vp.height;
+  canvas.style.width=(vp.width/dpr)+'px';canvas.style.height=(vp.height/dpr)+'px';
+  return page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+ }).then(function(){
+  RD.rendering=false;
+  document.getElementById('readerPageInput').value=RD.page;
+  document.getElementById('readerPageInfo2').innerHTML='পৃষ্ঠা <b>'+bn(RD.page)+'</b> / <b>'+bn(RD.total)+'</b>';
+  document.getElementById('readerZoomVal').textContent=bn(Math.round(RD.zoom*100))+'%';
+  try{localStorage.setItem('dhifb-read-'+RD.slug,String(RD.page))}catch(e){}
+  if(RD.pending!=null){var p=RD.pending;RD.pending=null;if(p!==RD.page){RD.page=p;renderReaderPage()}}
+ }).catch(function(){RD.rendering=false});
+}
+window.readerGo=function(d){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,RD.page+d));
+ if(p!==RD.page){RD.page=p;renderReaderPage();var st=document.getElementById('readerStage');if(st)st.scrollTop=0}};
+window.readerJump=function(v){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,parseInt(v)||1));RD.page=p;renderReaderPage()};
+window.readerZoom=function(d){RD.zoom=Math.min(3,Math.max(0.5,Math.round((RD.zoom+d)*10)/10));renderReaderPage()};
+document.addEventListener('keydown',function(e){
+ if(location.pathname.replace(/\/$/,'')!=='/read')return;
+ if(e.key==='ArrowRight')readerGo(1);else if(e.key==='ArrowLeft')readerGo(-1);
+});
+if(window.addEventListener)window.addEventListener('resize',function(){
+ if(location.pathname.replace(/\/$/,'')==='/read'&&RD.doc)renderReaderPage();
+});
+
+
 /* skeleton screen (restored 2026-12-22) — only while data actually loading */
 function skeletonHtml(path){var parts=(path||'/').split('/').filter(Boolean);var v=parts.length===0?'home':(parts.length>1?'detail':(['departments','activities','goals','faq','committee'].indexOf(parts[0])>=0?'list':'cards'));
  var L=function(c){return '<div class="skelLine '+c+'"></div>'};
@@ -494,15 +681,20 @@ function render(){
  +ci('✉️','ইমেইল','<a href="mailto:'+esc(em)+'">'+esc(em)+'</a>','<a class="ciBtn ciCall" href="mailto:'+esc(em)+'">✉️ ইমেইল করুন</a>')
  +ci('🕘','অফিস সময়',esc(S('office_time','শনিবার–বৃহস্পতিবার, সকাল ৯টা – বিকাল ৫টা')),'')
  +'</div><div class="ciSocial"><a class="ciSoc ciFb" href="https://www.facebook.com/dhifb" target="_blank" rel="noopener">f&nbsp; Facebook</a><a class="ciSoc ciIg" href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener">◎&nbsp; Instagram</a><a class="ciSoc ciWa2" href="https://wa.me/8801744976077" target="_blank" rel="noopener">💬&nbsp; WhatsApp</a></div></div><form class="form" onsubmit="return submitForm(event,\'/api/contact\',\'cmsg\')"><h3>বার্তা পাঠান</h3>'+formMsg('cmsg')+'<label>আপনার নাম *</label><input name="name" required><label>মোবাইল নম্বর *</label><input name="phone" required><label>বিষয়</label><input name="subject"><label>বার্তা *</label><textarea name="message" rows="5" required></textarea><p><button class="btn" style="width:100%">পাঠান</button></p></form></div></div></section>'}
+ else if(path==='/login')h=loginPage();
+ else if(path==='/signup')h=signupPage();
+ else if(path==='/forgot-password')h=forgotPage();
+ else if(path==='/read')h=readPage();
  else if(path==='/privacy')h=simplePage('গোপনীয়তা নীতি','','<div class="card"><p>দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ ওয়েবসাইট ব্যবহারকারীদের ব্যক্তিগত তথ্যের গোপনীয়তাকে সম্মান করে। যোগাযোগ, অনুদান ও স্বেচ্ছাসেবী ফরমে দেওয়া তথ্য শুধুমাত্র প্রতিষ্ঠানের কাজে ব্যবহার করা হবে এবং তৃতীয় পক্ষের কাছে বিক্রি বা হস্তান্তর করা হবে না।</p></div>');
  else if(path==='/terms')h=simplePage('শর্তাবলি','','<div class="card"><p>এই ওয়েবসাইটের লেখা, ছবি ও প্রকাশনা প্রতিষ্ঠানের অনুমতি ছাড়া বাণিজ্যিক কাজে ব্যবহার করা যাবে না। দ্বীনি প্রচারের উদ্দেশ্যে সূত্র উল্লেখ করে শেয়ার করা যাবে।</p><h3>অনুদান ফেরত নীতি</h3><p>ভুলবশত অনুদান পাঠালে ৭ দিনের মধ্যে প্রমাণসহ যোগাযোগ করলে যাচাই সাপেক্ষে ফেরতের ব্যবস্থা করা হবে।</p></div>');
  else h=simplePage('পেজ পাওয়া যায়নি (404)','','<div class="card" style="text-align:center"><div style="font-size:64px">🕌</div><p>আপনি যে পেজটি খুঁজছেন তা পাওয়া যায়নি।</p><a class="btn" href="/">হোমে ফিরুন</a></div>');
  app.innerHTML=h;observeReveals();
+ if(path==='/read')initReader();
 }
 var ADMIN_TABLES={services:['title','description','content','icon','link','serial','image'],activities:['title','description','content','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','content','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','content','pdf','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
 var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
-var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','দাওয়াহ প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['settings','সেটিংস','gear']];
-var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
+var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','দাওয়াহ প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['members','সদস্য','users'],['sms','SMS ডিভাইস','mail'],['settings','সেটিংস','gear']];
+var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',members:'বই পড়ার সদস্য অ্যাকাউন্ট',sms:'OTP SMS ডিভাইস ও লগ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
 var ADM_ICON={
  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
  mosque:'<path d="M12 3v3"/><path d="M12 6c2.8 1.6 4.5 3.4 4.5 5.5H7.5C7.5 9.4 9.2 7.6 12 6Z"/><path d="M6 21v-7.5M18 21v-7.5M4 21h16"/><path d="M10 21v-3.2a2 2 0 0 1 4 0V21"/><path d="M3.5 21V9m17 12V9M2.5 9h2m15 0h2"/>',
@@ -642,7 +834,7 @@ window.admOpenSheet=function(kind){
   sh.innerHTML='<div class="admSheetGrip"></div><h3>নতুন যোগ করুন</h3><p class="admSheetSub">কী যোগ করতে চান, বেছে নিন</p><div class="admSheetGrid">'
    +items.map(function(x){return '<button class="'+x[3]+'" onclick="admQuickAdd(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
  }else{
-  var items2=[['news','খবর','news','blue'],['publications','প্রকাশনা','book','gold'],['gallery','গ্যালারি','image','pink'],['committee','কমিটি','users',''],['services','সেবা সমূহ','grid','gold'],['activities','কার্যক্রম','hand','blue'],['goals','লক্ষ্য','check','pink'],['messages','বার্তা','mail','pink'],['volunteers','স্বেচ্ছাসেবী','hand',''],['settings','সেটিংস','gear','gray'],['__site','ওয়েবসাইট দেখুন','globe','gold'],['__logout','লগআউট','logout','red']];
+  var items2=[['news','খবর','news','blue'],['publications','প্রকাশনা','book','gold'],['gallery','গ্যালারি','image','pink'],['committee','কমিটি','users',''],['services','সেবা সমূহ','grid','gold'],['activities','কার্যক্রম','hand','blue'],['goals','লক্ষ্য','check','pink'],['messages','বার্তা','mail','pink'],['volunteers','স্বেচ্ছাসেবী','hand',''],['members','সদস্য','users','blue'],['sms','SMS ডিভাইস','mail','gold'],['settings','সেটিংস','gear','gray'],['__site','ওয়েবসাইট দেখুন','globe','gold'],['__logout','লগআউট','logout','red']];
   sh.innerHTML='<div class="admSheetGrip"></div><h3>আরও অপশন</h3><p class="admSheetSub">সব বিভাগ এখানে পাবেন</p><div class="admSheetGrid">'
    +items2.map(function(x){return '<button class="'+x[3]+'" onclick="admMoreGo(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
  }
@@ -654,7 +846,7 @@ window.admMoreGo=function(tab){admCloseSheets();if(tab==='__site'){location.href
 window.adminGoEdit=function(tab,id){adminPendingEdit={tab:tab,id:id};adminLoad(tab)};
 function admSetNav(tab){
  document.querySelectorAll('.admNav button[data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
- document.querySelectorAll('.admBottom button[data-btab]').forEach(function(b){b.classList.toggle('on',b.dataset.btab===tab||(b.dataset.btab==='more'&&['news','publications','gallery','committee','services','activities','goals','messages','volunteers','settings'].indexOf(tab)>=0))});
+ document.querySelectorAll('.admBottom button[data-btab]').forEach(function(b){b.classList.toggle('on',b.dataset.btab===tab||(b.dataset.btab==='more'&&['news','publications','gallery','committee','services','activities','goals','messages','volunteers','members','sms','settings'].indexOf(tab)>=0))});
  var t=document.getElementById('admTopTitle'),s=document.getElementById('admTopSub');
  if(t)t.textContent=(tab==='dashboard'?'অ্যাডমিন প্যানেল':admTabName(tab));
  if(s)s.textContent=(tab==='dashboard'?'ইসলামিক ফাউন্ডেশন • DHIFB':ADM_SUB[tab]||'');
@@ -672,14 +864,22 @@ window.adminLoad=function(tab){
  main.innerHTML='<div class="admSkel"></div><div class="admSkel" style="height:130px"></div><div class="admSkel" style="height:130px"></div>';
  window.scrollTo(0,0);
  if(tab==='dashboard'){
-  Promise.all(['projects','news','publications','messages','donations','volunteers','gallery','committee','services','activities','goals','audit'].map(admFetchRows)).then(function(){
+  Promise.all(['projects','news','publications','messages','donations','volunteers','gallery','committee','services','activities','goals','members','audit'].map(admFetchRows)).then(function(){
    admSetCounts();if(adminTab==='dashboard')admDashboard(main)});
+  return;
+ }
+ if(tab==='sms'){
+  fetch('/api/admin/sms').then(function(r){return r.json()}).then(function(d){
+   if(adminTab!=='sms')return;
+   if(d.ok)admSmsPage(main,d);else main.innerHTML='<div class="admEmpty"><b>তথ্য লোড করা যায়নি</b>'+esc(d.error||'')+'</div>';
+  }).catch(function(){main.innerHTML='<div class="admEmpty"><b>নেটওয়ার্ক সমস্যা</b>আবার চেষ্টা করুন।</div>'});
   return;
  }
  admFetchRows(tab).then(function(rows){
   if(adminTab!==tab)return;
   adminRows=rows;admSetCounts();
   if(tab==='settings'){admSettings(main,rows);return}
+  if(tab==='members'){admMembersPage(main,rows);return}
   admListPage(main,tab,rows);
   if(adminPendingEdit&&adminPendingEdit.tab===tab){var pid=adminPendingEdit.id;adminPendingEdit=null;editRow(pid)}
   else if(adminPendingAdd){adminPendingAdd=false;admOpenForm()}
@@ -852,7 +1052,7 @@ function admFieldHtml(tab,c){
  if(tab==='news'&&c==='status')hint='published = প্রকাশিত, draft = খসড়া';
  var wide=(c==='description'||c==='content'||c==='summary'||c==='title'||c==='goal_label'||c==='duty'||c==='link');
  var input;
- if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— PDF আপলোড করুন (সর্বোচ্চ ৯৫০KB), থাকলে ওয়েবসাইটে ডাউনলোড বাটন দেখাবে</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 PDF আপলোড<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger admUploadDel" onclick="admRemovePdf(this)" aria-label="PDF সরান" title="PDF সরান">🗑</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
+ if(c==='pdf')return '<div class="admField wide"><label>'+esc(label)+' <small>— PDF আপলোড করুন (সর্বোচ্চ ৯৫০KB), থাকলে ওয়েবসাইটে অনলাইনে পড়ুন বাটন দেখাবে (সদস্য লগইন করে পড়বে)</small></label><div class="admUpload"><span class="admUploadMain"><span class="admUploadBtns"><label class="admBtn sm gold admUploadPick">📄 PDF আপলোড<input type="file" accept="application/pdf" hidden onchange="admUploadPdf(this)"></label><button type="button" class="admBtn sm danger admUploadDel" onclick="admRemovePdf(this)" aria-label="PDF সরান" title="PDF সরান">🗑</button></span><input class="admPdfUrl" name="pdf" value="" placeholder="অথবা PDF লিংক বসান"><small class="admUploadStatus"></small></span></div></div>';
  if(c==='image'||c==='cover'||c==='photo')return '<div class="admField wide"><label>'+esc(label)+' <small>— ডিভাইস থেকে আপলোড করুন অথবা লিংক বসান</small></label>'+admUploadHtml(tab,c,'')+'</div>';
  if(c==='description'||c==='content'||c==='summary')input='<textarea name="'+c+'" rows="'+(c==='content'?12:6)+'" maxlength="200000" placeholder="'+esc(label)+' লিখুন (৫,০০০–৭,০০০ শব্দ পর্যন্ত লেখা যাবে)"></textarea>';
  else if(c==='goal_amount'||c==='collected_amount'||c==='serial')input='<input name="'+c+'" type="number" min="0" inputmode="numeric" placeholder="0">';
@@ -888,6 +1088,143 @@ window.admToast=function(msg,type){
  requestAnimationFrame(function(){t.classList.add('show')});
  setTimeout(function(){t.classList.remove('show');setTimeout(function(){t.remove()},350)},3400);
 };
+
+
+/* ===== Admin: members + SMS device ===== */
+function admMembersPage(main,rows){
+ var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('users')+'</span>'
+  +'<span class="admHeadTxt"><h2>সদস্য</h2><p>বই পড়ার সদস্য অ্যাকাউন্ট • মোট '+bn(rows.length)+' জন</p></span></div>';
+ h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="নাম বা মোবাইল নম্বর খুঁজুন…" oninput="admFilter(this.value)" aria-label="সদস্য খুঁজুন"></div>';
+ if(rows.length){
+  h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){
+   var search=esc((r.name+' '+r.phone).toLowerCase());
+   return '<article class="admCard" data-search="'+search+'">'+admAva(r.name,i)
+   +'<div class="admCardBody"><h4>'+esc(r.name)+(r.blocked?' <span class="admPill pink">ব্লক</span>':' <span class="admPill green">সক্রিয়</span>')+'</h4>'
+   +'<div class="admMeta">📞 '+esc(r.phone)+'<br>যোগদান: '+esc(admDateBn(r.created_at?new Date(r.created_at).toISOString():''))
+   +(r.last_login_at?'<br>শেষ লগইন: '+esc(admDateBn(new Date(r.last_login_at).toISOString())):'')+'</div>'
+   +'<div class="admCardFoot">'
+   +'<button class="admBtn sm" onclick="admMemberReset('+Number(r.id)+')">🔑 পাসওয়ার্ড রিসেট</button>'
+   +'<button class="admBtn sm" onclick="admMemberBlock('+Number(r.id)+','+(r.blocked?0:1)+')">'+(r.blocked?'✅ আনব্লক':'🚫 ব্লক')+'</button>'
+   +'<button class="admBtn sm danger" onclick="admMemberDelete('+Number(r.id)+')">'+admIco('trash')+' মুছুন</button>'
+   +'</div></div></article>'}).join('')+'</div>'
+   +'<div class="admEmpty" id="admNoMatch" style="display:none;margin-top:16px"><b>কিছু পাওয়া যায়নি</b>অন্য নাম বা নম্বর দিয়ে খুঁজে দেখুন।</div>';
+ }else{
+  h+='<div class="admEmpty"><span class="admEmptyIco">'+admIco('users')+'</span><b>এখনো কোনো সদস্য নেই</b>ওয়েবসাইটে কেউ ফ্রি অ্যাকাউন্ট করলেই এখানে দেখা যাবে।</div>';
+ }
+ h+='</div><div class="admModalWrap" id="admModalWrap" aria-hidden="true"><div class="admModalBg"></div><div class="admModal" role="dialog" aria-modal="true" id="admModal"></div></div>';
+ main.innerHTML=h;
+}
+window.admMemberBlock=function(id,blocked){
+ if(!confirm(blocked?'এই সদস্যকে ব্লক করবেন? তিনি আর লগইন/বই পড়তে পারবেন না।':'এই সদস্যকে আনব্লক করবেন?'))return;
+ fetch('/api/admin/members/'+id+'/block',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({blocked:blocked})})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast(blocked?'সদস্য ব্লক হয়েছে':'সদস্য আনব্লক হয়েছে ✓');adminLoad('members')}
+  else admToast(d.error||'সমস্যা হয়েছে','err')}).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admMemberDelete=function(id){
+ if(!confirm('নিশ্চিতভাবে এই সদস্যের অ্যাকাউন্ট মুছে ফেলবেন?'))return;
+ fetch('/api/admin/members/'+id,{method:'DELETE'}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast('সদস্য মুছে ফেলা হয়েছে');adminLoad('members')}else admToast(d.error||'সমস্যা হয়েছে','err')
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admMemberReset=function(id){
+ if(!confirm('এই সদস্যের জন্য নতুন পাসওয়ার্ড তৈরি করবেন? আগের পাসওয়ার্ড আর কাজ করবে না।'))return;
+ fetch('/api/admin/members/'+id+'/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+ .then(function(r){return r.json()}).then(function(d){
+  if(!d.ok){admToast(d.error||'সমস্যা হয়েছে','err');return}
+  var wrap=document.getElementById('admModalWrap'),modal=document.getElementById('admModal');
+  if(wrap&&modal){
+   modal.innerHTML='<div class="admModalHead"><span class="admPHIco">'+admIco('users')+'</span><span class="admHeadTxt"><h3>নতুন পাসওয়ার্ড</h3><p>'+esc(d.member.name)+' • '+esc(d.member.phone)+'</p></span>'
+   +'<button type="button" class="admModalClose" onclick="admCloseForm()" aria-label="বন্ধ করুন">✕</button></div>'
+   +'<div class="admModalBody"><p>এই পাসওয়ার্ডটা সদস্যকে জানিয়ে দিন (WhatsApp/কল করে)। তিনি এই পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।</p>'
+   +'<div class="admPairCode">'+esc(d.password)+'</div>'
+   +'<p><button class="admBtn gold" onclick="admCopyText(this,\''+esc(d.password)+'\')">📋 পাসওয়ার্ড কপি করুন</button></p></div>'
+   +'<div class="admModalFoot"><span class="admModalFootSpacer"></span><button type="button" class="admBtn ghost" onclick="admCloseForm()">বন্ধ করুন</button></div>';
+   wrap.classList.add('open');wrap.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  }else alert('নতুন পাসওয়ার্ড: '+d.password);
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admCopyText=function(btn,text){
+ if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){
+  var o=btn.innerHTML;btn.innerHTML='✓ কপি হয়েছে';setTimeout(function(){btn.innerHTML=o},1800)})};
+
+function admSmsPage(main,d){
+ var dev=d.device||{},rows=d.rows||[];
+ var online=dev.online,paired=dev.paired;
+ var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('mail')+'</span>'
+  +'<span class="admHeadTxt"><h2>SMS ডিভাইস</h2><p>পাসওয়ার্ড রিকভারি OTP আপনার ফোনের সিম থেকে যাবে</p></span>'
+  +'<button class="admBtn" onclick="adminLoad(\'sms\')">🔄 রিফ্রেশ</button></div>';
+ h+='<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('mail')+'</span><span><h4>'
+  +(online?'🟢 ডিভাইস অনলাইন':paired?'🔴 ডিভাইস অফলাইন':'⚪ ডিভাইস পেয়ার করা নেই')+'</h4><p>'
+  +(paired?esc(dev.deviceName||'Android ফোন')+(dev.appVersion?' • অ্যাপ ভার্সন '+esc(dev.appVersion):'')
+    +(dev.lastHeartbeat?'<br>শেষ যোগাযোগ: '+esc(new Date(dev.lastHeartbeat).toLocaleString('bn-BD')):'')
+    :'নিচের পেয়ারিং কোড দিয়ে ফোনের DHIFB SMS OTP অ্যাপ যুক্ত করুন')
+  +'</p></span></div>'
+  +'<p style="color:var(--mut);font-weight:600">SMS আপনার নিজের নম্বর থেকেই যাবে (প্রাপক নম্বর দেখতে পাবেন)। ফোন বন্ধ/অফলাইন থাকলে OTP যাবে না — তখন ব্যবহারকারীকে WhatsApp-এ মেসেজ করতে বলা হবে।</p>'
+  +'<div id="admPairBox"></div>'
+  +'<p><button class="admBtn gold" onclick="admSmsPairingCode()">🔗 পেয়ারিং কোড তৈরি করুন</button> '
+  +(paired?'<button class="admBtn danger" onclick="admSmsUnpair()">আনপেয়ার করুন</button>':'')+'</p>'
+  +'<div class="admFields"><div class="admField"><label>টেস্ট SMS পাঠান (নিজের নম্বরে পরীক্ষা করুন)</label>'
+  +'<input id="admSmsTestPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div></div>'
+  +'<p><button class="admBtn" onclick="admSmsTest()">📩 টেস্ট SMS পাঠান</button></p>'
+  +'</div>';
+ var cfg=d.config||{provider:'phone-app',senderId:'DHIFB',apiUrl:'',apiKeySet:false};
+ var bulk=cfg.provider==='bulk-api';
+ h+='<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('gear')+'</span><span><h4>SMS Provider সেটিংস</h4><p>এখন নিজের ফোনের অ্যাপ থেকে SMS যাবে। পরে masking bulk SMS নিলে এখানে API তথ্য বসালেই হবে।</p></span></div>'
+  +'<div class="admFields">'
+  +'<div class="admField"><label>SMS Provider</label><select id="admSmsProvider" onchange="admSmsProviderChange(this.value)">'
+  +'<option value="phone-app"'+(!bulk?' selected':'')+'>নিজের ফোনের অ্যাপ (এখন চালু)</option>'
+  +'<option value="bulk-api"'+(bulk?' selected':'')+'>Bulk SMS API — masking (পরে চালু হবে)</option></select></div>'
+  +'<div class="admField"><label>Sender ID (masking নাম)</label><input id="admSmsSenderId" value="'+esc(cfg.senderId||'DHIFB')+'" '+(bulk?'':'disabled')+' placeholder="DHIFB"></div>'
+  +'<div class="admField"><label>Bulk API Key '+(cfg.apiKeySet?'<small>— সেভ করা আছে, বদলাতে নতুনটা লিখুন</small>':'')+'</label><input id="admSmsApiKey" type="password" '+(bulk?'':'disabled')+' placeholder="'+(cfg.apiKeySet?'•••••••• (সেভ করা আছে)':'API key বসান')+'" autocomplete="off"></div>'
+  +'<div class="admField"><label>Bulk API URL</label><input id="admSmsApiUrl" value="'+esc(cfg.apiUrl||'')+'" '+(bulk?'':'disabled')+' placeholder="https://..."></div>'
+  +'</div>'
+  +(bulk?'<p style="color:#92700c;font-weight:700">⚠️ Bulk API এখনো চালু নয় — OTP এখনো ফোন অ্যাপ থেকেই যাবে। Provider নিলে জানাবেন, তখন চালু করে দেওয়া হবে।</p>':'')
+  +'<p><button class="admBtn gold" onclick="admSmsSaveConfig()">✓ Provider সেটিংস সেভ করুন</button></p></div>';
+ h+='<div class="admSetGroup"><div class="admSetHead"><span class="admPHIco">'+admIco('doc')+'</span><span><h4>SMS লগ</h4><p>সর্বশেষ '+bn(rows.length)+'টি SMS</p></span></div>';
+ if(rows.length){
+  h+='<div class="admCards">'+rows.map(function(r){
+   var pill=r.status==='sent'?'<span class="admPill green">পাঠানো হয়েছে</span>'
+     :r.status==='failed'?'<span class="admPill pink">ব্যর্থ</span>'
+     :r.status==='sending'?'<span class="admPill amber">পাঠানো হচ্ছে</span>'
+     :'<span class="admPill amber">অপেক্ষমাণ</span>';
+   return '<article class="admCard"><div class="admCardBody"><h4>📞 '+esc(r.phone)+' '+pill+'</h4>'
+   +'<div class="admMeta">'+esc(r.kind==='test'?'টেস্ট SMS':'পাসওয়ার্ড রিকভারি OTP')+' • '
+   +esc(new Date(r.created_at).toLocaleString('bn-BD'))
+   +(r.error?'<br>সমস্যা: '+esc(r.error):'')+'</div></div></article>'}).join('')+'</div>';
+ }else h+='<div class="admEmpty"><b>এখনো কোনো SMS পাঠানো হয়নি</b>টেস্ট SMS পাঠিয়ে পরীক্ষা করুন।</div>';
+ h+='</div></div>';
+ main.innerHTML=h;
+}
+window.admSmsProviderChange=function(v){var bulk=v==='bulk-api';
+ ['admSmsSenderId','admSmsApiKey','admSmsApiUrl'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=!bulk})};
+window.admSmsSaveConfig=function(){
+ var b={provider:(document.getElementById('admSmsProvider')||{}).value||'phone-app',
+  senderId:(document.getElementById('admSmsSenderId')||{}).value||'DHIFB',
+  apiKey:(document.getElementById('admSmsApiKey')||{}).value||'',
+  apiUrl:(document.getElementById('admSmsApiUrl')||{}).value||''};
+ fetch('/api/admin/sms/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast(d.message||'সেটিংস সেভ হয়েছে ✓');adminLoad('sms')}else admToast(d.error||'সমস্যা হয়েছে','err')
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admSmsPairingCode=function(){
+ fetch('/api/admin/sms/pairing-code',{method:'POST'}).then(function(r){return r.json()}).then(function(d){
+  if(!d.ok){admToast(d.error||'সমস্যা হয়েছে','err');return}
+  var box=document.getElementById('admPairBox');
+  if(box)box.innerHTML='<p><b>ফোনের DHIFB SMS OTP অ্যাপে এই কোডটা বসান</b> (১০ মিনিট কার্যকর):</p>'
+   +'<div class="admPairCode">'+esc(d.code)+'</div>'
+   +'<p><button class="admBtn" onclick="admCopyText(this,\''+esc(d.code)+'\')">📋 কোড কপি করুন</button></p>';
+  admToast('পেয়ারিং কোড তৈরি হয়েছে');
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admSmsTest=function(){
+ var phone=(document.getElementById('admSmsTestPhone')||{}).value||'';
+ if(!phone){admToast('মোবাইল নম্বর লিখুন','err');return}
+ fetch('/api/admin/sms/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone})})
+ .then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast('টেস্ট SMS পাঠানো হচ্ছে…');setTimeout(function(){adminLoad('sms')},4000)}
+  else admToast(d.error||'সমস্যা হয়েছে','err')}).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
+window.admSmsUnpair=function(){
+ if(!confirm('ডিভাইস আনপেয়ার করবেন? এরপর OTP যাবে না, আবার পেয়ার করতে হবে।'))return;
+ fetch('/api/admin/sms/unpair',{method:'POST'}).then(function(r){return r.json()}).then(function(d){
+  if(d.ok){admToast('আনপেয়ার হয়েছে');adminLoad('sms')}else admToast(d.error||'সমস্যা হয়েছে','err')
+ }).catch(function(){admToast('নেটওয়ার্ক সমস্যা','err')})};
 
 
 function admListPage(main,tab,rows){
