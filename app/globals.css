@@ -2502,3 +2502,8 @@ body.sheetOpen #sheetBackdrop{opacity:1;pointer-events:auto}
 .notifItem b{display:block;color:#065F46;font-size:15px}
 .notifItem small{color:#5b6b62;font-weight:600}
 .notifEmpty{text-align:center;color:#5b6b62;font-weight:700;padding:14px 0}
+
+/* Panels exclusive: sheet backdrop below header(60)/bottomBar(65) so header+bottom icons stay clickable */
+#sheetBackdrop{z-index:58}
+.acctSkel{padding:26px 8px;display:grid;gap:14px}
+.acctSkel .skelBar{height:22px;border-radius:10px;background:linear-gradient(90deg,#e7f0e4,#f7efcf,#e7f0e4);background-size:200% 100%;animation:skelShine 1.1s linear infinite}
