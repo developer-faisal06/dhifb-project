@@ -1166,8 +1166,8 @@ function readPage(){
 function readerPopupHtml(){
  return '<div class="readerPop" id="readerPop" role="dialog" aria-modal="true" aria-label="অনলাইনে পড়ুন">'
  +'<div class="readerPopInner">'
- +'<div class="readerPopTop"><div class="readerTitle"><b id="readerBookTitle">📖 অনলাইনে পড়ুন</b><small id="readerMember"></small></div>'
- +'<button type="button" class="readerCloseX" id="readerCloseX" onclick="readerAskClose()" aria-label="বন্ধ করুন" title="বন্ধ করুন">✕</button></div>'
+ +'<div class="readerPopTop"><div class="readerTitle"><b id="readerBookTitle">📖 অনলাইনে পড়ুন</b></div>'
+ +'<button type="button" class="readerCloseX" id="readerCloseX" onclick="readerAskClose()" aria-label="বন্ধ করুন" title="বন্ধ করুন"><span class="readerCloseRing" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span></button></div>'
  +'<div class="readerLoad" id="readerLoad"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>বই লোড হচ্ছে…</p></div>'
  +'<div id="readerMain" style="display:none">'
  +'<div class="readerBar readerBarTop">'
@@ -1249,7 +1249,6 @@ function initReader(){
   if(!x.d.ok){readerFail('<div class="card" style="text-align:center"><p>'+esc(x.d.error||'বই লোড করা যায়নি')+'</p></div>');return}
   RD.title=x.d.book.title;RD.cover=x.d.book.cover||imgFor({slug:slug});
   document.getElementById('readerBookTitle').textContent=x.d.book.title;
-  document.getElementById('readerMember').textContent='পড়ছেন: '+(x.d.member?x.d.member.name:'');
   loadPdf(x.d.pdfUrl);
  }).catch(function(){readerFail('<div class="card" style="text-align:center"><p>নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।</p></div>')});
 }
