@@ -2025,3 +2025,5 @@ body.sheetOpen{overflow:hidden}
 @media(max-width:900px){.headUserBtn{display:none}}
 @media(min-width:901px){.userSheet{left:50%;right:auto;bottom:26px;transform:translateX(-50%);width:min(540px,94vw);border-radius:26px;border:2px solid #C9A227;animation:sheetUpD .35s cubic-bezier(.22,1,.36,1)}}
 @keyframes sheetUpD{from{transform:translate(-50%,50px);opacity:.4}to{transform:translate(-50%,0);opacity:1}}
+.sheetProfile small b,.sheetRow small b,.histMeta b,.histHead b{display:inline}
+.sheetRow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
