@@ -1382,3 +1382,18 @@ body.homeMode #rowBooks .card .badge{align-self:center}
 .projCard h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px}
 .projCard .projDesc{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;height:calc(1.75em*6);font-size:15.5px}
 @media(max-width:640px){.projCard h3{font-size:15px}.projCard .projDesc{font-size:13.8px}}
+
+/* project cards: mobile 1 per row (2026-12-22, Noman) — projects page + homepage carousel */
+@media(max-width:768px){
+ .grid.projGrid{grid-template-columns:minmax(0,1fr);gap:20px}
+ #rowProjects{gap:16px;padding:6px 2px 18px}
+ #rowProjects>.projCard{flex:0 0 calc(100% - 4px);scroll-snap-align:start}
+ .projCard h3{font-size:18.5px;margin:16px 18px 8px}
+ .projCard .projDesc{font-size:15px;margin:0 18px}
+ .projStats{margin:13px 18px 0;padding:12px 15px;font-size:15px}
+ .projCard .projBadge{right:12px;bottom:12px;padding:6px 15px;font-size:13.5px}
+ .projCard .projBar{height:20px;margin:15px 18px 8px}
+ .projPct{margin:0 18px}
+ .projBtnWrap{margin:auto 18px 20px}
+ .projCard .projBtn{padding:14px 8px;font-size:16px}
+}
