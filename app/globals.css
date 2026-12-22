@@ -1397,3 +1397,15 @@ body.homeMode #rowBooks .card .badge{align-self:center}
  .projBtnWrap{margin:auto 18px 20px}
  .projCard .projBtn{padding:14px 8px;font-size:16px}
 }
+
+/* homepage carousel arrows + dots (2026-12-22) */
+.hArrow{top:168px}
+.hArrow.dim{opacity:.38}
+.hDots{display:flex;justify-content:center;align-items:center;gap:7px;padding:2px 0 8px}
+.hDot{width:10px;height:10px;min-height:10px;padding:0;border-radius:99px;border:1.5px solid #C9A227;background:#fff8dd;cursor:pointer;transition:all .25s ease}
+.hDot.on{width:30px;background:linear-gradient(90deg,#065F46,#C9A227);border-color:#065F46}
+@media(max-width:900px){
+ .hArrow{display:grid;width:42px;height:42px;font-size:24px;top:138px}
+ .hPrev{left:2px}.hNext{right:2px}
+}
+@media(max-width:480px){.hArrow{top:118px;width:40px;height:40px}}
