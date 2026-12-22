@@ -55,7 +55,7 @@ export function Header() {
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
-            <a className="btn gold" style={{ padding: "10px 18px" }} href="/donate">অনুদান করুন</a>
+            {!isAdmin && <a className="btn gold" style={{ padding: "10px 18px" }} href="/donate">অনুদান করুন</a>}
           </nav>
         </div>
       </header>
