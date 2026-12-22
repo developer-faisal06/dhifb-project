@@ -1160,6 +1160,7 @@ function render(){
 }
 var ADMIN_TABLES={services:['title','description','content','icon','link','serial','image'],activities:['title','description','content','icon','link','serial'],goals:['title','serial'],news:['title','slug','category','image','summary','content','date','status'],projects:['title','slug','image','description','content','goal_amount','collected_amount','goal_label','status','serial'],publications:['title','slug','author','cover','pages','price','description','content','pdf','status'],gallery:['title','album','image','description'],committee:['name','designation','photo','phone','duty','serial']};
 var adminTab='dashboard',adminRows=[],adminUser='',adminCache={},adminPendingEdit=null,adminPendingAdd=false;
+var ADM_MANAGE=['projects','news','publications','gallery','committee','services','activities','goals','volunteers'];
 var ADM_TABS=[['dashboard','ড্যাশবোর্ড','home'],['projects','প্রকল্প','mosque'],['news','খবর','news'],['publications','দাওয়াহ প্রকাশনা','book'],['gallery','গ্যালারি','image'],['committee','কমিটি','users'],['services','সেবা সমূহ','grid'],['activities','কার্যক্রম','hand'],['goals','লক্ষ্য ও উদ্দেশ্য','check'],['donations','অনুদান','heart'],['messages','বার্তা','mail'],['volunteers','স্বেচ্ছাসেবী','hand'],['members','সদস্য','users'],['push','নোটিফিকেশন','bell'],['sms','SMS ডিভাইস','mail'],['settings','সেটিংস','gear']];
 var ADM_SUB={dashboard:'সব তথ্য এক নজরে',projects:'প্রকল্প যোগ, সম্পাদনা ও অগ্রগতি',news:'খবর প্রকাশ ও পরিচালনা',publications:'বই ও পত্রিকা পরিচালনা',gallery:'ছবি ও অ্যালবাম পরিচালনা',committee:'কমিটি ও দায়িত্বশীলগণ',services:'১৪টি সেবা ও বিভাগ পরিচালনা',activities:'কার্যক্রমসমূহ পরিচালনা',goals:'৯টি লক্ষ্য ও উদ্দেশ্য পরিচালনা',donations:'দাতাদের অনুদানের তথ্য',messages:'ওয়েবসাইট থেকে আসা বার্তা',volunteers:'স্বেচ্ছাসেবী আবেদনসমূহ',members:'বই পড়ার সদস্য অ্যাকাউন্ট',push:'Web Push নোটিফিকেশন ও পরিসংখ্যান',sms:'OTP SMS ডিভাইস ও লগ',settings:'ওয়েবসাইটের সব তথ্য বদলান'};
 var ADM_ICON={
@@ -1231,7 +1232,12 @@ window.adminAuth=function(ev,url){ev.preventDefault();var b={};new FormData(ev.t
   if(d.ok){adminPage()}else{var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}}).catch(function(){var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
 window.adminLogout=function(){try{localStorage.removeItem('dhifb-admin-tab')}catch(e){}admCloseSheets();fetch('/api/admin/logout',{method:'POST'}).then(adminPage)};
 function admShell(){
- var nav=ADM_TABS.map(function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'}).join('');
+ var admBtn=function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'};
+ var manageOpen=false;try{manageOpen=localStorage.getItem('dhifb-admin-manage-open')==='1'}catch(e){}
+ var nav=ADM_TABS.filter(function(t){return t[0]==='dashboard'}).map(admBtn).join('')
+  +'<button type="button" class="admManageBtn'+(manageOpen?' open':'')+'" id="admManageBtn" aria-expanded="'+manageOpen+'" onclick="admToggleManage()">'+admIco('grid')+'<span>ম্যানেজ করুন</span><span class="admChevron">›</span></button>'
+  +'<div class="admSubNav'+(manageOpen?' open':'')+'" id="admSubNav">'+ADM_MANAGE.map(function(k){return admBtn(ADM_TABS.find(function(t){return t[0]===k}))}).join('')+'</div>'
+  +ADM_TABS.filter(function(t){return t[0]!=='dashboard'&&ADM_MANAGE.indexOf(t[0])<0}).map(admBtn).join('');
  app.innerHTML='<div class="adm"><div class="admShell">'
  +'<aside class="admSide"><div class="admSideBrand"><img src="/img/logo-192.webp" alt="DHIFB লোগো"><span><b>অ্যাডমিন প্যানেল</b><small>ইসলামিক ফাউন্ডেশন • DHIFB</small></span></div>'
  +'<div class="admNavLabel">মেনু</div><nav class="admNav">'+nav+'</nav>'
@@ -1303,17 +1309,26 @@ window.admOpenSheet=function(kind){
   sh.innerHTML='<div class="admSheetGrip"></div><h3>নতুন যোগ করুন</h3><p class="admSheetSub">কী যোগ করতে চান, বেছে নিন</p><div class="admSheetGrid">'
    +items.map(function(x){return '<button class="'+x[3]+'" onclick="admQuickAdd(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
  }else{
-  var items2=[['news','খবর','news','blue'],['publications','প্রকাশনা','book','gold'],['gallery','গ্যালারি','image','pink'],['committee','কমিটি','users',''],['services','সেবা সমূহ','grid','gold'],['activities','কার্যক্রম','hand','blue'],['goals','লক্ষ্য','check','pink'],['messages','বার্তা','mail','pink'],['volunteers','স্বেচ্ছাসেবী','hand',''],['members','সদস্য','users','blue'],['sms','SMS ডিভাইস','mail','gold'],['settings','সেটিংস','gear','gray'],['__site','ওয়েবসাইট দেখুন','globe','gold'],['__logout','লগআউট','logout','red']];
-  sh.innerHTML='<div class="admSheetGrip"></div><h3>আরও অপশন</h3><p class="admSheetSub">সব বিভাগ এখানে পাবেন</p><div class="admSheetGrid">'
-   +items2.map(function(x){return '<button class="'+x[3]+'" onclick="admMoreGo(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'}).join('')+'</div>';
+  var mItems=[['projects','প্রকল্প','mosque',''],['news','খবর','news','blue'],['publications','প্রকাশনা','book','gold'],['gallery','গ্যালারি','image','pink'],['committee','কমিটি','users',''],['services','সেবা সমূহ','grid','gold'],['activities','কার্যক্রম','hand','blue'],['goals','লক্ষ্য ও উদ্দেশ্য','check','pink'],['volunteers','স্বেচ্ছাসেবী','hand','']];
+  var items2=[['messages','বার্তা','mail','pink'],['members','সদস্য','users','blue'],['sms','SMS ডিভাইস','mail','gold'],['settings','সেটিংস','gear','gray'],['__site','ওয়েবসাইট দেখুন','globe','gold'],['__logout','লগআউট','logout','red']];
+  var mOpen=ADM_MANAGE.indexOf(adminTab)>=0;try{if(localStorage.getItem('dhifb-admin-manage-open')==='1')mOpen=true}catch(e){}
+  var tile=function(x){return '<button class="'+x[3]+(adminTab===x[0]?' on':'')+'" onclick="admMoreGo(\''+x[0]+'\')"><span class="admQTile">'+admIco(x[2])+'</span>'+x[1]+'</button>'};
+  sh.innerHTML='<div class="admSheetGrip"></div><h3>আরও অপশন</h3><p class="admSheetSub">সব বিভাগ এখানে পাবেন</p>'
+   +'<button type="button" class="admSheetManage'+(mOpen?' open':'')+'" id="admSheetManage" aria-expanded="'+mOpen+'" onclick="admToggleSheetManage()">'+admIco('grid')+'<span>ম্যানেজ করুন</span><span class="admChevron">›</span></button>'
+   +'<div class="admSheetSubGrid'+(mOpen?' open':'')+'" id="admSheetSubGrid"><div class="admSheetGrid">'+mItems.map(tile).join('')+'</div></div>'
+   +'<div class="admSheetGrid" style="margin-top:13px">'+items2.map(tile).join('')+'</div>';
  }
  w.classList.add('open');document.body.style.overflow='hidden';
 };
+window.admToggleSheetManage=function(){var g=document.getElementById('admSheetSubGrid'),b=document.getElementById('admSheetManage');if(!g)return;var open=!g.classList.contains('open');g.classList.toggle('open',open);if(b){b.classList.toggle('open',open);b.setAttribute('aria-expanded',open)}try{localStorage.setItem('dhifb-admin-manage-open',open?'1':'0')}catch(e){}};
 window.admCloseSheets=function(){var w=document.getElementById('admSheetWrap');if(w)w.classList.remove('open');document.body.style.overflow=''};
 window.admQuickAdd=function(tab){admCloseSheets();adminPendingAdd=true;adminLoad(tab)};
 window.admMoreGo=function(tab){admCloseSheets();if(tab==='__site'){location.href='/';return}if(tab==='__logout'){adminLogout();return}adminLoad(tab)};
 window.adminGoEdit=function(tab,id){adminPendingEdit={tab:tab,id:id};adminLoad(tab)};
+window.admToggleManage=function(force){var sub=document.getElementById('admSubNav'),btn=document.getElementById('admManageBtn');if(!sub)return;var open=typeof force==='boolean'?force:!sub.classList.contains('open');sub.classList.toggle('open',open);if(btn){btn.classList.toggle('open',open);btn.setAttribute('aria-expanded',open)}try{localStorage.setItem('dhifb-admin-manage-open',open?'1':'0')}catch(e){}};
 function admSetNav(tab){
+ if(ADM_MANAGE.indexOf(tab)>=0)admToggleManage(true);
+ var mb=document.getElementById('admManageBtn');if(mb)mb.classList.toggle('child-on',ADM_MANAGE.indexOf(tab)>=0);
  document.querySelectorAll('.admNav button[data-tab]').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
  document.querySelectorAll('.admBottom button[data-btab]').forEach(function(b){b.classList.toggle('on',b.dataset.btab===tab||(b.dataset.btab==='more'&&['news','publications','gallery','committee','services','activities','goals','messages','volunteers','members','sms','settings'].indexOf(tab)>=0))});
  var t=document.getElementById('admTopTitle'),s=document.getElementById('admTopSub');
