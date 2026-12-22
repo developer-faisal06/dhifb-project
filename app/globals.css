@@ -2531,3 +2531,51 @@ body.sheetOpen #sheetBackdrop{opacity:1;pointer-events:auto}
 /* Bottom user icon = top user icon avatar */
 .bbUserIco{display:grid;place-items:center}
 .bbAvatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #C9A227;background:linear-gradient(145deg,#0a1f18,#043f2e 55%,#065F46);color:#F5D67B;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+
+/* ===== User dashboard Design 6 compact app (2026-12-22) ===== */
+.dashBack{display:none}
+.dashHead{display:flex;gap:16px;align-items:center;background:linear-gradient(145deg,#065F46,#043f2e);border:2px solid #C9A227;border-radius:22px;padding:20px 22px;color:#fff;margin-bottom:14px}
+.dashAvatar{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #C9A227;flex:0 0 64px;background:#C9A227}
+.dashAvatarInit{display:grid;place-items:center;font-size:30px;font-weight:900;color:#043f2e}
+.dashHeadMain{min-width:0}.dashHeadMain b{display:block;font-size:24px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dashHeadMain small{display:block;color:#F5D67B;font-weight:700;margin-top:3px}.dashHeadMain .dashPhone{color:#d9f2e4}
+.dashStats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.dashStat{font-family:inherit;cursor:pointer;background:#fff;border:1.5px solid rgba(201,162,39,.55);border-radius:18px;padding:16px 8px;text-align:center;transition:transform .15s,box-shadow .15s}
+.dashStat:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(3,46,33,.12)}
+.dashStat b{display:block;font-size:24px;color:#065F46}.dashStat small{font-weight:700;color:#5b6b62}
+.dashContinue{display:flex;gap:16px;align-items:center;background:#fff;border:1.5px solid rgba(201,162,39,.55);border-radius:20px;padding:14px 18px;text-decoration:none;color:#17352a;margin-bottom:14px}
+.dashContinueCover{width:76px;height:92px;object-fit:cover;border-radius:13px;border:2px solid #C9A227;flex:0 0 76px;background:linear-gradient(160deg,#065F46,#043f2e)}
+.dashContinueEmpty{display:grid;place-items:center;font-size:34px}
+.dashContinueMain{flex:1;min-width:0}.dashContinueMain b{display:block;font-size:20px;color:#065F46}
+.dashContinueMain small{display:block;font-weight:700;color:#5b6b62;margin:3px 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dashBar{display:block;height:11px;border-radius:999px;background:#f0e3bb;overflow:hidden}.dashBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#C9A227,#e7c65a)}
+.dashContinueArrow{font-size:34px;font-weight:900;color:#C9A227}
+.dashMenu{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}
+.dashMenuBtn{display:flex;align-items:center;gap:10px;font-family:inherit;font-size:15.5px;font-weight:800;text-align:left;cursor:pointer;color:#17352a;background:#fff;border:1.5px solid rgba(201,162,39,.5);border-radius:999px;padding:11px 15px;min-height:52px;transition:transform .15s,background .15s}
+.dashMenuBtn:hover{background:#fbf3d9;transform:translateY(-1px)}
+.dashMenuBtn.first{background:linear-gradient(145deg,#065F46,#043f2e);color:#F5D67B;border-color:#C9A227}
+.dashMenuIco{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#f7ead0;font-size:17px}
+.dashMenuBtn.first .dashMenuIco{background:#C9A227}
+.dashExtra{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dashExtraCard{font-family:inherit;text-align:left;background:#fff;border:1.5px solid rgba(201,162,39,.5);border-radius:18px;padding:16px 18px;color:#17352a}
+button.dashExtraCard{cursor:pointer}
+.dashExtraCard h4{margin:0 0 7px;font-size:17px;color:#065F46}
+.dashExtraCard b{display:block;font-size:18px;color:#065F46}
+.dashExtraCard small{display:block;font-weight:700;color:#5b6b62;margin-top:2px}
+@media(max-width:1024px){
+ .acctPanel{display:block;border-radius:22px}
+ .acctSide{display:none}
+ .acctMain{padding:16px 14px 92px}
+ .dashBack.show{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;color:#065F46;background:#fff;border:1.5px solid rgba(201,162,39,.6);border-radius:999px;padding:9px 16px;margin-bottom:14px}
+ .dashHead{padding:16px 18px}.dashAvatar{width:56px;height:56px;flex-basis:56px}.dashHeadMain b{font-size:21px}
+}
+@media(max-width:640px){
+ .dashMenu{grid-template-columns:1fr 1fr}
+ .dashMenuBtn{font-size:14.5px;padding:9px 12px;min-height:50px}
+ .dashMenuIco{width:31px;height:31px;flex-basis:31px;font-size:15px}
+ .dashStats{gap:9px}.dashStat{padding:13px 4px;border-radius:15px}.dashStat b{font-size:20px}.dashStat small{font-size:13px}
+ .dashExtra{display:none}
+ .dashContinue{padding:12px 14px;gap:12px}.dashContinueCover{width:62px;height:78px;flex-basis:62px}
+ .dashContinueMain b{font-size:18px}
+ .acctMain{padding:14px 12px 92px}
+}
