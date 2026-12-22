@@ -1903,3 +1903,15 @@ body.homeMode .hero{padding:86px 0 98px}
  .readerStage{max-height:72vh;padding:10px 2px}
  .admPairCode{font-size:30px;letter-spacing:5px}
 }
+
+/* ===== Password eye show/hide button (all password fields) ===== */
+.pwWrap{position:relative;display:block;width:100%}
+.pwWrap>input{width:100%;box-sizing:border-box;padding-right:56px!important}
+.pwEye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-height:42px;display:grid;place-items:center;border:1.5px solid #e3d3a1;border-radius:12px;background:linear-gradient(145deg,#fff8e1,#f3e5bb);color:#065F46;cursor:pointer;padding:0;transition:background .18s,border-color .18s,transform .12s;z-index:2}
+.pwEye svg{width:22px;height:22px;display:block;pointer-events:none}
+.pwEye:hover{background:linear-gradient(145deg,#fdf0c4,#ecd894);border-color:#C9A227}
+.pwEye:active{transform:translateY(-50%) scale(.94)}
+.pwEye:focus-visible{outline:2.5px solid #C9A227;outline-offset:2px}
+.pwEye.on{background:linear-gradient(145deg,#0b7a58,#065F46);border-color:#065F46;color:#f6e27a}
+.pwEye:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:560px){.pwEye{width:40px;height:40px;right:5px}.pwWrap>input{padding-right:52px!important}}
