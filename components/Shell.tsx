@@ -25,11 +25,11 @@ export function Header() {
   // Admin Panel menu link: only when an admin session is verified
   // (starts hidden, so guests never see a flash of it).
   const [isAdmin, setIsAdmin] = useState(false);
-  const [memberName, setMemberName] = useState("");
+  const [memberName, setMemberName] = useState(() => { try { const m = JSON.parse(localStorage.getItem("dhifb-member") || "null"); return m && m.name ? String(m.name) : ""; } catch { return ""; } });
   const checkMember = () => {
     fetch("/api/member/me", { credentials: "same-origin" })
       .then((r) => r.json())
-      .then((d) => setMemberName(d && d.loggedIn && d.member ? String(d.member.name || "") : ""))
+      .then((d) => { const n = d && d.loggedIn && d.member ? String(d.member.name || "") : ""; setMemberName(n); try { if (n) localStorage.setItem("dhifb-member", JSON.stringify({ name: n, phone: d.member.phone || "" })); else localStorage.removeItem("dhifb-member"); } catch {} })
       .catch(() => setMemberName(""));
   };
   const checkAdmin = () => {
@@ -62,10 +62,10 @@ export function Header() {
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
-            <button type="button" className="btn headUserBtn" onClick={() => (window as any).openUserSheet?.()} aria-label="ইউজার লগইন">
+            <a className="btn headUserBtn" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
               {memberName ? memberName.split(" ")[0] : "লগইন"}
-            </button>
+            </a>
           </nav>
         </div>
       </header>
@@ -141,10 +141,10 @@ export function Footer() {
         </div>
       </footer>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
-        <button type="button" className="bbBtn" id="bbUser" onClick={() => (window as any).openUserSheet?.()} aria-label="ইউজার অ্যাকাউন্ট">
+        <a className="bbBtn" id="bbUser" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
-          <span className="bbLbl">ইউজার</span>
-        </button>
+          <span className="bbLbl" id="bbUserLbl">ইউজার</span>
+        </a>
         <a className="bbBtn bbMid" id="bbHistory" href="/history" aria-label="আমার পড়া বইয়ের হিস্টোরি">
           <span className="bbIco bbMidIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
           <span className="bbLbl">হিস্টোরি</span>
@@ -154,7 +154,6 @@ export function Footer() {
           <span className="bbLbl">মেনু</span>
         </button>
       </nav>
-      <div id="userSheetRoot" />
     </>
   );
 }
