@@ -567,6 +567,7 @@ function verifyOtp(code){var phone=document.getElementById('forgotPhone').value;
  }).catch(function(){memMsg('memMsg2','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});}
 function memMsg(id,text,ok){var m=document.getElementById(id);if(m){m.className='msg '+(ok?'ok':'err');m.textContent=text}}
 function memGoNext(){var next=nextParam()||'/publications';location.href=next}
+function memGoAfterSignup(){var next=nextParam();location.href=next||'/account#profile'}
 function normPhoneClient(v){var d=String(v||'').replace(/[০-৯]/g,function(c){return '০১২৩৪৫৬৭৮৯'.indexOf(c)}).replace(/\D/g,'');if(d.indexOf('880')===0)d='0'+d.slice(3);else if(d.indexOf('88')===0&&d.length===13)d='0'+d.slice(2);return /^01[3-9]\d{8}$/.test(d)?d:''}
 function memFetch(url,b){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.text().then(function(t){var d={};try{d=JSON.parse(t)}catch(e){d={error:'সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন'}}if(!r.ok&&!d.error)d.error='সার্ভারে সাময়িক সমস্যা হয়েছে — একটু পর আবার চেষ্টা করুন';return d})})}
 function memBtnBusy(form,busy,label){var btn=form?form.querySelector('button.memBtn'):null;if(!btn)return;if(busy){btn.dataset.label=btn.textContent;btn.disabled=true;btn.textContent=label}else{btn.disabled=false;if(btn.dataset.label)btn.textContent=btn.dataset.label}}
@@ -584,7 +585,7 @@ window.memberSignup=function(ev){ev.preventDefault();var f=ev.target,b={};new Fo
  if(b.password!==b.confirm){memMsg('memMsg','পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
  memBtnBusy(f,1,'অ্যাকাউন্ট করা হচ্ছে…');
  memFetch('/api/member/signup',b).then(function(d){memBtnBusy(f,0);
-  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoNext,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
+  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('memMsg',d.message||'অ্যাকাউন্ট তৈরি হয়েছে ✓',1);setTimeout(memGoAfterSignup,600)}else memMsg('memMsg',d.error||'সমস্যা হয়েছে',0);
  }).catch(function(){memBtnBusy(f,0);memMsg('memMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
 window.memberForgot=function(ev){ev.preventDefault();var phone=document.getElementById('forgotPhone').value;
  var btn=document.getElementById('forgotBtn');btn.disabled=true;btn.textContent='OTP পাঠানো হচ্ছে…';
@@ -747,6 +748,80 @@ function pushBannerInit(){
 }
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',pushBannerInit);
 
+
+var DHIFB_DISTRICTS="বাগেরহাট|বান্দরবান|বরগুনা|বরিশাল|ভোলা|বগুড়া|ব্রাহ্মণবাড়িয়া|চাঁদপুর|চট্টগ্রাম|চুয়াডাঙ্গা|কক্সবাজার|কুমিল্লা|ঢাকা|দিনাজপুর|ফরিদপুর|ফেনী|গাইবান্ধা|গাজীপুর|গোপালগঞ্জ|হবিগঞ্জ|জয়পুরহাট|জামালপুর|যশোর|ঝালকাঠি|ঝিনাইদহ|খাগড়াছড়ি|খুলনা|কিশোরগঞ্জ|কুড়িগ্রাম|কুষ্টিয়া|লক্ষ্মীপুর|লালমনিরহাট|মাদারীপুর|মাগুরা|মানিকগঞ্জ|মেহেরপুর|মৌলভীবাজার|মুন্সীগঞ্জ|ময়মনসিংহ|নওগাঁ|নারায়ণগঞ্জ|নরসিংদী|নাটোর|নেত্রকোণা|নীলফামারী|নোয়াখালী|নড়াইল|পাবনা|পঞ্চগড়|পটুয়াখালী|পিরোজপুর|রাজবাড়ী|রাজশাহী|রাঙ্গামাটি|রংপুর|সাতক্ষীরা|শরীয়তপুর|শেরপুর|সিরাজগঞ্জ|সুনামগঞ্জ|সিলেট|টাঙ্গাইল|ঠাকুরগাঁও|চাঁপাইনবাবগঞ্জ".split('|');
+function profilePct(m){if(!m)return 0;var f=['photo','name','phone','address','district','occupation','about'];var d=f.filter(function(k){return String(m[k]||'').trim()}).length;return Math.round(d/f.length*100)}
+function profilePaneHtml(m){
+ var pct=(m.completeness!=null?m.completeness:profilePct(m));
+ var opts='<option value="">জেলা বেছে নিন</option>'+DHIFB_DISTRICTS.map(function(d){return '<option'+(d===m.district?' selected':'')+'>'+esc(d)+'</option>'}).join('');
+ return '<h3 class="acctPaneT">👤 প্রোফাইল এডিট</h3>'
+ +'<div class="profCompleteBox"><div class="profCompleteTop"><b>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'%</b><small>'+(pct>=100?'আলহামদুলিল্লাহ, প্রোফাইল সম্পূর্ণ ✓':'সব তথ্য দিলে ১০০% হবে')+'</small></div><div class="profBar"><i style="width:'+pct+'%"></i></div></div>'
+ +'<form class="profForm" id="profForm" onsubmit="return memberProfileSave(event)"><div class="msg" id="profMsg"></div>'
+ +'<div class="profPhotoRow"><span class="profPhotoPrev" id="profPhotoPrev">'+(m.photo?'<img src="'+esc(m.photo)+'" alt="প্রোফাইল ছবি">':'<span>'+esc(String(m.name||'স').trim().charAt(0)||'স')+'</span>')+'</span>'
+ +'<span class="profPhotoBtns"><label class="btn gold profUploadBtn">📷 আপলোড করুন<input type="file" accept="image/*" hidden onchange="memberProfilePhoto(this)"></label>'
+ +'<button type="button" class="profPhotoDel" onclick="memberProfilePhotoRemove()" aria-label="ছবি সরান" title="ছবি সরান">🗑</button>'
+ +'<small>প্রোফাইল ছবি ১:১, ৫০০×৫০০ পিক্সেল</small></span></div>'
+ +'<input type="hidden" name="photo" id="profPhotoVal" value="'+esc(m.photo||'')+'">'
+ +'<label>আপনার নাম *</label><input name="name" required value="'+esc(m.name||'')+'" placeholder="নাম লিখুন">'
+ +'<label>মোবাইল নম্বর *</label><span class="profPhoneRow"><input name="phone" id="profPhone" required inputmode="tel" value="'+esc(m.phone||'')+'" placeholder="01XXXXXXXXX" oninput="profPhoneChanged()">'
+ +'<button type="button" class="btn ghost profOtpBtn" id="profOtpBtn" onclick="memberProfileOtp(this)" style="display:none">OTP পাঠান</button></span>'
+ +'<span id="profOtpWrap" style="display:none"><label>নতুন নম্বরের OTP কোড</label><input name="otpCode" id="profOtpCode" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার OTP কোড"><small class="profHint">নম্বর বদলাতে নতুন নম্বরে পাঠানো OTP লাগবে। OTP না গেলে WhatsApp-এ মেসেজ করুন।</small></span>'
+ +'<label>ঠিকানা</label><input name="address" value="'+esc(m.address||'')+'" placeholder="গ্রাম, ডাকঘর, উপজেলা">'
+ +'<label>জেলা</label><select name="district">'+opts+'</select>'
+ +'<label>পেশা</label><input name="occupation" value="'+esc(m.occupation||'')+'" placeholder="যেমন: শিক্ষক / ব্যবসা / ছাত্র">'
+ +'<label>নিজের সম্পর্কে লিখুন</label><textarea name="about" rows="4" maxlength="2000" placeholder="আপনার সম্পর্কে কিছু লিখুন…">'+esc(m.about||'')+'</textarea>'
+ +'<p><button class="btn gold memBtn" id="profSaveBtn">প্রোফাইল সেভ করুন</button></p></form>';
+}
+window.profPhoneChanged=function(){var inp=document.getElementById('profPhone');var btn=document.getElementById('profOtpBtn');var wrap=document.getElementById('profOtpWrap');
+ var changed=inp&&normPhoneClient(inp.value)!==window.__profPhone0;if(btn)btn.style.display=changed?'':'none';if(wrap)wrap.style.display=changed?'':'none';};
+window.memberProfilePhotoRemove=function(){var v=document.getElementById('profPhotoVal');if(v)v.value='';
+ var p=document.getElementById('profPhotoPrev');if(p)p.innerHTML='<span>স</span>';memMsg('profMsg','ছবি সরানো হয়েছে — সেভ করলে কার্যকর হবে',1);};
+window.memberProfilePhoto=function(inp){
+ var file=inp.files&&inp.files[0];if(!file)return;
+ memMsg('profMsg','ছবি আপলোড হচ্ছে…',1);
+ var img=new Image();var url=URL.createObjectURL(file);
+ img.onload=function(){
+  var size=500,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+  var ctx=canvas.getContext('2d');var side=Math.min(img.width,img.height);
+  ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+  URL.revokeObjectURL(url);
+  var dataUrl=canvas.toDataURL('image/jpeg',0.85);
+  fetch('/api/member/profile/photo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataUrl:dataUrl})})
+   .then(function(r){return r.json()}).then(function(d){
+    if(d.ok){document.getElementById('profPhotoVal').value=d.url;
+     document.getElementById('profPhotoPrev').innerHTML='<img src="'+esc(d.url)+'" alt="প্রোফাইল ছবি">';
+     memMsg('profMsg','ছবি আপলোড হয়েছে ✓ এখন প্রোফাইল সেভ করুন',1);}
+    else memMsg('profMsg',d.error||'ছবি আপলোড হয়নি',0);
+   }).catch(function(){memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
+ };
+ img.onerror=function(){URL.revokeObjectURL(url);memMsg('profMsg','ছবিটি পড়া যায়নি — অন্য ছবি দিন',0)};
+ img.src=url;inp.value='';
+};
+window.memberProfileOtp=function(btn){
+ var phone=normPhoneClient(document.getElementById('profPhone').value);
+ if(!phone){memMsg('profMsg','সঠিক নতুন মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return}
+ btn.disabled=true;btn.textContent='OTP পাঠানো হচ্ছে…';
+ memFetch('/api/member/profile/phone-otp',{phone:phone}).then(function(d){
+  btn.disabled=false;btn.textContent='আবার OTP পাঠান';
+  if(d.ok)memMsg('profMsg','নতুন নম্বরে OTP পাঠানো হচ্ছে ✓ SMS দেখে কোডটি বসান',1);
+  else memMsg('profMsg',d.offline?'OTP যাচ্ছে না, দয়া করে WhatsApp-এ মেসেজ করুন':(d.error||'OTP পাঠানো যায়নি'),0);
+ }).catch(function(){btn.disabled=false;btn.textContent='OTP পাঠান';memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
+};
+window.memberProfileSave=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
+ b.phone=normPhoneClient(b.phone);
+ if(!String(b.name||'').trim()){memMsg('profMsg','আপনার নাম লিখুন',0);return false}
+ if(!b.phone){memMsg('profMsg','সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)',0);return false}
+ if(b.phone!==window.__profPhone0&&String(b.otpCode||'').replace(/\D/g,'').length!==6){
+  memMsg('profMsg','নম্বর বদলাতে আগে OTP পাঠান বাটনে চেপে কোডটি বসান',0);return false}
+ var btn=document.getElementById('profSaveBtn');if(btn){btn.disabled=true;btn.textContent='সেভ হচ্ছে…'}
+ memFetch('/api/member/profile',b).then(function(d){
+  if(btn){btn.disabled=false;btn.textContent='প্রোফাইল সেভ করুন'}
+  if(d.ok){if(d.member)memberCacheSet(d.member);memMsg('profMsg',d.message||'প্রোফাইল সেভ হয়েছে ✓',1);
+   setTimeout(function(){location.hash='#profile';location.reload()},900);}
+  else memMsg('profMsg',d.error||'সমস্যা হয়েছে',0);
+ }).catch(function(){if(btn){btn.disabled=false;btn.textContent='প্রোফাইল সেভ করুন'}memMsg('profMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});
+ return false};
+
 function initAccount(){
  Promise.all([
   fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
@@ -761,18 +836,20 @@ function initAccount(){
   function pane(sec,inner){return '<div class="acctPane" data-pane="'+sec+'" style="display:none">'+inner+'</div>'}
   if(me&&me.loggedIn&&me.member){
    var initial=esc(String(me.member.name||'স').trim().charAt(0)||'স');
-   profile='<div class="acctProfile"><span class="sheetAvatar">'+initial+'</span><div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>';
-   nav=navBtn('history','🕘','আমার পড়া বই')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('donate','🤲','অনুদান করুন')+navBtn('notify','🔔','নোটিফিকেশন')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('books','📖','বই পড়ুন')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
-     +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'')
+   window.__profPhone0=me.member.phone||'';
+   var pct=(me.member.completeness!=null?me.member.completeness:profilePct(me.member));
+   profile='<div class="acctProfile">'+(me.member.photo?'<img class="acctAvatarImg" src="'+esc(me.member.photo)+'" alt="প্রোফাইল ছবি">':'<span class="sheetAvatar">'+initial+'</span>')+'<div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>';
+   nav=navBtn('books','📖','বই পড়ুন')+navBtn('history','🕘','আমার পড়া বই')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('profile','👤','প্রোফাইল এডিট')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
      +'<button type="button" class="acctNavBtn acctLogout" onclick="memberLogoutStay()"><span class="acctNavIco">🚪</span><span>লগআউট</span></button>';
+   var profNotice=pct<100?'<button type="button" class="profNotice" onclick="acctGo(\'profile\')"><span>⚠️ অনুগ্রহ করে প্রোফাইল সম্পূর্ণ করুন</span><small>প্রোফাইল সম্পূর্ণ: '+bn(pct)+'% — ছবি, ঠিকানা, জেলা, পেশা ও নিজের সম্পর্কে লিখুন</small></button>':'';
    var histHtml=hist.length?'<div class="acctHistList">'+hist.map(function(x){return '<div class="acctHistRowWrap"><a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+' • পড়া চালিয়ে যান</small></span><span class="sheetArrow">›</span></a><button type="button" class="histDel" onclick="acctHistDelete(\''+esc(x.slug)+'\',this)" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'}).join('')+'</div><p><button type="button" class="histClear" onclick="acctHistClear()">সব হিস্টোরি মুছুন</button></p>'
      :'<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';
-   panes=pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
-    +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div id="acctDonHistBody">'+donHistHtml(dons,donTotal)+'</div>')
-    +pane('donate',donatePaneHtml(me.member))
-    +pane('notify','<h3 class="acctPaneT">🔔 নোটিফিকেশন</h3><div id="pushStatus" class="acctPaneSub">লোড হচ্ছে…</div>')
+   panes=pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
+    +   pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3><div id="acctReadHistBody">'+histHtml+'</div>')
     +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3>'+(hist.length?'<div class="acctContinue">'+thumbImg('acctContinueCover',hist[0].cover||imgFor({slug:hist[0].slug}),hist[0].title)+'<div><b>'+esc(hist[0].title||'')+'</b><small>পৃষ্ঠা '+bn(hist[0].page)+(hist[0].total?' / '+bn(hist[0].total):'')+'</small><p><a class="btn gold" href="/read?book='+encodeURIComponent(hist[0].slug)+'&page='+encodeURIComponent(hist[0].page)+'">পড়া চালিয়ে যান</a></p></div></div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>'))
-    +pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
+    +pane('donate',donatePaneHtml(me.member))
+    +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div id="acctDonHistBody">'+donHistHtml(dons,donTotal)+'</div>')
+    +pane('profile',profilePaneHtml(me.member))
     +pane('password','<h3 class="acctPaneT">🔑 পাসওয়ার্ড পরিবর্তন</h3><form class="sheetPwForm acctPwForm" id="sheetPwForm" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
      +'<label>বর্তমান পাসওয়ার্ড</label><input name="current" type="password" required autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">'
      +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড">'
@@ -780,19 +857,17 @@ function initAccount(){
      +'<p><button class="btn gold memBtn">পাসওয়ার্ড পরিবর্তন করুন</button></p></form>');
   }else{
    profile='<div class="acctProfile acctGuestProfile"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><div><b>সদস্য অ্যাকাউন্ট</b><small>ফ্রি অ্যাকাউন্টে সব বই পড়ুন</small></div></div>';
-   nav=navBtn('login','🔐','লগইন করুন')+navBtn('register','✨','রেজিস্টার করুন')+navBtn('forgot','🔑','পাসওয়ার্ড ভুলে গেছেন')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি')+navBtn('notify','🔔','নোটিফিকেশন')
-     +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'');
+   nav=navBtn('login','🔐','লগইন করুন')+navBtn('register','✨','রেজিস্টার করুন')+navBtn('forgot','🔑','পাসওয়ার্ড ভুলে গেছেন')+navBtn('donate','🤲','অনুদান করুন')+navBtn('donhist','🧾','অনুদানের হিস্টোরি');
    panes=pane('login','<h3 class="acctPaneT">🔐 লগইন করুন</h3><p class="acctPaneSub">মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করে সব বই ফ্রিতে পড়ুন।</p><p><a class="btn gold" href="/login">লগইন করুন</a></p>')
     +pane('register','<h3 class="acctPaneT">✨ রেজিস্টার করুন</h3><p class="acctPaneSub">নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই ফ্রি অ্যাকাউন্ট।</p><p><a class="btn gold" href="/signup">ফ্রিতে অ্যাকাউন্ট করুন</a></p>')
     +pane('forgot','<h3 class="acctPaneT">🔑 পাসওয়ার্ড ভুলে গেছেন?</h3><p class="acctPaneSub">SMS OTP দিয়ে তিন ধাপে নতুন পাসওয়ার্ড সেট করুন।</p><p><a class="btn gold" href="/forgot-password">পাসওয়ার্ড রিকভারি</a></p>')
     +pane('donate',donatePaneHtml(null))
-    +pane('notify','<h3 class="acctPaneT">🔔 নোটিফিকেশন</h3><div id="pushStatus" class="acctPaneSub">লোড হচ্ছে…</div>')
     +pane('donhist','<h3 class="acctPaneT">🧾 অনুদানের হিস্টোরি</h3><div class="acctEmpty">🔐<p>অনুদানের হিস্টোরি দেখতে লগইন করুন।</p><p><a class="btn gold" href="/login?next='+encodeURIComponent('/account#donhist')+'">লগইন করুন</a></p></div>');
   }
-  panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+panes+'</div>';
+  panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+((me&&me.loggedIn&&typeof profNotice!=='undefined')?profNotice:'')+panes+'</div>';
   var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
   var valid=[].slice.call(panel.querySelectorAll('.acctPane')).map(function(p){return p.dataset.pane});
-  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);pushStatusRender();
+  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
   pwEnhance(panel);
  });
 }
@@ -1636,16 +1711,18 @@ window.admToast=function(msg,type){
 function admMembersPage(main,rows){
  var h='<div class="admAnim"><div class="admPageHead"><span class="admPHIco">'+admIco('users')+'</span>'
   +'<span class="admHeadTxt"><h2>সদস্য</h2><p>বই পড়ার সদস্য অ্যাকাউন্ট • মোট '+bn(rows.length)+' জন</p></span></div>';
- h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="নাম বা মোবাইল নম্বর খুঁজুন…" oninput="admFilter(this.value)" aria-label="সদস্য খুঁজুন"></div>';
+ h+='<div class="admSearch">'+admIco('search')+'<input type="search" placeholder="নাম, মোবাইল, জেলা, পেশা, ঠিকানা খুঁজুন…" oninput="admFilter(this.value)" aria-label="সদস্য খুঁজুন"></div>';
  if(rows.length){
   h+='<div class="admCards" id="admCards">'+rows.map(function(r,i){
-   var search=esc((r.name+' '+r.phone).toLowerCase());
-   return '<article class="admCard" data-search="'+search+'">'+admAva(r.name,i)
+   var search=esc((r.name+' '+r.phone+' '+(r.district||'')+' '+(r.occupation||'')+' '+(r.address||'')+' '+(r.about||'')).toLowerCase());
+   return '<article class="admCard" data-search="'+search+'">'+(r.photo?'<img class="admMemberPhoto" src="'+esc(r.photo)+'" alt="'+esc(r.name)+'">':admAva(r.name,i))
    +'<div class="admCardBody"><h4>'+esc(r.name)+(r.blocked?' <span class="admPill pink">ব্লক</span>':' <span class="admPill green">সক্রিয়</span>')+'</h4>'
    +'<div class="admMeta">📞 '+esc(r.phone)+'<br>যোগদান: '+esc(admDateBn(r.created_at?new Date(r.created_at).toISOString():''))
    +(r.last_login_at?'<br>শেষ লগইন: '+esc(admDateBn(new Date(r.last_login_at).toISOString())):'<br>শেষ লগইন: —')
    +'<br>📚 পড়া বই: '+bn(r.reading_count||0)+'টি'+(r.last_read_at?' • শেষ পড়া: '+esc(relTime(r.last_read_at)):'')
-   +'<br>🤲 অনুদান: '+bn(r.donation_count||0)+'টি • অনুমোদিত ৳ '+bn(r.donation_approved_total||0)+(r.donation_pending_total?' • অপেক্ষমাণ ৳ '+bn(r.donation_pending_total):'')+'</div>'
+   +'<br>🤲 অনুদান: '+bn(r.donation_count||0)+'টি • অনুমোদিত ৳ '+bn(r.donation_approved_total||0)+(r.donation_pending_total?' • অপেক্ষমাণ ৳ '+bn(r.donation_pending_total):'')
+   +'<br>👤 প্রোফাইল সম্পূর্ণ: '+bn(r.completeness!=null?r.completeness:profilePct(r))+'%'+(r.district?' • জেলা: '+esc(r.district):'')+(r.occupation?' • পেশা: '+esc(r.occupation):'')
+   +(r.address?'<br>📍 '+esc(r.address):'')+(r.about?'<br>📝 '+esc(String(r.about).slice(0,120))+(String(r.about).length>120?'…':''):'')+'</div>'
    +'<div class="admCardFoot">'
    +'<button class="admBtn sm gold" onclick="admMemberDetail('+Number(r.id)+')">👤 বিস্তারিত</button>'
    +'<button class="admBtn sm" onclick="admMemberReset('+Number(r.id)+')">🔑 পাসওয়ার্ড রিসেট</button>'
@@ -1691,9 +1768,12 @@ window.admMemberDetail=function(id){
   var m=d.member,wrap=document.getElementById('admModalWrap'),modal=document.getElementById('admModal');
   if(!wrap||!modal)return;
   var donTotal=(d.donations||[]).filter(function(x){return String(x.status||'pending').toLowerCase()==='approved'}).reduce(function(a,x){return a+(parseInt(x.amount)||0)},0);
-  modal.innerHTML='<div class="admModalHead"><span class="admPHIco">'+admIco('users')+'</span><span class="admHeadTxt"><h3>'+esc(m.name)+'</h3><p>📞 '+esc(m.phone)+(m.blocked?' • ব্লক':' • সক্রিয়')+'</p></span>'
+  modal.innerHTML='<div class="admModalHead">'+(m.photo?'<img class="admMemberPhoto lg" src="'+esc(m.photo)+'" alt="'+esc(m.name)+'">':'<span class="admPHIco">'+admIco('users')+'</span>')+'<span class="admHeadTxt"><h3>'+esc(m.name)+'</h3><p>📞 '+esc(m.phone)+(m.blocked?' • ব্লক':' • সক্রিয়')+' • প্রোফাইল '+bn(m.completeness!=null?m.completeness:profilePct(m))+'%</p></span>'
    +'<button type="button" class="admModalClose" onclick="admCloseForm()" aria-label="বন্ধ করুন">✕</button></div>'
-   +'<div class="admModalBody"><div class="admMeta">যোগদান: '+esc(admDateBn(m.created_at?new Date(m.created_at).toISOString():''))+'<br>শেষ লগইন: '+(m.last_login_at?esc(admDateBn(new Date(m.last_login_at).toISOString())):'—')+'</div>'
+   +'<div class="admModalBody"><div class="admMeta">যোগদান: '+esc(admDateBn(m.created_at?new Date(m.created_at).toISOString():''))+'<br>শেষ লগইন: '+(m.last_login_at?esc(admDateBn(new Date(m.last_login_at).toISOString())):'—')
+   +'<br>📍 ঠিকানা: '+esc(m.address||'—')+'<br>🗺️ জেলা: '+esc(m.district||'—')+'<br>💼 পেশা: '+esc(m.occupation||'—')
+   +'<br>👤 প্রোফাইল সম্পূর্ণ: '+bn(m.completeness!=null?m.completeness:profilePct(m))+'%'+((m.completeness!=null?m.completeness:profilePct(m))>=100?' ✓ সম্পূর্ণ':' (অসম্পূর্ণ)')
+   +(m.about?'<br>📝 নিজের সম্পর্কে: '+esc(m.about):'<br>📝 নিজের সম্পর্কে: —')+'</div>'
    +'<h4 class="admDetailH">🤲 অনুদান ('+bn((d.donations||[]).length)+'টি • অনুমোদিত ৳ '+bn(donTotal)+')</h4>'
    +((d.donations||[]).length?'<div class="admDonList">'+d.donations.map(function(x){return '<div class="acctDonRow"><div class="acctDonMain"><b>৳ '+bn(x.amount)+'</b><small>'+esc(x.project||'সাধারণ অনুদান')+'</small></div><div class="acctDonMeta"><span>'+esc(x.method||'—')+'</span>'+(x.reference?'<span>TrxID: '+esc(x.reference)+'</span>':'')+'<span>'+donDateBn(x.date)+'</span></div>'+donStatusBn(x.status)+'</div>'}).join('')+'</div>':'<p class="admMeta">কোনো অনুদান নেই।</p>')
    +'<h4 class="admDetailH">📚 পড়ার হিস্টোরি ('+bn((d.history||[]).length)+'টি)</h4>'
