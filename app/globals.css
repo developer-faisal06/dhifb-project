@@ -1305,7 +1305,7 @@ body.homeMode .homeStatsSec{padding:44px 0}
 .hRow::-webkit-scrollbar{height:8px}
 .hRow::-webkit-scrollbar-thumb{background:#C9A227;border-radius:99px}
 .hRow::-webkit-scrollbar-track{background:#f3e9c8;border-radius:99px}
-.hArrow{position:absolute;top:calc(50% - 18px);transform:translateY(-50%);z-index:5;width:46px;height:46px;border-radius:50%;border:2px solid #C9A227;background:linear-gradient(145deg,#0a7a5c,#043f2e);color:#f5d67b;font-size:26px;line-height:1;cursor:pointer;box-shadow:0 10px 24px rgba(4,63,46,.35);display:grid;place-items:center}
+.hArrow{position:absolute;top:calc(50% + 6px);transform:translateY(-50%);z-index:5;width:46px;height:46px;border-radius:50%;border:2px solid #C9A227;background:linear-gradient(145deg,#0a7a5c,#043f2e);color:#f5d67b;font-size:26px;line-height:1;cursor:pointer;box-shadow:0 10px 24px rgba(4,63,46,.35);display:grid;place-items:center}
 .hPrev{left:-8px}.hNext{right:-8px}
 .hArrow:active{transform:translateY(-50%) scale(.94)}
 /* director bigger image */
@@ -1406,16 +1406,16 @@ body.homeMode #rowBooks .card .badge{align-self:center}
 }
 
 /* homepage carousel arrows + dots (2026-12-22) */
-.hArrow{top:calc(50% - 18px);transform:translateY(-50%);width:54px;height:54px;font-size:30px;border:3px solid #f5d67b;background:linear-gradient(145deg,#0a7a57,#043f2e);box-shadow:0 0 0 4px rgba(245,214,123,.45),0 14px 30px rgba(4,63,46,.45)}
+.hArrow{top:calc(50% + 6px);transform:translateY(-50%);width:54px;height:54px;font-size:30px;border:3px solid #f5d67b;background:linear-gradient(145deg,#0a7a57,#043f2e);box-shadow:0 0 0 4px rgba(245,214,123,.45),0 14px 30px rgba(4,63,46,.45)}
 .hArrow.dim{opacity:.72}
 .hDots{display:flex;justify-content:center;align-items:center;gap:7px;padding:2px 0 8px}
 .hDot{width:10px;height:10px;min-height:10px;padding:0;border-radius:99px;border:1.5px solid #C9A227;background:#fff8dd;cursor:pointer;transition:all .25s ease}
 .hDot.on{width:30px;background:linear-gradient(90deg,#065F46,#C9A227);border-color:#065F46}
 @media(max-width:900px){
- .hArrow{display:grid;width:46px;height:46px;font-size:26px;top:calc(50% - 16px)}
+ .hArrow{display:grid;width:46px;height:46px;font-size:26px;top:calc(50% + 8px)}
  .hPrev{left:2px}.hNext{right:2px}
 }
-@media(max-width:480px){.hArrow{top:calc(50% - 16px);width:44px;height:44px}}
+@media(max-width:480px){.hArrow{top:calc(50% + 8px);width:44px;height:44px}}
 
 /* hero main heading smaller + shorter hero (2026-12-22, Noman) */
 body.homeMode .hero{padding:44px 0 50px}
