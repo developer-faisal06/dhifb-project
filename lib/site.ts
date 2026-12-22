@@ -1081,7 +1081,7 @@ window.memberChangePw=function(ev){ev.preventDefault();var b={};new FormData(ev.
   if(d.ok){memMsg('sheetPwMsg',d.message||'পাসওয়ার্ড পরিবর্তন হয়েছে ✓',1);ev.target.reset();setTimeout(function(){var f=document.getElementById('sheetPwForm');if(f)f.style.display='none'},1200)}
   else memMsg('sheetPwMsg',d.error||'সমস্যা হয়েছে',0);
  }).catch(function(){memMsg('sheetPwMsg','নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।',0)});return false};
-window.memberLogoutStay=function(){memberCacheSet(null);fetch('/api/member/logout',{method:'POST'}).then(function(){closeUserSheet();location.reload()}).catch(function(){closeUserSheet();location.reload()})};
+window.memberLogoutStay=function(){if(!confirm('লগআউট করতে চাচ্ছেন কি?'))return;memberCacheSet(null);fetch('/api/member/logout',{method:'POST'}).then(function(){closeUserSheet();location.reload()}).catch(function(){closeUserSheet();location.reload()})};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeUserSheet();if(window.closeMenu)closeMenu()}});
 
 function historyPage(){
@@ -1197,7 +1197,7 @@ window.openReaderPopup=function(slug,page){
  var wrap=document.createElement('div');wrap.innerHTML=readerPopupHtml();
  document.body.appendChild(wrap.firstChild);
  document.body.classList.add('readerOpen');
- /* Back-button guard: push a same-URL entry; popstate re-pushes, never closes */
+ /* Back-button guard: push a same-URL entry; popstate re-pushes and shows close confirmation */
  try{history.pushState({dhifbReader:1},'',location.href)}catch(e){}
  var x=document.getElementById('readerCloseX');if(x)x.focus();
  initReader();
@@ -1222,9 +1222,13 @@ window.readerConfirmYes=function(){
  setTimeout(function(){RD.closing=false},350);
 };
 /* Outside/backdrop click must NOT close: clicks on popup background do nothing.
-   Esc must NOT close. Back must NOT close (popstate guard below). */
+   Esc must NOT close. Phone back shows the close confirmation (popstate guard below). */
 if(window.addEventListener)window.addEventListener('popstate',function(){
- if(RD.open&&!RD.closing){try{history.pushState({dhifbReader:1},'',location.href)}catch(e){}}
+ if(RD.open&&!RD.closing){try{history.pushState({dhifbReader:1},'',location.href)}catch(e){}window.readerAskClose()}
+});
+/* Tab close / reload while reading: browser exit confirmation (where browser allows) */
+if(window.addEventListener)window.addEventListener('beforeunload',function(e){
+ if(RD.open&&!RD.closing){e.preventDefault();e.returnValue='';return ''}
 });
 document.addEventListener('click',function(e){
  var a=e.target&&e.target.closest?e.target.closest('a[href^="/read"]'):null;
@@ -1528,7 +1532,7 @@ function admAuthForm(url,title,sub,btn,setup){
 window.adminAuth=function(ev,url){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
   if(d.ok){savePasswordCredential(b.username,b.password,b.username);adminPage()}else{var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent=d.error||'সমস্যা হয়েছে'}}}).catch(function(){var m=document.getElementById('amsg');if(m){m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'}});return false};
-window.adminLogout=function(){try{localStorage.removeItem('dhifb-admin-tab')}catch(e){}admCloseSheets();fetch('/api/admin/logout',{method:'POST'}).then(adminPage)};
+window.adminLogout=function(){if(!confirm('লগআউট করতে চাচ্ছেন কি?'))return;try{localStorage.removeItem('dhifb-admin-tab')}catch(e){}admCloseSheets();fetch('/api/admin/logout',{method:'POST'}).then(adminPage)};
 function admShell(){
  var admBtn=function(t){return '<button data-tab="'+t[0]+'" onclick="adminLoad(\''+t[0]+'\')">'+admIco(t[2])+'<span>'+t[1]+'</span><span class="admCount" id="admCount-'+t[0]+'" style="display:none"></span></button>'};
  var manageOpen=false;try{manageOpen=localStorage.getItem('dhifb-admin-manage-open')==='1'}catch(e){}
