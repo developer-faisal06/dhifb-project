@@ -28,6 +28,16 @@ async function audit(env,username,action,detail){
   }catch(e){}
 }
 
+/* ===== Realtime (WebSocket hub worker, hibernation) — only 1-3:
+   donation status -> member, incoming -> admin, profile/history -> admin ===== */
+async function rtPublish(env,target,memberId,type,data){
+  try{
+    if(!env.RT||!env.RT_SECRET)return;
+    await env.RT.fetch("https://rt/publish",{method:"POST",
+      headers:{"Content-Type":"application/json","x-rt-secret":env.RT_SECRET},
+      body:JSON.stringify({target,memberId:memberId||null,type,data:data||{}})});
+  }catch(e){}
+}
 /* ===== Members (book readers) + SMS OTP device =====
    OTP is ONLY for password recovery (never signup verification).
    SMS is sent by the admin's own Android phone (DHIFB SMS OTP app)
@@ -222,6 +232,18 @@ function pushExpired(createdAt){return Date.now()-createdAt>PUSH_TTL*1000}
 
 async function api(req,env,url){
   const p=url.pathname;
+  if(p==="/api/realtime/ws"){
+    if(req.headers.get("Upgrade")!=="websocket")return json({error:"websocket প্রয়োজন"},426);
+    if(!env.RT||!env.RT_SECRET)return json({error:"realtime এখনো চালু নয়"},503);
+    let role="",mid="";
+    const adm=await auth(req,env);
+    if(adm){role="admin"}
+    else{try{await ensureMemberTables(env);const mb=await memberAuth(req,env);if(mb){role="member";mid=String(mb.id)}}catch(e){}}
+    if(!role)return json({error:"লগইন প্রয়োজন"},401);
+    const h=new Headers(req.headers);
+    h.set("x-rt-secret",env.RT_SECRET);h.set("x-rt-role",role);h.set("x-rt-member",mid);
+    return env.RT.fetch(new Request("https://rt/ws",{method:"GET",headers:h}));
+  }
   if(p==="/api/health"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM projects").first();return json({ok:true,service:"dhifb-project",projects:r.c,time:new Date().toISOString()})}
   if(p.startsWith("/api/push/")){
     await ensurePushTables(env);
@@ -279,14 +301,15 @@ async function api(req,env,url){
     return res;
   }
   if(req.method==="POST"&&p==="/api/contact"){const b=await body(req);if(!b.name||!b.phone||!b.message)return json({error:"নাম, মোবাইল ও বার্তা আবশ্যক"},400);
-    await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
+    await env.DB.prepare("INSERT INTO messages(name,phone,subject,message) VALUES(?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.subject||"").slice(0,200),String(b.message).slice(0,3000)).run();await rtPublish(env,"admin",null,"message-new",{name:String(b.name).slice(0,60)});return json({ok:true,message:"আপনার বার্তা পৌঁছেছে, ধন্যবাদ।"})}
   if(req.method==="POST"&&p==="/api/volunteer"){const b=await body(req);if(!b.name||!b.phone)return json({error:"নাম ও মোবাইল আবশ্যক"},400);
-    await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
+    await env.DB.prepare("INSERT INTO volunteers(name,phone,address,interest,message) VALUES(?,?,?,?,?)").bind(String(b.name).slice(0,120),String(b.phone).slice(0,30),String(b.address||"").slice(0,300),String(b.interest||"").slice(0,200),String(b.message||"").slice(0,3000)).run();await rtPublish(env,"admin",null,"volunteer-new",{name:String(b.name).slice(0,60)});return json({ok:true,message:"স্বেচ্ছাসেবী হিসেবে আপনার তথ্য জমা হয়েছে।"})}
   if(req.method==="POST"&&p==="/api/donation"){const b=await body(req);
     let mb=null;try{await ensureMemberTables(env);mb=await memberAuth(req,env)}catch(e){}
     const phone=String(b.phone||(mb?mb.phone:"")).slice(0,30);const amount=parseInt(String(b.amount||"").replace(/[০-৯]/g,c=>"০১২৩৪৫৬৭৮৯".indexOf(c)))||0;
     if(!phone||!amount)return json({error:"মোবাইল ও অনুদানের পরিমাণ আবশ্যক"},400);
     const r=await env.DB.prepare("INSERT INTO donations(donor_name,phone,amount,method,reference,project,member_id,status) VALUES(?,?,?,?,?,?,?,'pending')").bind(String(b.donor_name||(mb?mb.name:"নাম প্রকাশে অনিচ্ছুক")).slice(0,120),phone,amount,String(b.method||"").slice(0,40),String(b.reference||"").slice(0,60),String(b.project||"সাধারণ অনুদান").slice(0,200),mb?mb.id:null).run();
+    await rtPublish(env,"admin",null,"donation-new",{amount,project:String(b.project||"সাধারণ অনুদান").slice(0,80)});
     return json({ok:true,id:r.meta?r.meta.last_row_id:null,message:"অনুদানের তথ্য জমা হয়েছে। যাচাই করে রসিদ/নিশ্চিতকরণ দেওয়া হবে, ইনশাআল্লাহ।"})}
   if(req.method==="GET"&&p.startsWith("/api/media/")){
     const mid=p.split("/")[3];
@@ -449,6 +472,7 @@ async function api(req,env,url){
         const page=Math.max(1,Math.min(total||100000,parseInt(b.page)||1));
         await env.DB.prepare("INSERT INTO reading_history(member_id,slug,title,cover,page,total,updated_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(member_id,slug) DO UPDATE SET title=excluded.title,cover=excluded.cover,page=excluded.page,total=excluded.total,updated_at=excluded.updated_at")
           .bind(mb.id,book.slug,book.title,book.cover||"",page,total,Date.now()).run();
+        await rtPublish(env,"admin",null,"member-updated",{memberId:mb.id,kind:"history"});
         return json({ok:true});
       }
       if(req.method==="DELETE"&&p==="/api/member/history"){
@@ -537,6 +561,7 @@ async function api(req,env,url){
       }
       await env.DB.prepare("UPDATE members SET name=?,phone=?,photo=?,address=?,district=?,occupation=?,about=? WHERE id=?")
         .bind(name,phone,photo,address,district,occupation,about,mb.id).run();
+      await rtPublish(env,"admin",null,"member-updated",{memberId:mb.id,kind:"profile"});
       const row=await env.DB.prepare("SELECT id,name,phone,photo,address,district,occupation,about FROM members WHERE id=?").bind(mb.id).first();
       return json({ok:true,member:memberPublic(row),message:memberPublic(row).profileComplete?"প্রোফাইল সম্পূর্ণ হয়েছে ✓ আলহামদুলিল্লাহ":"প্রোফাইল সেভ হয়েছে ✓"});
     }
@@ -764,6 +789,7 @@ async function api(req,env,url){
         let mid=don?don.member_id:null;
         if(!mid&&don&&don.phone){const mm=await env.DB.prepare("SELECT id FROM members WHERE phone=?").bind(don.phone).first();if(mm)mid=mm.id}
         if(mid){
+          await rtPublish(env,"member",mid,"donation-status",{id:Number(id),status:st,amount:don.amount||0});
           const label=st==="approved"?"✅ অনুমোদিত":st==="rejected"?"❌ প্রত্যাখ্যাত":"⏳ অপেক্ষমাণ";
           await sendPush(env,{title:"অনুদানের অবস্থা: "+label,body:"আপনার ৳ "+(don.amount||0)+" অনুদান ("+(don.project||"সাধারণ অনুদান")+") — "+label,url:"/account#donhist",audience:"member",memberId:mid,createdBy:"auto-donation"});
         }
