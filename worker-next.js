@@ -18,7 +18,7 @@ function rnd(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);return [.
 async function body(req){try{return await req.json()}catch{return{}}}
 async function auth(req,env){
   const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);if(!m)return null;
-  const r=await env.DB.prepare("SELECT s.admin_id,a.username FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token=? AND s.expires_at>?").bind(m[1],Date.now()).first();
+  const r=await env.DB.prepare("SELECT s.token,s.expires_at,s.admin_id,a.username FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE s.token=? AND s.expires_at>?").bind(m[1],Date.now()).first();
   return r||null;
 }
 async function audit(env,username,action,detail){
@@ -33,6 +33,8 @@ async function audit(env,username,action,detail){
    SMS is sent by the admin's own Android phone (DHIFB SMS OTP app)
    from their personal SIM — sender number is visible, no masking. */
 const MEMBER_DAYS=180;
+const ADMIN_DAYS=180;
+function adminCookie(token){return "dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+(ADMIN_DAYS*86400)}
 let memberTablesReady=null;
 function ensureMemberTables(env){
   if(!memberTablesReady)memberTablesReady=(async()=>{
@@ -324,13 +326,14 @@ async function api(req,env,url){
     if(req.method==="POST"&&p==="/api/member/login"){
       const b=await body(req);const phone=normPhone(b.phone);const password=String(b.password||"");
       if(!phone||!password)return json({error:"মোবাইল নম্বর ও পাসওয়ার্ড দিন"},400);
-      const fails=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE phone=? AND kind='login' AND ok=0 AND created_at>?").bind(phone,Date.now()-15*60000).first();
-      if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
       const mb=await env.DB.prepare("SELECT * FROM members WHERE phone=?").bind(phone).first();
       if(!mb||await sha(mb.salt+":"+password)!==mb.password_hash){
+        const fails=await env.DB.prepare("SELECT COUNT(*) c FROM member_attempts WHERE phone=? AND kind='login' AND ok=0 AND created_at>?").bind(phone,Date.now()-15*60000).first();
+        if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
         await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',0,?)").bind(phone,ip,Date.now()).run();
         return json({error:"মোবাইল নম্বর বা পাসওয়ার্ড ভুল"},401);
       }
+      await env.DB.prepare("DELETE FROM member_attempts WHERE phone=? AND kind='login' AND ok=0").bind(phone).run();
       if(mb.blocked)return json({error:"আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},403);
       await env.DB.prepare("INSERT INTO member_attempts(phone,ip,kind,ok,created_at) VALUES(?,?,'login',1,?)").bind(phone,ip,Date.now()).run();
       const token=await memberSession(env,mb.id);
@@ -642,27 +645,28 @@ async function api(req,env,url){
     }
     return json({error:"Not found"},404);
   }
-  if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null})}
+  if(p==="/api/admin/status"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();const a=await auth(req,env);let extra={};if(a&&a.expires_at-Date.now()<90*864e5){await env.DB.prepare("UPDATE sessions SET expires_at=? WHERE token=?").bind(Date.now()+ADMIN_DAYS*864e5,a.token).run();extra={"Set-Cookie":adminCookie(a.token)}}return json({needsSetup:r.c===0,loggedIn:!!a,username:a?a.username:null},200,extra)}
   if(req.method==="POST"&&p==="/api/admin/setup"){const r=await env.DB.prepare("SELECT COUNT(*) c FROM admins").first();if(r.c>0)return json({error:"অ্যাডমিন ইতিমধ্যে তৈরি হয়েছে"},400);
     const b=await body(req);if(!b.username||!b.password||String(b.password).length<8)return json({error:"ইউজারনেম ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন"},400);
     const salt=rnd(16);const hash=await sha(salt+":"+b.password);
     const ins=await env.DB.prepare("INSERT INTO admins(username,password_hash,salt) VALUES(?,?,?)").bind(String(b.username).slice(0,60),hash,salt).run();
-    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+7*864e5).run();
-    return json({ok:true},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
+    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,ins.meta.last_row_id,Date.now()+ADMIN_DAYS*864e5).run();
+    return json({ok:true},200,{"Set-Cookie":adminCookie(token)})}
   if(req.method==="POST"&&p==="/api/admin/login"){const b=await body(req);
     const ip=req.headers.get("CF-Connecting-IP")||"unknown";
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,ip TEXT,ok INTEGER,created_at INTEGER)").run();
-    const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE ip=? AND ok=0 AND created_at>?").bind(ip,Date.now()-15*60000).first();
-    if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
     const a=await env.DB.prepare("SELECT * FROM admins WHERE username=?").bind(String(b.username||"")).first();
     if(!a||await sha(a.salt+":"+String(b.password||""))!==a.password_hash){
+      const fails=await env.DB.prepare("SELECT COUNT(*) c FROM login_attempts WHERE ip=? AND ok=0 AND created_at>?").bind(ip,Date.now()-15*60000).first();
+      if(fails.c>=8)return json({error:"অনেকবার ভুল চেষ্টা হয়েছে — ১৫ মিনিট পর আবার চেষ্টা করুন"},429);
       await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,0,?)").bind(String(b.username||"").slice(0,60),ip,Date.now()).run();
       await audit(env,String(b.username||""),"login_failed","ভুল লগইন চেষ্টা");
       return json({error:"ইউজারনেম বা পাসওয়ার্ড ভুল"},401);}
+    await env.DB.prepare("DELETE FROM login_attempts WHERE ip=? AND ok=0").bind(ip).run();
     await env.DB.prepare("INSERT INTO login_attempts(username,ip,ok,created_at) VALUES(?,?,1,?)").bind(a.username,ip,Date.now()).run();
     await audit(env,a.username,"login","অ্যাডমিন লগইন");
-    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,a.id,Date.now()+7*864e5).run();
-    return json({ok:true,username:a.username},200,{"Set-Cookie":"dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800"})}
+    const token=rnd(32);await env.DB.prepare("INSERT INTO sessions(token,admin_id,expires_at) VALUES(?,?,?)").bind(token,a.id,Date.now()+ADMIN_DAYS*864e5).run();
+    return json({ok:true,username:a.username},200,{"Set-Cookie":adminCookie(token)})}
   if(req.method==="POST"&&p==="/api/admin/logout"){const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);if(m)await env.DB.prepare("DELETE FROM sessions WHERE token=?").bind(m[1]).run();
     return json({ok:true},200,{"Set-Cookie":"dhifb_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"})}
   if(p.startsWith("/api/admin/")){
