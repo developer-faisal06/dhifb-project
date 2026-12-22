@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
         buildUi();
         requestNeededPermissions();
         refresh();
+        promptBatteryOnce();
     }
 
     private final Runnable ticker = new Runnable() {
@@ -261,6 +262,25 @@ public class MainActivity extends Activity {
                 refresh();
             });
         }).start();
+    }
+
+    /** One-time strong prompt: without battery exemption Vivo kills us. */
+    private void promptBatteryOnce() {
+        try {
+            PowerManager pm = getSystemService(PowerManager.class);
+            boolean exempt = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+            if (exempt || Api.prefs(this).getBoolean("batt_prompted", false)) return;
+            Api.prefs(this).edit().putBoolean("batt_prompted", true).apply();
+            new AlertDialog.Builder(this)
+                    .setTitle("⚠️ জরুরি: ব্যাটারি অনুমতি দিন")
+                    .setMessage("ব্যাটারি অপ্টিমাইজেশন চালু থাকলে ফোন অ্যাপটা বন্ধ করে দেয়, তখন OTP যাবে না (অফলাইন দেখাবে)।\n\n"
+                            + "পরের স্ক্রিনে ‘Allow / অনুমতি দিন’ চাপুন।\n\n"
+                            + "Vivo ফোনে আরও: সেটিংস → ব্যাটারি → ব্যাকগ্রাউন্ডে বেশি ব্যাটারি ব্যবহার → DHIFB SMS OTP চালু করুন, "
+                            + "আর অটোস্টার্টে DHIFB SMS OTP চালু রাখুন।")
+                    .setPositiveButton("অনুমতি দিই", (d, w) -> requestBatteryExemption())
+                    .setNegativeButton("পরে", null)
+                    .show();
+        } catch (Exception ignored) {}
     }
 
     private void openAutostartSettings() {
