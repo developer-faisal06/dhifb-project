@@ -583,6 +583,18 @@ export default{async fetch(req,env){
     const u2=new URL(req.url);u2.pathname=url.pathname.replace(/\/$/,"")+"/index.html";
     res=await env.ASSETS.fetch(new Request(u2,req));
   }
+  if(res.status===404){
+    // Admin-added items (new book/project/news) have no prerendered page yet:
+    // serve a known detail shell; the page renders from the URL slug + site-data.
+    const dm=url.pathname.match(/^\/(publications|projects|news)\/[^/]+\/?$/);
+    if(dm){
+      const shell={publications:"/publications/salat-shikkha/",
+        projects:"/projects/quiz-competition/",news:"/news/free-book/"}[dm[1]];
+      const u3=new URL(req.url);u3.pathname=shell;
+      const r3=await env.ASSETS.fetch(new Request(u3,req));
+      if(r3.ok)res=r3;
+    }
+  }
   if(res.ok){const h=new Headers(res.headers);const pn=url.pathname;
     if(pn.startsWith("/_next/static/")||pn.startsWith("/img/"))h.set("Cache-Control","public, max-age=31536000, immutable");
     else if(pn==="/pdf.min.mjs"||pn==="/pdf.worker.min.mjs")h.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
