@@ -183,8 +183,8 @@ function svcList(){if(D&&D.services&&D.services.length)return D.services.map(fun
 function actList(){if(D&&D.activities&&D.activities.length)return D.activities.map(function(s){return [s.icon||'✦',s.title,s.description||'',s.link||'/activities',s.content||'']});return ACTIVITIES}
 function goalList(){if(D&&D.goals&&D.goals.length)return D.goals.map(function(g){return g.title});return GOALS}
 function extAttrs(href){return /^https?:/.test(href)?' target="_blank" rel="noopener"':''}
-function svcCard(s,i){return '<article class="card svcCard cardClickable reveal"><a class="cardLink" href="'+esc(s[3])+'"'+extAttrs(s[3])+' aria-label="'+esc(s[1])+' — বিস্তারিত"></a><span class="svcNum">'+bn(i+1)+'</span><div class="icon">'+(s[4]?'<img class="svcImg" src="'+esc(s[4])+'" alt="" loading="lazy" decoding="async">':esc(s[0]))+'</div><h3>'+esc(s[1])+'</h3><p>'+esc(s[2])+'</p><span class="svcGo">বিস্তারিত →</span></article>'}
-function svcTlRow(sv,i){var num=(i<9?'০':'')+bn(i+1);return '<div class="svcTlRow" style="--d:'+(i*70)+'ms"><span class="svcTlNum" aria-hidden="true">'+num+'</span><h3 class="svcTlTitle">'+esc(sv[1])+'</h3><a class="svcTlBtn" href="'+esc(sv[3])+'"'+extAttrs(sv[3])+' aria-label="'+esc(sv[1])+' — বিস্তারিত">বিস্তারিত</a></div>'}
+function svcCard(s,i){return '<article class="card svcCard cardClickable reveal"><a class="cardLink" href="/services/'+(i+1)+'" aria-label="'+esc(s[1])+' — বিস্তারিত"></a><span class="svcNum">'+bn(i+1)+'</span><div class="icon">'+(s[4]?'<img class="svcImg" src="'+esc(s[4])+'" alt="" loading="lazy" decoding="async">':esc(s[0]))+'</div><h3>'+esc(s[1])+'</h3><p>'+esc(s[2])+'</p><span class="svcGo">বিস্তারিত →</span></article>'}
+function svcTlRow(sv,i){var num=(i<9?'০':'')+bn(i+1);return '<div class="svcTlRow" style="--d:'+(i*70)+'ms"><span class="svcTlNum" aria-hidden="true">'+num+'</span><h3 class="svcTlTitle">'+esc(sv[1])+'</h3><a class="svcTlBtn" href="/services/'+(i+1)+'" aria-label="'+esc(sv[1])+' — বিস্তারিত">বিস্তারিত</a></div>'}
 function svcTimeline(){var list=svcList(),half=Math.ceil(list.length/2);var col=function(a,b){return '<div class="svcTlCol">'+list.slice(a,b).map(function(sv,j){return svcTlRow(sv,a+j)}).join('')+'</div>'};return '<div class="svcTl reveal">'+col(0,half)+'<div class="svcTlDivider" aria-hidden="true"><i class="svcTlDia sm top"></i><i class="svcTlDia"></i><i class="svcTlDia sm bot"></i></div>'+col(half,list.length)+'</div>'}
 function actCard(a,i){return '<article class="card svcCard actCard cardClickable reveal">'+cardLink('/activities/'+(i+1),a[1]+' — বিস্তারিত দেখুন')+'<span class="svcNum">'+bn(i+1)+'</span><div class="icon actIcon">'+esc(a[0])+'</div><h3 class="actTitle">'+esc(a[1])+'</h3><p class="actDesc">'+esc(a[2])+'</p><span class="svcGo actGo">বিস্তারিত দেখুন →</span></article>'}
 function goalCard(g,i){return '<article class="card goalCard reveal"><div class="goalNum">'+bn(i+1)+'</div><p>'+esc(g)+'</p></article>'}
@@ -425,13 +425,26 @@ window.submitForm=function(ev,url,msgId){ev.preventDefault();var f=ev.target,b={
  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
   var m=document.getElementById(msgId);m.className='msg '+(d.ok?'ok':'err');m.textContent=d.message||d.error||'সমস্যা হয়েছে';if(d.ok)f.reset();
  }).catch(function(){var m=document.getElementById(msgId);m.className='msg err';m.textContent='নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।'});return false};
+
+/* skeleton screen (restored 2026-12-22) — only while data actually loading */
+function skeletonHtml(path){var parts=(path||'/').split('/').filter(Boolean);var v=parts.length===0?'home':(parts.length>1?'detail':(['departments','activities','goals','faq','committee'].indexOf(parts[0])>=0?'list':'cards'));
+ var L=function(c){return '<div class="skelLine '+c+'"></div>'};
+ var hero=v==='home'?'<div class="skelHero"><div class="wrap">'+L('gold w30')+L('light big w70')+L('light big w50')+L('light w60')+'<div class="skelBtns"><div class="skelBtn"></div><div class="skelBtn ghost"></div></div></div></div>'
+  :'<div class="skelPageHero"><div class="wrap">'+L('gold w30 center')+L('light big w50 center')+L('light w40 center')+'</div></div>';
+ var body='',i;
+ if(v==='detail')body='<div class="skelDetail"><div class="skelImg wide"></div>'+L('title w70')+L('w80')+L('w70')+L('w80')+L('short')+L('title w40')+L('w80')+L('w70')+L('short')+'<div class="skelBtns"><div class="skelBtn"></div><div class="skelBtn ghost"></div></div></div>';
+ else if(v==='list'){body='<div class="skelList">';for(i=0;i<6;i++)body+='<div class="skelRow"><div class="skelDot"></div><div class="skelRowBody">'+L('w70')+L('w50')+'</div><div class="skelPill"></div></div>';body+='</div>'}
+ else{body='<div class="skelHead">'+L('gold w30 center')+L('title w50 center')+'</div><div class="skelGrid">';for(i=0;i<6;i++)body+='<div class="skelCard"><div class="skelImg"></div>'+L('title w80')+L('w70')+L('short')+'<div class="skelBtn"></div></div>';body+='</div>'}
+ return '<span class="skelSr" role="status">লোড হচ্ছে…</span><div class="skelWrap" aria-hidden="true">'+hero+'<section><div class="wrap">'+body+'</div></section></div>'}
+
 function render(){
  var path=location.pathname.replace(/\/$/,'')||'/';
  document.querySelectorAll('.menu a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===path)});
  document.body.classList.toggle('adminMode',path==='/admin');document.body.classList.toggle('homeMode',path==='/');document.body.style.overflow='';
  if(path==='/admin')return adminPage();
+ if(D){var ae3=appEl();if(ae3)ae3.removeAttribute('aria-busy')}
  if(path==='/'&&window.__DHIFB_PRERENDER__){var ae=appEl();if(ae&&ae.querySelector('.hero')){observeReveals();return}}
- if(!D){app.innerHTML='<section><div class="wrap"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></section>';return}
+ if(!D){var ae2=appEl();if(ae2)ae2.setAttribute('aria-busy','true');app.innerHTML=skeletonHtml(path);return}
  var parts=path.split('/').filter(Boolean),h='';
  if(path==='/')h=home();
  else if(path==='/about')h=aboutPage();
@@ -990,9 +1003,10 @@ function loadData(){var path=location.pathname.replace(/\/$/,'');var full=(path=
  try{var ls=localStorage.getItem(key);if(ls)cached=ls}catch(e){}
  if(!D&&window.__DHIFB_BOOT__&&!full){D=window.__DHIFB_BOOT__;cached=JSON.stringify(D);applySettings();if(path!=='/admin')render()}
  else if(cached&&!D){try{D=JSON.parse(cached);applySettings();if(path!=='/admin')render()}catch(e){}}
- return fetch(url).then(function(r){return r.json()}).then(function(d){var str=JSON.stringify(d);try{localStorage.setItem(key,str)}catch(e){}var changed=!cached||cached!==str;D=d;applySettings();if(path!=='/admin'){if(changed){window.__DHIFB_PRERENDER__=0;render()}}else observeReveals();
+ document.body.classList.add('dataRefreshing');
+ return fetch(url).then(function(r){return r.json()}).then(function(d){document.body.classList.remove('dataRefreshing');var str=JSON.stringify(d);try{localStorage.setItem(key,str)}catch(e){}var changed=!cached||cached!==str;D=d;applySettings();if(path!=='/admin'){if(changed){window.__DHIFB_PRERENDER__=0;render()}}else observeReveals();
   if(!full&&window.requestIdleCallback)requestIdleCallback(function(){fetch('/api/bootstrap').then(function(r){return r.json()}).then(function(fd){try{localStorage.setItem('dhifb-boot-full',JSON.stringify(fd))}catch(e){}}).catch(function(){})},{timeout:4000});
- }).catch(function(){if(!D&&path!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
+ }).catch(function(){document.body.classList.remove('dataRefreshing');if(!D&&path!=='/admin')app.innerHTML='<section><div class="wrap"><div class="card">তথ্য লোড করা যায়নি। পেজটি রিফ্রেশ করুন।</div></div></section>'})}
 
 /* bold digits everywhere */
 function boldDigits(root){if(!root)return;var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
