@@ -1351,3 +1351,34 @@ body.homeMode .hero h1{line-height:1.28}
 body.homeMode .hRow .card .badge{align-self:flex-start}
 body.homeMode #rowBooks .card .badge{align-self:center}
 @media(max-width:640px){.quickChipsRow{gap:7px;flex-wrap:nowrap}.quickChips a{padding:8px 11px;font-size:13.5px;gap:5px}}
+
+/* ===== project card: card-final design (2026-12-22) global badge overlay + thick bar ===== */
+.projCard{padding:0!important;background:linear-gradient(180deg,#fffdf4,#fff);border:1.5px solid #C9A227;border-top:1.5px solid #C9A227;border-radius:22px;box-shadow:0 6px 0 #065F46,0 16px 34px rgba(6,95,70,.14)}
+.projImgWrap{position:relative;flex:0 0 auto;line-height:0}
+.projCard .projImg{width:100%;margin:0;aspect-ratio:4/3;height:auto;object-fit:cover;object-position:center;border-radius:20px 20px 0 0;display:block}
+.projCard .projBadge{position:absolute;right:12px;bottom:12px;z-index:1;pointer-events:none;display:inline-block;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#065F46;border:1.5px solid #C9A227;border-radius:999px;padding:6px 16px;font-weight:800;font-size:14px;letter-spacing:.3px;box-shadow:0 6px 16px rgba(0,0,0,.28);white-space:nowrap;line-height:1.4}
+.projCard h3{margin:18px 22px 8px;line-height:1.4}
+.projCard .projDesc{margin:0 22px;line-height:1.75}
+.projStats{margin:14px 22px 0;background:#e9f6ef;border:1px solid #cfe8da;border-radius:14px;padding:13px 16px;line-height:1.95;color:#1f2937}
+.projCard .projBar{height:22px;margin:16px 22px 8px;background:#e5e7eb;border-radius:99px}
+.projCard .projBar i{background:linear-gradient(90deg,#065F46,#0a7a5c 55%,#C9A227);border-radius:99px}
+.projPct{margin:0 22px;font-weight:800;color:#043f2e}
+.projBtnWrap{margin:auto 22px 22px;padding-top:14px}
+.projCard .projBtn{width:100%;border-radius:999px;background:linear-gradient(135deg,#0a7a5c,#065F46 55%,#043f2e);color:#fff;padding:14px 10px;font-size:16px}
+.hRow>.projCard{align-self:stretch}
+@media(max-width:640px){
+ .projCard{border-radius:18px;box-shadow:0 5px 0 #065F46,0 12px 26px rgba(6,95,70,.13)}
+ .projCard .projImg{border-radius:16px 16px 0 0}
+ .projCard .projBadge{right:8px;bottom:8px;padding:4px 11px;font-size:11.5px}
+ .projCard h3{margin:14px 15px 6px}
+ .projCard .projDesc{margin:0 15px}
+ .projStats{margin:11px 15px 0;padding:10px 12px;line-height:1.85}
+ .projCard .projBar{height:18px;margin:13px 15px 7px}
+ .projPct{margin:0 15px}
+ .projBtnWrap{margin:auto 15px 16px;padding-top:12px}
+ .projCard .projBtn{padding:12px 6px;font-size:14.5px}
+}
+/* project card title one line + description max 6 lines */
+.projCard h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px}
+.projCard .projDesc{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;height:calc(1.75em*6);font-size:15.5px}
+@media(max-width:640px){.projCard h3{font-size:15px}.projCard .projDesc{font-size:13.8px}}
