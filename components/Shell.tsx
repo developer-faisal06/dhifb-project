@@ -48,7 +48,7 @@ export function Header() {
   const [userOpen, setUserOpen] = useState(false);
   const userRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const close=(e:MouseEvent)=>{if(userRef.current&&!userRef.current.contains(e.target as Node))setUserOpen(false)}; const esc=(e:KeyboardEvent)=>{if(e.key==="Escape")setUserOpen(false)}; const panel=(e:Event)=>{if((e as CustomEvent).detail!=="user")setUserOpen(false)}; document.addEventListener("mousedown",close); document.addEventListener("keydown",esc); window.addEventListener("dhifb:panel",panel); return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",esc);window.removeEventListener("dhifb:panel",panel)}; }, []);
-  const logout=async()=>{try{localStorage.removeItem("dhifb-member")}catch{} try{await fetch("/api/member/logout",{method:"POST",credentials:"same-origin"})}catch{} location.href="/";};
+  const logout=async()=>{if(!confirm("লগআউট করতে চাচ্ছেন কি?"))return;try{localStorage.removeItem("dhifb-member")}catch{} try{await fetch("/api/member/logout",{method:"POST",credentials:"same-origin"})}catch{} location.href="/";};
   const checkMember = () => {
     fetch("/api/member/me", { credentials: "same-origin" })
       .then((r) => r.json())
@@ -157,7 +157,7 @@ export function Footer() {
   };
   const closeSheet = () => { setSheet(""); document.body.classList.remove("sheetOpen"); };
   const goSec = (sec: string) => (e: any) => { announcePanel("none"); closeSheet(); try { localStorage.setItem("dhifb-acct-sec", sec); } catch {} if (location.pathname.replace(/\/$/, "") === "/account") { e.preventDefault(); (window as any).acctGo?.(sec); window.scrollTo(0, 0); } };
-  const logout = async () => { try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
+  const logout = async () => { if(!confirm("লগআউট করতে চাচ্ছেন কি?"))return; try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
   return (
     <>
       <footer>
