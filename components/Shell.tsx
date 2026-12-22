@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 /* Header / footer / marquee / bottom bar — same markup & classes as the approved design */
 export function TopBar() {
   const items = (
@@ -28,6 +28,10 @@ export function Header() {
   const [memberName, setMemberName] = useState(() => { try { const m = JSON.parse(localStorage.getItem("dhifb-member") || "null"); return m && m.name ? String(m.name) : ""; } catch { return ""; } });
   const [memberPhoto, setMemberPhoto] = useState(() => { try { const m = JSON.parse(localStorage.getItem("dhifb-member") || "null"); return m && m.photo ? String(m.photo) : ""; } catch { return ""; } });
   const [notifCount, setNotifCount] = useState(0);
+  const [userOpen, setUserOpen] = useState(false);
+  const userRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const close=(e:MouseEvent)=>{if(userRef.current&&!userRef.current.contains(e.target as Node))setUserOpen(false)}; const esc=(e:KeyboardEvent)=>{if(e.key==="Escape")setUserOpen(false)}; document.addEventListener("mousedown",close); document.addEventListener("keydown",esc); return ()=>{document.removeEventListener("mousedown",close);document.removeEventListener("keydown",esc)}; }, []);
+  const logout=async()=>{try{localStorage.removeItem("dhifb-member")}catch{} try{await fetch("/api/member/logout",{method:"POST",credentials:"same-origin"})}catch{} location.href="/";};
   const checkMember = () => {
     fetch("/api/member/me", { credentials: "same-origin" })
       .then((r) => r.json())
@@ -67,26 +71,32 @@ export function Header() {
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
             {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
           </nav>
-            {memberName ? (
-              <a className="btn headUserBtn headUserDark" href="/account" aria-label="ইউজার অ্যাকাউন্ট ও নোটিফিকেশন">
-                <span className="headBell" aria-label={notifCount ? notifCount + "টি নোটিফিকেশন" : "নোটিফিকেশন"}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg>
-                  {notifCount > 0 && <span className="headBellCount">{notifCount > 9 ? "৯+" : String(notifCount).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}</span>}
-                </span>
-                <span className="headUserTxt"><b className="headUserName">{memberName.split(" ")[0]}</b><small>সদস্য</small></span>
-                {memberPhoto ? (
+            <div className="headUserWrap" ref={userRef}>
+              <button type="button" className="headUserIcon" onClick={() => setUserOpen(!userOpen)} aria-label="ইউজার অ্যাকাউন্ট" aria-haspopup="menu" aria-expanded={userOpen}>
+                {memberName && memberPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="headAvatar" src={memberPhoto} alt="" width={38} height={38} />
-                ) : (
+                ) : memberName ? (
                   <span className="headAvatar headAvatarInit" aria-hidden="true">{memberName.trim().charAt(0)}</span>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
                 )}
-              </a>
-            ) : (
-              <a className="btn headUserBtn headUserDark headGuestBtn" href="/account" aria-label="লগইন করুন">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg>
-                <span className="headUserName">লগইন</span>
-              </a>
-            )}
+                {memberName && notifCount > 0 && <span className="headBellCount">{notifCount > 9 ? "৯+" : String(notifCount).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])}</span>}
+              </button>
+              {userOpen && (
+                <div className="headUserDrop" role="menu">
+                  {memberName ? (<>
+                    <div className="headDropHead"><b>{memberName}</b><small>সদস্য</small></div>
+                    <a href="/account" role="menuitem">👤 আমার অ্যাকাউন্ট</a>
+                    <a href="/history" role="menuitem">🕘 হিস্টোরি</a>
+                    <button type="button" role="menuitem" onClick={logout}>🚪 লগআউট</button>
+                  </>) : (<>
+                    <a href="/account#login" role="menuitem">🔐 লগইন করুন</a>
+                    <a href="/account#register" role="menuitem">📝 নতুন অ্যাকাউন্ট খুলুন</a>
+                  </>)}
+                </div>
+              )}
+            </div>
         </div>
       </header>
       <div id="menuBackdrop" onClick={() => (window as any).closeMenu?.()} />
@@ -95,6 +105,16 @@ export function Header() {
 }
 
 export function Footer() {
+  const [sheet, setSheet] = useState<"" | "dash" | "notif">("");
+  const [notifs, setNotifs] = useState<any[]>([]);
+  const [notifLoaded, setNotifLoaded] = useState(false);
+  const openSheet = (m: "dash" | "notif") => {
+    const next = sheet === m ? "" : m; setSheet(next);
+    document.body.classList.toggle("sheetOpen", !!next);
+    if (next === "notif" && !notifLoaded) fetch("/api/push/list", { credentials: "same-origin" }).then((r) => r.json()).then((x) => { setNotifs(x && x.items ? x.items : []); setNotifLoaded(true); }).catch(() => setNotifLoaded(true));
+  };
+  const closeSheet = () => { setSheet(""); document.body.classList.remove("sheetOpen"); };
+  const logout = async () => { try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
   return (
     <>
       <footer>
@@ -160,28 +180,46 @@ export function Footer() {
           </div>
         </div>
       </footer>
-      <div id="sheetBackdrop" onClick={() => (window as any).closeBottomSheet?.()} />
-      <div id="bottomSheet" role="dialog" aria-label="মেনু">
+      <div id="sheetBackdrop" className={sheet ? "on" : ""} onClick={closeSheet} />
+      <div id="bottomSheet" className={sheet ? "open" : ""} role="dialog" aria-label={sheet === "notif" ? "নোটিফিকেশন" : "ইউজার ড্যাশবোর্ড মেনু"}>
         <div className="sheetHandle" aria-hidden="true" />
-        <nav className="sheetLinks">
-          <a href="/">🏠 হোম</a><a href="/about">🕌 আমাদের সম্পর্কে</a><a href="/activities">🎓 কার্যক্রম</a>
-          <a href="/projects">🎯 প্রকল্প</a><a href="/publications">📚 দাওয়াহ প্রকাশনা</a><a href="/news">📰 খবর</a>
-          <a href="/gallery">🖼️ গ্যালারি</a><a href="/contact">✉️ যোগাযোগ</a><a href="/account">👤 লগইন / অ্যাকাউন্ট</a>
-        </nav>
+        {sheet === "notif" ? (
+          <div className="notifList">
+            <h3>🔔 নোটিফিকেশন</h3>
+            {!notifLoaded ? <p className="notifEmpty">লোড হচ্ছে…</p> : notifs.length ? notifs.map((n: any) => (
+              <a key={n.id} className="notifItem" href={n.url || "/"}><b>{n.title}</b>{n.body ? <small>{n.body}</small> : null}</a>
+            )) : <p className="notifEmpty">এখনো কোনো নোটিফিকেশন নেই।</p>}
+          </div>
+        ) : (
+          <nav className="sheetLinks" aria-label="ইউজার ড্যাশবোর্ড">
+            <a href="/account#books">📖 বই পড়ুন</a>
+            <a href="/account#history">🕘 আমার পড়া বই</a>
+            <a href="/account#continue">▶️ পড়া চালিয়ে যান</a>
+            <a href="/account#donate">🤲 অনুদান করুন</a>
+            <a href="/account#donhist">🧾 অনুদানের হিস্টোরি</a>
+            <a href="/account#profile">👤 প্রোফাইল এডিট</a>
+            <a href="/account#password">🔑 পাসওয়ার্ড পরিবর্তন</a>
+            <button type="button" className="sheetLogout" onClick={logout}>🚪 লগআউট</button>
+          </nav>
+        )}
       </div>
       <nav className="bottomBar" aria-label="নিচের নেভিগেশন">
-        <button type="button" className="bbBtn" id="bbMenu" onClick={() => (window as any).toggleBottomSheet?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="bottomSheet">
-          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg></span>
-          <span className="bbLbl">মেনু</span>
-        </button>
-        <a className="bbBtn bbMid" id="bbHistory" href="/history" aria-label="আমার পড়া বইয়ের হিস্টোরি">
-          <span className="bbIco bbMidIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
-          <span className="bbLbl">হিস্টোরি</span>
-        </a>
         <a className="bbBtn" id="bbUser" href="/account" aria-label="ইউজার অ্যাকাউন্ট">
           <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.8 4-5.5 7.5-5.5s6.5 1.7 7.5 5.5" /></svg></span>
           <span className="bbLbl" id="bbUserLbl">ইউজার</span>
         </a>
+        <button type="button" className="bbBtn" id="bbNotif" onClick={() => openSheet("notif")} aria-label="নোটিফিকেশন" aria-expanded={sheet === "notif"}>
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3.2H4.4L6 16Z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg></span>
+          <span className="bbLbl">নোটিফিকেশন</span>
+        </button>
+        <a className="bbBtn" id="bbHistory" href="/history" aria-label="বই পড়ার হিস্টোরি">
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6" /><path d="M3.5 12H7M3.5 12l2.2-3.4" /><path d="M12 8v4.2l3 1.8" /></svg></span>
+          <span className="bbLbl">হিস্টোরি</span>
+        </a>
+        <button type="button" className="bbBtn" id="bbMenu" onClick={() => openSheet("dash")} aria-label="ড্যাশবোর্ড মেনু" aria-expanded={sheet === "dash"}>
+          <span className="bbIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg></span>
+          <span className="bbLbl">মেনু</span>
+        </button>
       </nav>
     </>
   );
