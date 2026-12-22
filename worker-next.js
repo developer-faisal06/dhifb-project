@@ -80,6 +80,46 @@ async function deviceAuth(req,env){
   if(!dev||!dev.token_hash)return null;
   return (await sha(m[1].trim()))===dev.token_hash?dev:null;
 }
+/* ===== Book PDFs in private GitHub repo (developer-faisal06/dhifb-books) =====
+   Admin upload -> GitHub Contents API -> path saved as "github:books/<slug>.pdf".
+   Reader streams through this worker, so the direct GitHub link stays hidden.
+   Needs Pages secret env.GITHUB_BOOKS_TOKEN (fine-grained, dhifb-books only,
+   Contents read/write). The token lives only in Cloudflare secrets, never code. */
+const BOOKS_REPO="developer-faisal06/dhifb-books";
+const BOOK_PDF_MAX=25*1024*1024; // practical limit; GitHub hard limit 100MB/file
+function ghHeaders(env,accept){
+  return {"Authorization":"Bearer "+env.GITHUB_BOOKS_TOKEN,
+    "Accept":accept||"application/vnd.github+json",
+    "X-GitHub-Api-Version":"2022-11-28","User-Agent":"dhifb-books-worker"};
+}
+function bookPathSlug(v){
+  const s=String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80);
+  return s||("book-"+Date.now().toString(36));
+}
+async function ghBookMeta(env,path){
+  const r=await fetch("https://api.github.com/repos/"+BOOKS_REPO+"/contents/"+path,
+    {headers:ghHeaders(env)});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error("github meta "+r.status);
+  return await r.json();
+}
+async function ghDeleteBook(env,pdfValue){
+  const m=String(pdfValue||"").match(/^(?:github:)?(books\/[A-Za-z0-9._-]+\.pdf)$/);
+  if(!m||!env.GITHUB_BOOKS_TOKEN)return false;
+  try{
+    const meta=await ghBookMeta(env,m[1]);
+    if(!meta||!meta.sha)return false;
+    const del=await fetch("https://api.github.com/repos/"+BOOKS_REPO+"/contents/"+m[1],
+      {method:"DELETE",headers:{...ghHeaders(env),"Content-Type":"application/json"},
+       body:JSON.stringify({message:"Remove book PDF "+m[1],branch:"main",sha:meta.sha})});
+    return del.ok;
+  }catch(e){return false}
+}
+function b64encodeBytes(bytes){
+  let bin="";const CH=0x8000;
+  for(let i=0;i<bytes.length;i+=CH)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+  return btoa(bin);
+}
 async function queueSms(env,phone,message,kind){
   const check=rnd(16);
   const ins=await env.DB.prepare("INSERT INTO sms_queue(phone,message,kind,status,check_token_hash,created_at) VALUES(?,?,?,'pending',?,?)")
@@ -245,6 +285,19 @@ async function api(req,env,url){
         return json({ok:true,book:{title:book.title,slug:book.slug,author:book.author},
           pdfUrl:"/api/member/pdf/"+encodeURIComponent(book.slug),member:{name:mb.name}});
       }
+      const gm=String(book.pdf).match(/^github:(books\/[A-Za-z0-9._-]+\.pdf)$/);
+      if(gm){
+        if(!env.GITHUB_BOOKS_TOKEN)return json({error:"বইয়ের সার্ভার এখনো সেট করা হয়নি — অ্যাডমিনের সঙ্গে যোগাযোগ করুন"},503);
+        const gh=ghHeaders(env,"application/vnd.github.raw");
+        const range=req.headers.get("Range");if(range)gh["Range"]=range;
+        const up=await fetch("https://api.github.com/repos/"+BOOKS_REPO+"/contents/"+gm[1],{headers:gh});
+        if(!up.ok)return json({error:"PDF লোড করা যায়নি"},502);
+        const h={"Content-Type":"application/pdf","Content-Disposition":"inline",
+          "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Accept-Ranges":"bytes"};
+        const cl=up.headers.get("Content-Length");if(cl)h["Content-Length"]=cl;
+        const cr=up.headers.get("Content-Range");if(cr)h["Content-Range"]=cr;
+        return new Response(up.body,{status:up.status,headers:h});
+      }
       const mm=String(book.pdf).match(/^\/api\/media\/(\d+)$/);
       if(mm){
         const r=await env.DB.prepare("SELECT mime,data FROM media WHERE id=?").bind(mm[1]).first();
@@ -360,6 +413,44 @@ async function api(req,env,url){
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,action TEXT,detail TEXT,created_at INTEGER)").run();
       const r=await env.DB.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 30").all();return json({rows:r.results});
     }
+    if(table==="book-pdf"&&req.method==="GET"){
+      return json({ok:true,configured:!!env.GITHUB_BOOKS_TOKEN,repo:BOOKS_REPO,
+        repoUrl:"https://github.com/"+BOOKS_REPO,maxMB:25});
+    }
+    if(table==="book-pdf"&&req.method==="POST"){
+      if(!env.GITHUB_BOOKS_TOKEN)return json({error:"GitHub টোকেন এখনো সেট করা হয়নি — Cloudflare Pages সেটিংসে GITHUB_BOOKS_TOKEN সিক্রেট বসাতে হবে",code:"token_missing"},503);
+      const slug=bookPathSlug(url.searchParams.get("slug")||req.headers.get("X-Book-Slug"));
+      const path="books/"+slug+".pdf";
+      const buf=new Uint8Array(await req.arrayBuffer());
+      if(!buf.length)return json({error:"PDF ফাইল পাওয়া যায়নি"},400);
+      if(buf.length>BOOK_PDF_MAX)return json({error:"PDF অনেক বড় — সর্বোচ্চ ২৫MB দেওয়া যাবে (GitHub-এর সীমা ১০০MB, কিন্তু বড় ফাইল আপলোডে সমস্যা হয়)"},400);
+      if(!(buf[0]===0x25&&buf[1]===0x50&&buf[2]===0x44&&buf[3]===0x46))
+        return json({error:"ফাইলটি আসল PDF নয়"},400);
+      let meta=null;try{meta=await ghBookMeta(env,path)}catch(e){return json({error:"GitHub-এ যোগাযোগ করা যায়নি, আবার চেষ্টা করুন"},502)}
+      const payload={message:(meta?"Replace":"Upload")+" book PDF "+path,branch:"main",
+        content:b64encodeBytes(buf)};
+      if(meta&&meta.sha)payload.sha=meta.sha;
+      const up=await fetch("https://api.github.com/repos/"+BOOKS_REPO+"/contents/"+path,
+        {method:"PUT",headers:{...ghHeaders(env),"Content-Type":"application/json"},
+         body:JSON.stringify(payload)});
+      if(!up.ok){const t=await up.text().catch(()=>"");
+        return json({error:"GitHub-এ আপলোড হয়নি ("+up.status+") — টোকেনের অনুমতি দেখুন",detail:t.slice(0,200)},502)}
+      const d=await up.json().catch(()=>({}));
+      const liveUrl=(d.content&&d.content.html_url)||("https://github.com/"+BOOKS_REPO+"/blob/main/"+path);
+      await audit(env,a.username,"book_pdf_upload",path+" "+buf.length+" bytes");
+      return json({ok:true,pdf:"github:"+path,path,size:buf.length,liveUrl,
+        message:"✓ PDF GitHub-এ আপলোড হয়েছে — সেভ করলেই ওয়েবসাইটে অনলাইনে পড়ুন বাটন দেখাবে"});
+    }
+    if(table==="book-pdf"&&req.method==="DELETE"){
+      const b=await body(req);
+      const m=String(b.pdf||b.path||"").match(/^(?:github:)?(books\/[A-Za-z0-9._-]+\.pdf)$/);
+      if(!m)return json({ok:true,note:"github path নয়"});
+      if(!env.GITHUB_BOOKS_TOKEN)return json({error:"GitHub টোকেন সেট করা হয়নি",code:"token_missing"},503);
+      const done=await ghDeleteBook(env,m[1]);
+      if(!done)return json({ok:true,note:"repo-তে ফাইল নেই বা মুছতে পারা যায়নি"});
+      await audit(env,a.username,"book_pdf_delete",m[1]);
+      return json({ok:true});
+    }
     if(table==="upload"&&req.method==="POST"){
       const b=await body(req);const m=String(b.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
       if(!m)return json({error:"শুধু JPG, PNG, WebP, GIF ছবি বা PDF দেওয়া যাবে"},400);
@@ -474,7 +565,10 @@ async function api(req,env,url){
       const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();await audit(env,a.username,"create",table+" #"+ins.meta.last_row_id+" "+(b.title||b.name||""));return json({ok:true,id:ins.meta.last_row_id})}
     if((req.method==="PUT"||req.method==="POST")&&id){if(!cols.length)return json({error:"তথ্য নেই"},400);
       await env.DB.prepare("UPDATE "+table+" SET "+cols.map(c=>c+"=?").join(",")+" WHERE id=?").bind(...cols.map(c=>b[c]),id).run();await audit(env,a.username,"update",table+" #"+id+" "+(b.title||b.name||""));return json({ok:true})}
-    if(req.method==="DELETE"&&id){await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();await audit(env,a.username,"delete",table+" #"+id);return json({ok:true})}
+    if(req.method==="DELETE"&&id){
+      if(table==="publications"){try{const row=await env.DB.prepare("SELECT pdf FROM publications WHERE id=?").bind(id).first();
+        if(row&&row.pdf)await ghDeleteBook(env,row.pdf);}catch(e){}}
+      await env.DB.prepare("DELETE FROM "+table+" WHERE id=?").bind(id).run();await audit(env,a.username,"delete",table+" #"+id);return json({ok:true})}
   }
   return json({error:"Not found"},404);
 }
