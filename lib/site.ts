@@ -5,8 +5,8 @@ var D=null;function appEl(){return document.getElementById('app')} var app={set 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function bn(n){return Number(n||0).toLocaleString('bn-BD')}
 function S(k,fb){var v=D&&D.settings?D.settings[k]:null;return (v==null||v==='')?(fb||''):v}
-function syncMenuBtns(open){var b=document.getElementById('burgerBtn');if(b){b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')}var bb=document.getElementById('bbMenu');if(bb){bb.classList.toggle('on',open);bb.setAttribute('aria-expanded',open?'true':'false');bb.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')}}
-window.toggleMenu=function(){if(window.closeUserSheet)closeUserSheet();var m=document.getElementById('menu');if(!m)return;var open=m.classList.toggle('open');syncMenuBtns(open);document.body.classList.toggle('menuOpen',open)};
+function syncMenuBtns(open){var b=document.getElementById('burgerBtn');if(b){b.classList.toggle('open',open);b.setAttribute('aria-expanded',open?'true':'false');b.setAttribute('aria-label',open?'মেনু বন্ধ করুন':'মেনু খুলুন')}}
+window.toggleMenu=function(){var m=document.getElementById('menu');if(!m)return;var willOpen=!m.classList.contains('open');if(willOpen)window.dispatchEvent(new CustomEvent('dhifb:panel',{detail:'menu'}));var open=m.classList.toggle('open');syncMenuBtns(open);document.body.classList.toggle('menuOpen',open)};
 window.toggleBottomSheet=function(){var sh=document.getElementById('bottomSheet');if(!sh)return;var open=sh.classList.toggle('open');document.body.classList.toggle('sheetOpen',open);var bb=document.getElementById('bbMenu');if(bb){bb.classList.toggle('on',open);bb.setAttribute('aria-expanded',open?'true':'false')}};
 window.closeBottomSheet=function(){var sh=document.getElementById('bottomSheet');if(sh)sh.classList.remove('open');document.body.classList.remove('sheetOpen');var bb=document.getElementById('bbMenu');if(bb){bb.classList.remove('on');bb.setAttribute('aria-expanded','false')}};
 window.closeMenu=function(){var m=document.getElementById('menu');if(m)m.classList.remove('open');syncMenuBtns(false);document.body.classList.remove('menuOpen')};
@@ -520,7 +520,7 @@ function waAdminLink(text){var num=String(S('mobile','০১৭৪৪-৯৭৬�
 function nextParam(){try{var n=new URLSearchParams(location.search).get('next')||'';return (n.charAt(0)==='/'&&n.charAt(1)!=='/')?n:''}catch(e){return ''}}
 function authCard(title,sub,inner,badge){return '<section class="memSec"><div class="wrap"><div class="memCard reveal"><h2>'+title+'</h2>'+(sub?'<p class="memSub">'+sub+'</p>':'')+inner+'</div></div></section>'}
 function memberCacheGet(){try{var m=JSON.parse(localStorage.getItem('dhifb-member')||'null');return m&&m.name?m:null}catch(e){return null}}
-function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||'',photo:m.photo||''}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity()}
+function memberCacheSet(m){try{if(m&&m.name)localStorage.setItem('dhifb-member',JSON.stringify({name:m.name,phone:m.phone||'',photo:m.photo||'',address:m.address||'',district:m.district||'',occupation:m.occupation||'',about:m.about||'',completeness:m.completeness}));else localStorage.removeItem('dhifb-member')}catch(e){}applyMemberIdentity()}
 function savePasswordCredential(id,password,name){try{localStorage.setItem('dhifb-login-id',id||'')}catch(e){}
  try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){var c=new PasswordCredential({id:id,password:password,name:name||id});navigator.credentials.store(c).catch(function(){})}}catch(e){}}
 function prefillLoginId(){try{var v=localStorage.getItem('dhifb-login-id')||'';var el=document.querySelector('.memForm input[name=phone]');if(el&&v&&!el.value)el.value=v}catch(e){}}
@@ -679,7 +679,7 @@ function relTime(ts){var d=Date.now()-(ts||0);if(d<60000)return 'এইমাত
 window.closeUserSheet=function(){document.body.classList.remove('sheetOpen')};
 window.openUserSheet=function(){location.href='/account'};
 function accountPage(){
- return '<section class="acctSec"><div class="wrap"><div class="acctPanel" id="acctPanel"><div class="acctLoading"><div class="lbSpin" style="position:static;margin:18px auto"></div><p>লোড হচ্ছে…</p></div></div></div></section>'}
+ return '<section class="acctSec"><div class="wrap"><div class="acctPanel" id="acctPanel"><div class="acctSkel" aria-hidden="true"><div class="skelBar" style="width:42%"></div><div class="skelBar" style="width:78%"></div><div class="skelBar" style="width:64%"></div></div></div></div></section>'}
 var ACCT_SEC='';
 window.acctGo=function(sec){
  ACCT_SEC=sec;
@@ -949,15 +949,9 @@ function rtConnect(role){
  };
  rtWs.onerror=function(){try{rtWs.close()}catch(e){}};
 }
-function initAccount(){
- Promise.all([
-  fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
-  fetch('/api/admin/status').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
-  fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}}),
-  fetch('/api/member/donations').then(function(r){return r.json()}).catch(function(){return{items:[],total:0}})
- ]).then(function(res){
-  var me=res[0],adm=res[1];memberCacheSet(me&&me.loggedIn&&me.member?me.member:null);
-  var hist=(res[2]&&res[2].items)||[],dons=(res[3]&&res[3].items)||[],donTotal=(res[3]&&res[3].total)||0,panel=document.getElementById('acctPanel');if(!panel)return;
+function acctRender(me,hist,dons,donTotal){
+  hist=hist||[];dons=dons||[];donTotal=donTotal||0;
+  var panel=document.getElementById('acctPanel');if(!panel)return;
   var nav='',panes='',profile='';
   function navBtn(sec,ico,label){return '<button type="button" class="acctNavBtn" data-sec="'+sec+'" onclick="acctGo(\''+sec+'\')"><span class="acctNavIco">'+ico+'</span><span>'+label+'</span></button>'}
   function pane(sec,inner){return '<div class="acctPane" data-pane="'+sec+'" style="display:none">'+inner+'</div>'}
@@ -1010,7 +1004,33 @@ function initAccount(){
   acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
   if(me&&me.loggedIn)rtConnect('member');
   pwEnhance(panel);
- });
+
+}
+function initAccount(){
+  /* Instant render from cache (member) or guest tabs — no spinner wait.
+     APIs then verify/update in parallel in the background. */
+  var cached=memberCacheGet();
+  if(cached)acctRender({loggedIn:true,member:cached},histLocal(),[],0);
+  else acctRender({loggedIn:false},[],[],0);
+  Promise.all([
+    fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return null}),
+    fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}}),
+    fetch('/api/member/donations').then(function(r){return r.json()}).catch(function(){return{items:[],total:0}})
+  ]).then(function(res){
+    var me=res[0];if(!me)return; /* network fail: keep instant view */
+    var hist=(res[1]&&res[1].items)||[],dons=(res[2]&&res[2].items)||[],donTotal=(res[2]&&res[2].total)||0;
+    memberCacheSet(me.loggedIn&&me.member?me.member:null);
+    var wasMember=!!cached,isMember=!!(me.loggedIn&&me.member);
+    if(wasMember!==isMember||(isMember&&cached.phone!==me.member.phone)){acctRender(me,hist,dons,donTotal);return}
+    if(!isMember)return; /* guest form already shown, keep typed input */
+    /* same member: refresh data panes in place, never wipe typing */
+    var hb=document.getElementById('acctReadHistBody');
+    if(hb&&hist.length)hb.innerHTML='<div class="acctHistList">'+hist.map(function(x){return '<div class="acctHistRowWrap"><a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+' • পড়া চালিয়ে যান</small></span><span class="sheetArrow">›</span></a><button type="button" class="histDel" onclick="acctHistDelete(\''+esc(x.slug)+'\',this)" aria-label="হিস্টোরি থেকে মুছুন" title="হিস্টোরি থেকে মুছুন">🗑</button></div>'}).join('')+'</div><p><button type="button" class="histClear" onclick="acctHistClear()">সব হিস্টোরি মুছুন</button></p>';
+    var db=document.getElementById('acctDonHistBody');if(db)db.innerHTML=donHistHtml(dons,donTotal);
+    var pp=document.querySelector('.acctPane[data-pane="profile"]');
+    if(pp&&!pp.contains(document.activeElement)){pp.innerHTML=profilePaneHtml(me.member);pwEnhance(pp)}
+    if(isMember)rtConnect('member');
+  });
 }
 window.toggleChangePw=function(){acctGo('password')};
 window.memberChangePw=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
