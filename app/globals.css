@@ -2209,3 +2209,32 @@ body.readerOpen{overflow:hidden!important}
 .admSheetSubGrid{max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s}
 .admSheetSubGrid.open{max-height:700px;opacity:1;margin-top:13px}
 .admSheetGrid button.on{border-color:var(--gold);background:#FFF6D8}
+
+/* ===== user profile edit + completeness (2026-12-22) ===== */
+.acctAvatarImg{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #C9A227;flex:0 0 auto;background:#fff}
+.profNotice{display:grid;gap:3px;width:100%;text-align:left;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#fff7d6,#ffe9a8);border:2px solid #C9A227;border-radius:18px;padding:15px 17px;margin-bottom:18px;color:#5c4300;box-shadow:0 10px 26px rgba(201,162,39,.25)}
+.profNotice span{font-size:17px;font-weight:900;color:#065F46}
+.profNotice small{font-weight:700;color:#6b5a1e}
+.profCompleteBox{background:#fff;border:1.5px solid rgba(201,162,39,.55);border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.profCompleteTop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#065F46}
+.profCompleteTop small{color:#5b6b62;font-weight:700}
+.profBar{height:14px;background:#eef3ec;border-radius:999px;overflow:hidden;margin-top:9px;border:1px solid rgba(6,95,70,.15)}
+.profBar i{display:block;height:100%;background:linear-gradient(90deg,#065F46,#C9A227);border-radius:999px;transition:width .4s}
+.profForm{display:grid;gap:9px;max-width:560px}
+.profForm label{font-weight:800;color:#065F46;margin-top:6px}
+.profForm input,.profForm select,.profForm textarea{padding:13px 15px;border:1.5px solid rgba(201,162,39,.6);border-radius:14px;font-family:inherit;font-size:16px;width:100%;background:#fff;color:#17352a;box-sizing:border-box}
+.profForm textarea{resize:vertical;line-height:1.7}
+.profPhotoRow{display:flex;gap:16px;align-items:center;background:#fff;border:1.5px solid rgba(201,162,39,.5);border-radius:17px;padding:14px}
+.profPhotoPrev{width:88px;height:88px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(145deg,#065F46,#0a7a5c);color:#fff;font-size:34px;font-weight:900;border:3px solid #C9A227;overflow:hidden}
+.profPhotoPrev img{width:100%;height:100%;object-fit:cover}
+.profPhotoBtns{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.profPhotoBtns small{display:block;width:100%;color:#5b6b62;font-weight:700}
+.profUploadBtn{cursor:pointer}
+.profPhotoDel{width:44px;height:44px;border-radius:50%;border:1.5px solid #f0c9c9;background:#fff5f5;cursor:pointer;font-size:18px}
+.profPhoneRow{display:flex;gap:10px}
+.profPhoneRow input{flex:1;min-width:0}
+.profOtpBtn{white-space:nowrap}
+.profHint{color:#5b6b62;font-weight:700}
+.admMemberPhoto{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #C9A227;flex:0 0 auto;background:#fff}
+.admMemberPhoto.lg{width:58px;height:58px}
+@media(max-width:560px){.profPhotoRow{align-items:flex-start}.profPhoneRow{flex-direction:column}.profOtpBtn{width:100%}}
