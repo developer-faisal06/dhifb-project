@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 /* Header / footer / marquee / bottom bar — same markup & classes as the approved design */
 export function TopBar() {
   const items = (
@@ -21,6 +22,22 @@ export function TopBar() {
 }
 
 export function Header() {
+  // Admin Panel menu link: only when an admin session is verified
+  // (starts hidden, so guests never see a flash of it).
+  const [isAdmin, setIsAdmin] = useState(false);
+  const checkAdmin = () => {
+    fetch("/api/admin/status", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((d) => setIsAdmin(!!d.loggedIn))
+      .catch(() => setIsAdmin(false));
+  };
+  useEffect(() => {
+    checkAdmin();
+    const onVis = () => { if (!document.hidden) checkAdmin(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <>
       <header>
@@ -30,13 +47,14 @@ export function Header() {
             <img className="logoImg" src="/img/logo-192.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের লোগো" width={58} height={58} />
             <span className="logoText"><b><span>দারুল হাদীছ</span><span>ইসলামিক ফাউন্ডেশন</span></b></span>
           </a>
-          <button className="burger" id="burgerBtn" onClick={() => (window as any).toggleMenu?.()} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
+          <button className="burger" id="burgerBtn" onClick={() => { checkAdmin(); (window as any).toggleMenu?.(); }} aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="menu">
             <span className="lines"><i /><i /><i /></span>
           </button>
           <nav className="menu" id="menu">
             <a href="/">হোম</a><a href="/about">আমাদের সম্পর্কে</a><a href="/activities">কার্যক্রম</a>
             <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
             <a href="/gallery">গ্যালারি</a><a href="/contact">যোগাযোগ</a>
+            {isAdmin && <a className="adminPanelLink" href="/admin">🛠 Admin Panel</a>}
             <a className="btn gold" style={{ padding: "10px 18px" }} href="/donate">অনুদান করুন</a>
           </nav>
         </div>
