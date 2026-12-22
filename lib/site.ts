@@ -1107,18 +1107,14 @@ function readerPopupHtml(){
  +'<button type="button" class="readerCloseX" id="readerCloseX" onclick="readerAskClose()" aria-label="বন্ধ করুন" title="বন্ধ করুন">✕</button></div>'
  +'<div class="readerLoad" id="readerLoad"><div class="lbSpin" style="position:static;margin:0 auto 14px"></div><p>বই লোড হচ্ছে…</p></div>'
  +'<div id="readerMain" style="display:none">'
- +'<div class="readerBar">'
- +'<button type="button" class="readerNav" onclick="readerGo(-1)" aria-label="আগের পৃষ্ঠা">‹ আগের</button>'
+ +'<div class="readerBar readerBarTop">'
  +'<span class="readerPageInfo"><input id="readerPageInput" type="number" min="1" inputmode="numeric" aria-label="পৃষ্ঠা নম্বর" onchange="readerJump(this.value)"> / <b id="readerTotal">—</b></span>'
  +'<span class="readerZoom"><button type="button" onclick="readerZoom(-0.2)" aria-label="ছোট করুন">−</button><b id="readerZoomVal">১০০%</b><button type="button" onclick="readerZoom(0.2)" aria-label="বড় করুন">+</button></span>'
- +'<button type="button" class="readerNav" onclick="readerGo(1)" aria-label="পরের পৃষ্ঠা">পরের ›</button>'
  +'</div>'
- +'<div class="readerStage" id="readerStage"><canvas id="readerCanvas"></canvas></div>'
- +'<div class="readerBar readerBarBottom">'
- +'<button type="button" class="readerNav" onclick="readerGo(-1)">‹ আগের পৃষ্ঠা</button>'
- +'<span class="readerPageInfo2" id="readerPageInfo2"></span>'
- +'<button type="button" class="readerNav" onclick="readerGo(1)">পরের পৃষ্ঠা ›</button>'
- +'</div></div>'
+ +'<div class="readerStageWrap"><div class="readerStage" id="readerStage"><canvas id="readerCanvas"></canvas></div>'
+ +'<button type="button" class="readerArrow readerPrev" id="readerPrev" onclick="readerSlide(-1)" aria-label="আগের পৃষ্ঠা"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 4.5 8 12l7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button>'
+ +'<button type="button" class="readerArrow readerNext" id="readerNext" onclick="readerSlide(1)" aria-label="পরের পৃষ্ঠা"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button></div>'
+ +'<div class="readerBar readerBarBottom"><span class="readerPageInfo2" id="readerPageInfo2"></span></div></div>'
  +'<div id="readerError" style="display:none"></div>'
  +'</div>'
  +'<div class="readerConfirm" id="readerConfirm" style="display:none" role="alertdialog" aria-modal="true" aria-labelledby="readerConfirmT">'
@@ -1212,6 +1208,8 @@ function loadPdf(url){
   readerFail('<div class="card" style="text-align:center"><p>বইটি লোড করা যায়নি। আবার চেষ্টা করুন।</p></div>');
  });
 }
+function readerCaptureFocal(cx,cy){var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');if(!stage||!canvas)return;var r=stage.getBoundingClientRect();var fx=(cx==null?r.left+r.width/2:cx)-r.left,fy=(cy==null?r.top+r.height/2:cy)-r.top;var cw=canvas.clientWidth||1,ch=canvas.clientHeight||1;RD.focal={rx:(stage.scrollLeft+fx)/cw,ry:(stage.scrollTop+fy)/ch,fx:fx,fy:fy}}
+function readerCapturePan(){var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');if(!stage||!canvas||RD.zoom<=1.01){RD.focal=null;return}var cw=canvas.clientWidth||1,ch=canvas.clientHeight||1;RD.focal={rx:(stage.scrollLeft+stage.clientWidth/2)/cw,ry:(stage.scrollTop+stage.clientHeight/2)/ch,fx:stage.clientWidth/2,fy:stage.clientHeight/2}}
 function renderReaderPage(){
  if(!RD.doc)return;
  if(RD.rendering){RD.pending=RD.page;return}
@@ -1227,46 +1225,46 @@ function renderReaderPage(){
   var vp=page.getViewport({scale:scale*dpr});
   canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);
   canvas.style.width=cssW+'px';canvas.style.height=Math.floor(cssW*base.height/base.width)+'px';
-  stage.style.touchAction=RD.zoom>1.01?'pan-x pan-y':'pan-y';
+  stage.style.touchAction=RD.zoom>1.01?'pan-x pan-y':'pan-y';if(RD.focal){stage.scrollLeft=Math.max(0,RD.focal.rx*cssW-RD.focal.fx);stage.scrollTop=Math.max(0,RD.focal.ry*(cssW*base.height/base.width)-RD.focal.fy)}
   return page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
  }).then(function(){
   RD.rendering=false;
   document.getElementById('readerPageInput').value=RD.page;
   document.getElementById('readerPageInfo2').innerHTML='পৃষ্ঠা <b>'+bn(RD.page)+'</b> / <b>'+bn(RD.total)+'</b>';
-  document.getElementById('readerZoomVal').textContent=bn(Math.round(RD.zoom*100))+'%';
+  document.getElementById('readerZoomVal').textContent=bn(Math.round(RD.zoom*100))+'%';var _rp=document.getElementById('readerPrev'),_rn=document.getElementById('readerNext');if(_rp)_rp.classList.toggle('dim',RD.page<=1);if(_rn)_rn.classList.toggle('dim',RD.page>=RD.total);
   recordHistory(RD.slug,RD.title,RD.cover,RD.page,RD.total);
   if(RD.pending!=null){var p=RD.pending;RD.pending=null;if(p!==RD.page){RD.page=p;renderReaderPage()}}
  }).catch(function(){RD.rendering=false});
 }
 
-function readerSlide(dir){
+window.readerSlide=function(dir){
  var canvas=document.getElementById('readerCanvas'),stage=document.getElementById('readerStage');
  if(!canvas||RD.rendering)return;
- var target=RD.page+dir;if(target<1||target>RD.total){canvas.style.transition='transform .25s ease';canvas.style.transform='';return}
+ readerCapturePan();var target=RD.page+dir;if(target<1||target>RD.total){canvas.style.transition='transform .25s ease';canvas.style.transform='';return}
  canvas.style.transition='transform .22s ease,opacity .22s ease';
  canvas.style.transform='translateX('+(dir>0?-46:46)+'px)';canvas.style.opacity='0.25';
  setTimeout(function(){
-  RD.page=target;if(stage){stage.scrollTop=0;stage.scrollLeft=0}
+  RD.page=target;if(stage&&RD.zoom<=1.01){stage.scrollTop=0;stage.scrollLeft=0}
   canvas.style.transition='none';canvas.style.transform='translateX('+(dir>0?46:-46)+'px)';
   renderReaderPage();
   requestAnimationFrame(function(){requestAnimationFrame(function(){
    canvas.style.transition='transform .28s ease,opacity .28s ease';canvas.style.transform='';canvas.style.opacity='';
   })});
  },225);
-}
+};
 function initReaderGestures(){
  var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');
  if(!stage||stage.dataset.gestures)return;stage.dataset.gestures='1';
- var sx=null,sy=null,st=0,dx=0,pinchD=0,pinchZ=1,lastTap=0;
+ var sx=null,sy=null,st=0,dx=0,pinchD=0,pinchZ=1,lastTap=0,lastTapX=0,lastTapY=0,pinchCx=0,pinchCy=0;
  function dist(t){var a=t[0],b=t[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
  stage.addEventListener('touchstart',function(e){
-  if(e.touches.length===2){pinchD=dist(e.touches);pinchZ=RD.zoom;sx=null;canvas.style.transition='none'}
-  else if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();dx=0}
+  if(e.touches.length===2){pinchD=dist(e.touches);pinchZ=RD.zoom;sx=null;pinchCx=(e.touches[0].clientX+e.touches[1].clientX)/2;pinchCy=(e.touches[0].clientY+e.touches[1].clientY)/2;var cr=canvas.getBoundingClientRect();canvas.style.transformOrigin=(pinchCx-cr.left)+'px '+(pinchCy-cr.top)+'px';canvas.style.transition='none'}
+  else if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;lastTapX=sx;lastTapY=sy;st=Date.now();dx=0}
  },{passive:true});
  stage.addEventListener('touchmove',function(e){
   if(e.touches.length===2&&pinchD>0){
    e.preventDefault();
-   var z=Math.min(3,Math.max(0.5,pinchZ*dist(e.touches)/pinchD));
+   pinchCx=(e.touches[0].clientX+e.touches[1].clientX)/2;pinchCy=(e.touches[0].clientY+e.touches[1].clientY)/2;var z=Math.min(3,Math.max(0.5,pinchZ*dist(e.touches)/pinchD));
    canvas.style.transform='scale('+(z/RD.zoom)+')';canvas.dataset.pinchZoom=z;
    document.getElementById('readerZoomVal').textContent=bn(Math.round(z*100))+'%';
   }else if(sx!=null&&RD.zoom<=1.01&&e.touches.length===1){
@@ -1276,7 +1274,7 @@ function initReaderGestures(){
  },{passive:false});
  stage.addEventListener('touchend',function(e){
   if(canvas.dataset.pinchZoom){
-   RD.zoom=Math.round(parseFloat(canvas.dataset.pinchZoom)*20)/20;delete canvas.dataset.pinchZoom;pinchD=0;
+   readerCaptureFocal(pinchCx,pinchCy);RD.zoom=Math.round(parseFloat(canvas.dataset.pinchZoom)*20)/20;delete canvas.dataset.pinchZoom;pinchD=0;canvas.style.transformOrigin='';
    canvas.style.transform='';renderReaderPage();sx=null;return;
   }
   if(sx==null)return;
@@ -1284,7 +1282,7 @@ function initReaderGestures(){
   if(RD.zoom<=1.01&&(adx>64||(adx>34&&dt<260))){readerSlide(dx<0?1:-1);dx=0;return}
   canvas.style.transition='transform .25s ease';canvas.style.transform='';dx=0;
   var now=Date.now();
-  if(now-lastTap<320){lastTap=0;RD.zoom=RD.zoom>1.01?1:2;renderReaderPage()}
+  if(now-lastTap<320){lastTap=0;readerCaptureFocal(lastTapX,lastTapY);RD.zoom=RD.zoom>1.01?1:2;if(RD.zoom<=1.01)RD.focal=null;renderReaderPage()}
   else lastTap=now;
  },{passive:true});
  var drag=null;
@@ -1292,10 +1290,9 @@ function initReaderGestures(){
  stage.addEventListener('pointermove',function(e){if(drag){stage.scrollLeft=drag.l-(e.clientX-drag.x);stage.scrollTop=drag.t-(e.clientY-drag.y)}});
  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){stage.addEventListener(ev,function(){drag=null;stage.style.cursor=''})});
 }
-window.readerGo=function(d){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,RD.page+d));
- if(p!==RD.page){RD.page=p;renderReaderPage();var st=document.getElementById('readerStage');if(st)st.scrollTop=0}};
-window.readerJump=function(v){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,parseInt(v)||1));RD.page=p;renderReaderPage()};
-window.readerZoom=function(d){RD.zoom=Math.min(3,Math.max(0.5,Math.round((RD.zoom+d)*10)/10));renderReaderPage()};
+window.readerGo=function(d){if(!RD.doc)return;readerCapturePan();var p=Math.min(RD.total,Math.max(1,RD.page+d));if(p!==RD.page){RD.page=p;renderReaderPage()}};
+window.readerJump=function(v){if(!RD.doc)return;readerCapturePan();var p=Math.min(RD.total,Math.max(1,parseInt(v)||1));RD.page=p;renderReaderPage()};
+window.readerZoom=function(d){readerCaptureFocal(null,null);RD.zoom=Math.min(3,Math.max(0.5,Math.round((RD.zoom+d)*10)/10));renderReaderPage()};
 document.addEventListener('keydown',function(e){
  if(!RD.open)return;
  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return}
