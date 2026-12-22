@@ -413,11 +413,8 @@ body.adminMode #app{min-height:100vh;background:radial-gradient(720px 420px at 8
 .admSideBrand img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2.5px solid var(--gold2);background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.32)}
 .admSideBrand b{display:block;font-family:'Noto Serif Bengali',serif;font-size:20px;line-height:1.25;color:#fff}
 .admSideBrand small{color:#F5D67B;font-weight:600;font-size:13px}
-.admSideUser{display:flex;align-items:center;gap:11px;margin:18px 0 8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.09);border:1px solid rgba(245,214,123,.35)}
 .admAvatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;color:#3A2C00;background:linear-gradient(145deg,#F7E08A,#C9A227);border:2px solid rgba(255,255,255,.75);position:relative}
 .admAvatar:after{content:"";position:absolute;right:0;bottom:1px;width:11px;height:11px;border-radius:50%;background:#2FE08A;border:2px solid #fff}
-.admSideUser b{display:block;color:#fff;line-height:1.3;overflow-wrap:anywhere}
-.admSideUser small{color:#BFE9D6}
 .admNavLabel{margin:18px 8px 8px;font-size:12.5px;font-weight:800;letter-spacing:1.2px;color:#F5D67B;text-transform:uppercase}
 .admNav{display:grid;gap:5px}
 .admNav button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:11px 13px;border:1px solid transparent;border-radius:14px;background:transparent;color:#E7F6EE;font-size:16px;font-weight:600;text-align:left;transition:.25s}
