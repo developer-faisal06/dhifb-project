@@ -2600,3 +2600,22 @@ button.dashExtraCard{cursor:pointer}
  .bbDash .bbIco svg{width:25px;height:25px}
  .bbDash.on .bbIco{background:linear-gradient(145deg,#fff3c4,#E7C65A)}
 }
+
+/* compact history/continue rows */
+.histActions{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.histRow{padding:10px 12px;gap:10px;border-radius:14px}
+.histRowCover{width:44px;height:58px;border-radius:8px;border-width:1.5px}
+.histRowMain h3{font-size:15px;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.histRowMain h3 a{white-space:normal}
+.histMeta{font-size:12px;margin-bottom:5px}
+.histBar{height:6px}.histBarRow{gap:6px;flex-wrap:wrap}
+.histPct{font-size:12.5px}.histDoneBadge{font-size:10px;padding:1px 7px;margin-left:0}
+.histReadBtn{font-size:12.5px;padding:7px 14px;text-align:center;box-shadow:none}
+.histDelDone{font-size:12px;padding:6px 10px}
+@media(max-width:640px){.histRow{gap:8px;padding:9px 10px}.histRowCover{width:40px;height:53px}.histRowMain h3{font-size:14px}.histMeta{font-size:11.5px}.histReadBtn{font-size:12px;padding:6px 12px}.histDelDone{font-size:11.5px;padding:5px 9px}}
+
+/* Notification unread badge (header + bottom) + unread item */
+.bbNotifIco{position:relative}
+.bbBadge{position:absolute;top:-7px;right:-11px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;background:linear-gradient(145deg,#e11d48,#be123c);color:#fff;font-size:11.5px;font-weight:900;display:grid;place-items:center;border:2px solid #043f2e;line-height:1;z-index:2}
+.notifItem.unread{background:rgba(255,248,220,.95);border-color:rgba(201,162,39,.65)}
+.notifDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e11d48;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px rgba(225,29,72,.18)}
