@@ -12,7 +12,15 @@ for f in sorted(OUT.rglob("*")):
         rel="/"+str(f.relative_to(OUT))
         files[rel]=f.read_bytes()
 print("files",len(files),"bytes",sum(len(v) for v in files.values()))
-cfg={"deployment_configs":{"production":{"d1_databases":{"DB":{"id":DB}},"compatibility_date":"2025-12-01"},"preview":{"d1_databases":{"DB":{"id":DB}},"compatibility_date":"2025-12-01"}}}
+# preserve existing env vars/secrets (e.g. GITHUB_BOOKS_TOKEN) across deploys
+s0,d0=call("GET",f"/client/v4/accounts/{ACCOUNT}/pages/projects/dhifb")
+existing=((d0.get("result") or {}).get("deployment_configs") or {})
+cfg={"deployment_configs":{}}
+for env_name in ("production","preview"):
+    prev=existing.get(env_name) or {}
+    cfg["deployment_configs"][env_name]={"d1_databases":{"DB":{"id":DB}},"compatibility_date":"2025-12-01"}
+    if prev.get("env_vars"): cfg["deployment_configs"][env_name]["env_vars"]=prev["env_vars"]
+print("preserved env vars",{k:list((v.get("env_vars") or {}).keys()) for k,v in cfg["deployment_configs"].items()})
 s,d=call("PATCH",f"/client/v4/accounts/{ACCOUNT}/pages/projects/dhifb",cfg)
 print("pages config",s,d.get("success"))
 s,d=call("GET",f"/client/v4/accounts/{ACCOUNT}/pages/projects/dhifb/upload-token")
