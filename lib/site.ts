@@ -20,7 +20,8 @@ function applySettings(){if(!D||!D.settings)return;var set=function(id,html){var
  set('footAbout',esc(S('footer_about','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।')));
  renderSocial();
  var lg=S('logo_image','');if(lg)document.querySelectorAll('img[src="/img/logo.webp"]').forEach(function(im){im.src=lg});
- set('footContact','📍 '+esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০'))+'<br>📞 মোবাইল: <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a>; <a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a><br>🎥 দারুল হাদীছ মিডিয়া: <a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a><br>✉️ '+esc(S('email',''))+'<br>🕘 '+esc(S('office_time','')));}
+ var fcRow=function(ico,html){return '<span class="footCRow"><span class="footCIco" aria-hidden="true">'+ico+'</span><span class="footCTxt">'+html+'</span></span>'};
+ set('footContact',fcRow('📍',esc(S('address','কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০')))+fcRow('📞','মোবাইল: <a href="tel:+8801744976077">'+esc(S('mobile','০১৭৪৪-৯৭৬০৭৭'))+'</a><br><a href="tel:+8801944976077">'+esc(S('mobile2','০১৯৪৪-৯৭৬০৭৭'))+'</a>')+fcRow('🎥','দারুল হাদীছ মিডিয়া:<br><a href="tel:+8801730905928">'+esc(S('media_phone','০১৭৩০-৯০৫৯২৮'))+'</a>')+(S('email','')?fcRow('✉️','<a href="mailto:'+esc(S('email',''))+'">'+esc(S('email',''))+'</a>'):'')+(S('office_time','')?fcRow('🕘',esc(S('office_time',''))):''));}
 
 function pct(p){return p.goal_amount?Math.min(100,Math.round(p.collected_amount*100/p.goal_amount)):0}
 function go(e,href){e.preventDefault();history.pushState({},'',href);render();window.scrollTo(0,0)}
