@@ -131,6 +131,7 @@ async function api(req,env,url){
     if(!TABLES[table])return json({error:"অজানা টেবিল"},404);
     if(req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM "+table+" ORDER BY id DESC").all();return json({rows:r.results})}
     const b=await body(req);const cols=TABLES[table].filter(c=>b[c]!==undefined);
+    for(const c of ["content","description","summary"])if(b[c]!=null&&String(b[c]).length>200000)return json({error:"লেখা অনেক বড় — সর্বোচ্চ প্রায় ৭,০০০ শব্দ"},400);
     if(req.method==="POST"&&!id){if(!cols.length)return json({error:"তথ্য নেই"},400);
       if(b.title&&cols.includes("slug")&&!b.slug)b.slug=String(b.title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36),cols.push("slug");
       const ins=await env.DB.prepare("INSERT INTO "+table+"("+cols.join(",")+") VALUES("+cols.map(()=>"?").join(",")+")").bind(...cols.map(c=>b[c])).run();await audit(env,a.username,"create",table+" #"+ins.meta.last_row_id+" "+(b.title||b.name||""));return json({ok:true,id:ins.meta.last_row_id})}
