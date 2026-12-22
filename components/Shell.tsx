@@ -94,7 +94,11 @@ export function Footer() {
             </div>
             <div>
               <h3>যোগাযোগ</h3>
-              <p id="footContact">📍 কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০<br />📞 মোবাইল: ০১৭৪৪-৯৭৬০৭৭; ০১৯৪৪-৯৭৬০৭৭<br />🎥 দারুল হাদীছ মিডিয়া: ০১৭৩০-৯০৫৯২৮</p>
+              <div id="footContact" className="footContact">
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">📍</span><span className="footCTxt">কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</span></span>
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">📞</span><span className="footCTxt">মোবাইল: <a href="tel:+8801744976077">০১৭৪৪-৯৭৬০৭৭</a><br /><a href="tel:+8801944976077">০১৯৪৪-৯৭৬০৭৭</a></span></span>
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">🎥</span><span className="footCTxt">দারুল হাদীছ মিডিয়া:<br /><a href="tel:+8801730905928">০১৭৩০-৯০৫৯২৮</a></span></span>
+              </div>
               <div className="footLinks">
                 <a href="/contact">যোগাযোগ করুন</a><a href="/donate">অনুদান করুন</a><a href="/monthly-donor">মাসিক দাতা হোন</a>
                 <a href="/privacy">গোপনীয়তা নীতি</a><a href="/terms">শর্তাবলি</a><a href="/admin">অ্যাডমিন লগইন</a>
