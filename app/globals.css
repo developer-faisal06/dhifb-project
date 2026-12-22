@@ -2355,3 +2355,83 @@ body.readerOpen{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){
  .pageHero,.pageHero:before,.pageHero:after,.pageHero h1,.pageHero p,.pageHero .crumb,.pageHero .archLine{animation:none!important}
 }
+
+/* Unified contact/volunteer form + compact contact cards (2026-12-22) */
+.uniForm{padding:20px 18px;position:relative}
+.uniForm h3{margin:0 0 10px;color:#065F46;font-size:21px}
+.uniForm label{display:block;font-weight:700;color:#065F46;font-size:13.5px;margin:9px 0 4px}
+.uniForm input,.uniForm select,.uniForm textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #d8cfae;border-radius:12px;font:inherit;font-size:15px;background:#fffdf4;color:#17352a}
+.uniForm input:focus,.uniForm select:focus,.uniForm textarea:focus{outline:none;border-color:#C9A227;box-shadow:0 0 0 3px rgba(201,162,39,.22)}
+.uniForm textarea{resize:vertical;min-height:74px}
+.uniGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.volCheck{display:flex!important;align-items:center;gap:10px;margin:14px 0 4px!important;padding:11px 13px;background:linear-gradient(135deg,#ecfdf5,#fff7dd);border:1.5px solid rgba(201,162,39,.7);border-radius:14px;cursor:pointer}
+.volCheck input{position:absolute;opacity:0;width:1px;height:1px}
+.volCheckBox{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid #065F46;background:#fff;color:transparent;display:grid;place-items:center;font-weight:900;transition:.25s}
+.volCheck input:checked~.volCheckBox{background:linear-gradient(145deg,#0a7a5c,#065F46);color:#f5d67b;border-color:#C9A227}
+.volCheck b{color:#065F46;font-size:15px;display:block;line-height:1.3}
+.volCheck small{color:#6b5a1e;font-weight:600}
+.volFields{max-height:0;overflow:hidden;opacity:0;transition:max-height .45s cubic-bezier(.22,1,.36,1),opacity .35s}
+.volFields.open{max-height:420px;opacity:1}
+.uniSubmit{margin-top:14px;min-height:46px;font-size:16px}
+.ciPanel{padding:22px 20px}
+.ciPanel h2{font-size:clamp(22px,3vw,28px);margin:10px 0 4px}
+.ciSub{margin:0 0 14px;font-size:14.5px;opacity:.92}
+.ciGrid{gap:10px}
+.ciCard{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:15px}
+.ciTxt{display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left}
+.ciCard small{font-size:12px}
+.ciCard b{font-size:15.5px;line-height:1.4}
+.ciIcon{flex:0 0 auto;width:38px;height:38px;font-size:19px;display:grid;place-items:center;background:linear-gradient(145deg,#ecfdf5,#fff3cf);border:1.5px solid rgba(201,162,39,.65);border-radius:12px}
+.ciSocial{margin-top:14px}
+@media(max-width:768px){.uniGrid{grid-template-columns:1fr 1fr}.ciPanel{padding:18px 14px}.ciCard{padding:10px 11px}.ciCard b{font-size:14px}.ciIcon{width:34px;height:34px;font-size:17px}.uniForm{padding:17px 14px}}
+@media(max-width:420px){.uniGrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.volFields{transition:none}}
+
+/* Header user button Design 5 — Dark Premium: bell | name+সদস্য | avatar */
+.headUserDark{background:linear-gradient(145deg,#0a1f18,#043f2e 55%,#065F46)!important;color:#fff!important;border:1.5px solid #C9A227!important;border-radius:999px;padding:6px 8px 6px 14px;gap:11px;box-shadow:0 10px 26px rgba(4,63,46,.42),inset 0 1px 0 rgba(245,214,123,.35)}
+.headUserDark:hover{box-shadow:0 14px 32px rgba(4,63,46,.5),0 0 0 3px rgba(201,162,39,.22)}
+.headGuestBtn{padding:10px 20px;color:#F5E7BC!important}
+.headGuestBtn svg{color:#F5D67B}
+.headBell{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(201,162,39,.16);border:1px solid rgba(201,162,39,.55);color:#F5D67B;flex:0 0 auto}
+.headBell svg{width:18px;height:18px;color:#F5D67B}
+.headBellCount{position:absolute;top:-6px;right:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;background:linear-gradient(145deg,#e11d48,#be123c);color:#fff;font-size:11.5px;font-weight:900;display:grid;place-items:center;border:2px solid #043f2e;line-height:1}
+.headUserTxt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.12;min-width:0}
+.headUserTxt b{color:#fff;font-size:15px;font-weight:800;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.headUserTxt small{color:#E9C85C;font-size:11.5px;font-weight:800;letter-spacing:.4px}
+.headAvatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #C9A227;flex:0 0 auto;background:#065F46}
+.headAvatarInit{display:grid;place-items:center;color:#F5D67B;font-weight:900;font-size:17px;background:linear-gradient(145deg,#0a7a5c,#043f2e)}
+
+/* Account Design 4 — guest Tab Style, logged-in Compact Sidebar (2026-12-22) */
+.acctGuestPanel{display:block!important;max-width:520px;margin:0 auto}
+.acctTabCard{background:#fff;border:1.5px solid #eadfba;border-radius:24px;overflow:hidden;box-shadow:0 24px 55px rgba(4,63,46,.16)}
+.acctTabs{display:grid;grid-template-columns:1fr 1fr;background:#f3ecd4}
+.acctTab{font-family:inherit;font-size:16.5px;font-weight:900;padding:16px 8px;border:0;cursor:pointer;background:transparent;color:#7a6a35;transition:.25s}
+.acctTab.on{background:linear-gradient(145deg,#065F46,#043f2e);color:#F5D67B}
+.acctTabBody{padding:24px 26px 26px;text-align:center}
+.acctTabBody h2{color:#065F46;margin:12px 0 5px;font-size:27px}
+.acctTabForm{text-align:left}
+.acctTabBtn{width:100%;min-height:50px;font-size:17px;background:linear-gradient(145deg,#0a7a5c,#065F46);color:#fff;border-radius:14px}
+.acctGuestLinks{text-align:center;margin-top:16px;font-weight:800}
+.acctGuestLinks a{color:#065F46}
+/* logged-in compact sidebar: cream, narrow, gold divider */
+.acctPanel{grid-template-columns:248px 1fr;gap:0;max-width:1080px;background:linear-gradient(180deg,#FFFDF7,#FFFBEB);border:2px solid #C9A227;border-radius:26px;overflow:hidden;box-shadow:0 20px 44px rgba(3,46,33,.12)}
+.acctGuestPanel{background:none;border:0;box-shadow:none;overflow:visible}
+.acctSide{background:#fffdf4;border:0;border-right:2px solid #C9A227;border-radius:0;padding:20px 14px;box-shadow:none;top:96px}
+.acctProfile{flex-direction:column;text-align:center;gap:7px;padding-bottom:14px}
+.acctProfile b{color:#065F46}
+.acctProfile small{color:#8a6d1a}
+.acctNav{gap:6px}
+.acctNavBtn{color:#17352a;background:transparent;border:1.5px solid transparent;border-radius:999px;padding:10px 14px;font-size:15px}
+.acctNavBtn:hover{background:#f3ecd4}
+.acctNavBtn.on{background:linear-gradient(145deg,#065F46,#043f2e);color:#F5D67B;border-color:#C9A227}
+.acctMain{border:0;border-radius:0;box-shadow:none;background:transparent}
+@media(max-width:900px){
+ .acctPanel{display:flex;border-radius:22px}
+ .acctSide{order:2;border-right:0;border-top:2px solid #C9A227;background:#fffdf4}
+ .acctProfile{display:none}
+ .acctNavBtn{border:1.5px solid rgba(201,162,39,.45);background:#fff}
+ .acctNavBtn.on{background:linear-gradient(145deg,#065F46,#043f2e);color:#F5D67B}
+ .acctTabBody{padding:20px 17px 22px}
+}
+.acctPanel.acctGuestPanel{max-width:540px;margin:0 auto}
+@media(max-width:900px){.acctMain{padding-bottom:86px}}
