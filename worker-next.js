@@ -381,7 +381,7 @@ async function api(req,env,url){
     if(p==="/api/sms/app-version"){
       // Manual update check only: the app asks here when the user taps Update.
       return json({versionCode:2,versionName:"1.1",
-        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk",
+        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk?v=2",
         notes:"অফলাইন সমস্যার সমাধান: সার্ভিস নিজে আবার চালু হবে, অ্যাপে অনলাইন/অফলাইন অবস্থা ও কারণ দেখা যাবে।"});
     }
     if(req.method==="POST"&&p==="/api/sms/pair"){
@@ -664,7 +664,7 @@ export default{async fetch(req,env){
   if(res.ok){const h=new Headers(res.headers);const pn=url.pathname;
     if(pn.startsWith("/_next/static/")||pn.startsWith("/img/"))h.set("Cache-Control","public, max-age=31536000, immutable");
     else if(pn==="/pdf.min.mjs"||pn==="/pdf.worker.min.mjs")h.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
-    else if(pn.startsWith("/app/"))h.set("Cache-Control","public, max-age=3600");
+    else if(pn.startsWith("/app/"))h.set("Cache-Control","no-cache");
     else if(pn.endsWith("/")||pn.endsWith(".html"))h.set("Cache-Control","public, max-age=300, stale-while-revalidate=86400");
     return new Response(res.body,{status:res.status,headers:h})}
   return res;
