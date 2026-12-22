@@ -10,7 +10,7 @@ window.toggleMenu=function(){if(window.closeUserSheet)closeUserSheet();var m=doc
 window.closeMenu=function(){var m=document.getElementById('menu');if(m)m.classList.remove('open');syncMenuBtns(false);document.body.classList.remove('menuOpen')};
 document.documentElement.classList.add('js-anim');
 var revealIO=('IntersectionObserver' in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:'0px 0px 60px 0px'}):null;
-function observeReveals(){document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
+function observeReveals(){initCarousels();document.querySelectorAll('.reveal:not(.in)').forEach(function(el){if(el.getBoundingClientRect().top<innerHeight+80)el.classList.add('in');else if(revealIO)revealIO.observe(el);else el.classList.add('in')})}
 
 var SOC_PLATFORMS={facebook:['f','Facebook'],instagram:['◎','Instagram'],youtube:['▶','YouTube'],whatsapp:['💬','WhatsApp'],telegram:['✈️','Telegram'],x:['𝕏','X'],tiktok:['♪','TikTok'],linkedin:['in','LinkedIn'],custom:['🔗','লিংক']};
 var SOC_DEFAULTS=[{platform:'facebook',label:'Facebook',url:'https://www.facebook.com/dhifb'},{platform:'instagram',label:'Instagram',url:'https://www.instagram.com/darulhadeethtv'},{platform:'youtube',label:'YouTube',url:'/video'},{platform:'whatsapp',label:'WhatsApp',url:'https://wa.me/8801744976077'}];
@@ -69,38 +69,62 @@ window.shareCopy=function(btn){navigator.clipboard.writeText(location.href).then
 /* ===== Gallery lightbox carousel ===== */
 var LB={items:[],i:0,open:false,touchX:null,touchY:null,lastFocus:null};
 function lbEl(){var lb=document.getElementById('lightbox');if(!lb){lb=document.createElement('div');lb.id='lightbox';lb.className='lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label','ছবির গ্যালারি');document.body.appendChild(lb)}return lb}
-function lbRender(dir){
- var lb=lbEl(),it=LB.items[LB.i];if(!it)return;
- var thumbs=LB.items.map(function(g,j){return '<button type="button" class="lbThumb'+(j===LB.i?' on':'')+'" data-lbi="'+j+'" aria-label="'+esc(g.title||'ছবি')+'"><img src="'+esc(thumb(g.image))+'" alt="" loading="lazy" decoding="async"></button>'}).join('');
+function lbBuild(){
+ var lb=lbEl();if(lb.dataset.built)return;lb.dataset.built='1';
  lb.innerHTML='<div class="lbBackdrop" onclick="closeLightbox()"></div>'
  +'<div class="lbBox" role="document">'
- +'<div class="lbTop"><span class="lbCounter"><b>'+bn(LB.i+1)+'</b> / <b>'+bn(LB.items.length)+'</b></span>'
+ +'<div class="lbTop"><span class="lbCounter" id="lbCounter"></span>'
  +'<span class="lbActions"><button type="button" class="lbAct" onclick="lbShare()" aria-label="ছবি শেয়ার করুন" title="শেয়ার">📤</button>'
- +'<a class="lbAct" href="'+esc(it.image)+'" download aria-label="ছবি ডাউনলোড করুন" title="ডাউনলোড">⬇️</a>'
+ +'<a class="lbAct" id="lbDownload" href="#" download aria-label="ছবি ডাউনলোড করুন" title="ডাউনলোড">⬇️</a>'
  +'<button type="button" class="lbClose" aria-label="বন্ধ করুন" onclick="closeLightbox()">✕</button></span></div>'
  +'<div class="lbStage" id="lbStage"><div class="lbSpin" id="lbSpin"></div>'
- +'<img id="lbImg" class="lbImg '+(dir>0?'slideR':dir<0?'slideL':'fadeIn')+'" src="'+esc(it.image)+'" alt="'+esc(it.title||'')+'" draggable="false">'
- +(LB.items.length>1?'<button type="button" class="lbNav prev" aria-label="আগের ছবি" onclick="lbGo(-1)">‹</button><button type="button" class="lbNav next" aria-label="পরের ছবি" onclick="lbGo(1)">›</button>':'')
+ +'<img id="lbImg" class="lbImg" alt="" draggable="false">'
+ +'<button type="button" class="lbNav prev" id="lbPrev" aria-label="আগের ছবি" onclick="lbGo(-1)">‹</button><button type="button" class="lbNav next" id="lbNext" aria-label="পরের ছবি" onclick="lbGo(1)">›</button>'
  +'</div>'
- +'<div class="lbCap"><b>'+esc(it.title||'')+'</b>'+(it.album?'<small>'+esc(it.album)+'</small>':'')+(it.description?'<span>'+esc(it.description)+'</span>':'')+'</div>'
- +(LB.items.length>1?'<div class="lbThumbs" id="lbThumbs">'+thumbs+'</div>':'')
+ +'<div class="lbCap" id="lbCap"></div>'
+ +'<div class="lbThumbs" id="lbThumbs"></div>'
  +'</div>';
- var img=document.getElementById('lbImg'),spin=document.getElementById('lbSpin');
- function done(){if(spin)spin.style.display='none';img.classList.add('loaded')}
- if(img.complete&&img.naturalWidth)done();else{img.onload=done;img.onerror=done}
- // preload neighbours
- [LB.i-1,LB.i+1].forEach(function(j){var k=(j+LB.items.length)%LB.items.length;if(LB.items[k]){var im=new Image();im.src=LB.items[k].image}});
- // thumb click + scroll active into view
- lb.querySelectorAll('.lbThumb').forEach(function(b){b.addEventListener('click',function(){var j=+b.dataset.lbi;if(j!==LB.i){var d=j>LB.i?1:-1;LB.i=j;lbRender(d)}})});
- var on=lb.querySelector('.lbThumb.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
- // swipe / drag
- var stage=document.getElementById('lbStage');
- stage.addEventListener('pointerdown',function(e){LB.touchX=e.clientX;LB.touchY=e.clientY;LB.dragging=true;if(img){img.style.transition='none'}});
- stage.addEventListener('pointermove',function(e){if(!LB.dragging||LB.touchX==null||!img)return;var dx=e.clientX-LB.touchX,dy=e.clientY-LB.touchY;if(Math.abs(dx)>Math.abs(dy))img.style.transform='translateX('+(dx*.55)+'px) scale('+(1-Math.min(Math.abs(dx)/1600,.06))+')'});
- function lbEnd(e){if(LB.touchX==null)return;var dx=e.clientX-LB.touchX,dy=e.clientY-LB.touchY;LB.touchX=null;LB.dragging=false;if(img){img.style.transition='transform .38s cubic-bezier(.22,1,.36,1)';img.style.transform=''}if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))setTimeout(function(){lbGo(dx<0?1:-1)},60)}
+ var stage=document.getElementById('lbStage'),img=document.getElementById('lbImg');
+ stage.addEventListener('pointerdown',function(e){LB.touchX=e.clientX;LB.touchY=e.clientY;LB.dragging=true;img.style.transition='none'});
+ stage.addEventListener('pointermove',function(e){if(!LB.dragging||LB.touchX==null)return;var dx=e.clientX-LB.touchX,dy=e.clientY-LB.touchY;if(Math.abs(dx)>Math.abs(dy))img.style.transform='translateX('+(dx*.55)+'px) scale('+(1-Math.min(Math.abs(dx)/1600,.06))+')'});
+ function lbEnd(e){if(LB.touchX==null)return;var dx=e.clientX-LB.touchX,dy=e.clientY-LB.touchY;LB.touchX=null;LB.dragging=false;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){img.style.transition='transform .18s ease';img.style.transform='translateX('+(dx<0?-60:60)+'px)';setTimeout(function(){lbGo(dx<0?1:-1)},120)}
+  else{img.style.transition='transform .32s cubic-bezier(.22,1,.36,1)';img.style.transform=''}}
  stage.addEventListener('pointerup',lbEnd);stage.addEventListener('pointercancel',lbEnd);
 }
-window.lbGo=function(d){if(!LB.open||LB.items.length<2)return;LB.i=(LB.i+d+LB.items.length)%LB.items.length;lbRender(d)};
+function lbUpdate(dir){
+ var it=LB.items[LB.i];if(!it)return;
+ var img=document.getElementById('lbImg'),spin=document.getElementById('lbSpin');
+ document.getElementById('lbCounter').innerHTML='<b>'+bn(LB.i+1)+'</b> / <b>'+bn(LB.items.length)+'</b>';
+ document.getElementById('lbDownload').href=it.image;
+ document.getElementById('lbCap').innerHTML='<b>'+esc(it.title||'')+'</b>'+(it.album?'<small>'+esc(it.album)+'</small>':'')+(it.description?'<span>'+esc(it.description)+'</span>':'');
+ var multi=LB.items.length>1;
+ document.getElementById('lbPrev').style.display=multi?'':'none';
+ document.getElementById('lbNext').style.display=multi?'':'none';
+ var thumbs=document.getElementById('lbThumbs');
+ thumbs.style.display=multi?'':'none';
+ if(multi&&thumbs.dataset.count!=String(LB.items.length)){
+  thumbs.dataset.count=String(LB.items.length);
+  thumbs.innerHTML=LB.items.map(function(g,j){return '<button type="button" class="lbThumb" data-lbi="'+j+'" aria-label="'+esc(g.title||'ছবি')+'"><img src="'+esc(thumb(g.image))+'" alt="" loading="lazy" decoding="async"></button>'}).join('');
+  thumbs.querySelectorAll('.lbThumb').forEach(function(b){b.addEventListener('click',function(){var j=+b.dataset.lbi;if(j!==LB.i){var d=j>LB.i?1:-1;LB.i=j;lbUpdate(d)}})});
+ }
+ thumbs.querySelectorAll('.lbThumb').forEach(function(b,j){b.classList.toggle('on',j===LB.i)});
+ var on=thumbs.querySelector('.lbThumb.on');if(on)on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+ /* only the image changes: frame/backdrop stay mounted, no re-animation */
+ img.className='lbImg';img.style.transition='none';
+ img.style.transform=dir?'translateX('+(dir>0?46:-46)+'px)':'';
+ img.style.opacity=dir?'0.2':'';
+ if(spin)spin.style.display=img.complete&&img.src.endsWith(it.image)?'none':'';
+ img.alt=it.title||'';
+ function done(){if(spin)spin.style.display='none';
+  requestAnimationFrame(function(){img.style.transition='transform .34s cubic-bezier(.22,1,.36,1),opacity .3s ease';img.style.transform='';img.style.opacity='1'})}
+ img.onload=done;img.onerror=done;
+ if(img.getAttribute('src')!==it.image)img.src=it.image;
+ if(img.complete&&img.naturalWidth)done();
+ [LB.i-2,LB.i-1,LB.i+1,LB.i+2].forEach(function(j){var k=(j+LB.items.length)%LB.items.length;if(LB.items[k]){var im=new Image();im.src=LB.items[k].image}});
+}
+function lbRender(dir){lbBuild();lbUpdate(dir)}
+window.lbGo=function(d){if(!LB.open||LB.items.length<2)return;LB.i=(LB.i+d+LB.items.length)%LB.items.length;lbUpdate(d)};
 window.lbShare=function(){var it=LB.items[LB.i];if(!it)return;var url=new URL(it.image,location.href).href;var data={title:it.title||document.title,text:it.title||'',url:url};if(navigator.share){navigator.share(data).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(url)}};
 function lbShow(){var lb=lbEl();LB.open=true;LB.lastFocus=document.activeElement;lbRender(0);lb.classList.add('open');document.body.style.overflow='hidden';document.body.classList.add('lbOpen');var c=lb.querySelector('.lbClose');if(c)c.focus()}
 window.openGallery=function(i){var all=(D&&D.gallery?D.gallery:[]);var items=all.filter(function(g){return g.image});if(!items.length)return;LB.items=items;var pos=items.indexOf(all[i]);LB.i=pos>=0?pos:0;lbShow()};
@@ -108,10 +132,10 @@ window.openLightbox=function(src,title,desc){LB.items=[{image:src,title:title,de
 window.closeLightbox=function(){var lb=document.getElementById('lightbox');if(lb)lb.classList.remove('open');LB.open=false;document.body.style.overflow='';document.body.classList.remove('lbOpen');if(LB.lastFocus&&LB.lastFocus.focus)LB.lastFocus.focus()};
 document.addEventListener('keydown',function(e){if(!LB.open)return;if(e.key==='Escape')closeLightbox();else if(e.key==='ArrowRight')lbGo(1);else if(e.key==='ArrowLeft')lbGo(-1)});
 function projBadge(st){var t=String(st||'চলমান').split('/')[0].trim();if(t.split(/\s+/).length<2)t=t+' প্রকল্প';return '✦ '+t+' ✦'}
-function projCard(p,img){return '<article class="card projCard cardClickable reveal">'+cardLink('/projects/'+esc(p.slug),p.title+' — বিস্তারিত দেখুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+thumb(img||imgFor(p))+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async"><span class="badge projBadge">'+esc(projBadge(p.status))+'</span></div><h3>'+esc(p.title)+'</h3><p class="projDesc">'+esc(p.description)+'</p><div class="projStats"><div class="projStatTop"><span class="projStatGoal"><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'</span><span class="projStatBudget"><b>বাজেট:</b> ৳'+bn(p.goal_amount)+'</span></div><div class="projStatRow projStatCollected"><b>সংগৃহীত:</b><span>৳'+bn(p.collected_amount)+'</span></div></div><div class="bar projBar"><i style="width:'+pct(p)+'%"><span class="projPctIn">'+bn(pct(p))+'%</span></i></div><p class="projBtnWrap"><a class="btn projBtn" href="/projects/'+esc(p.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
+function projCard(p,img){var full=(typeof img==='string'&&img)?img:imgFor(p);return '<article class="card projCard cardClickable reveal">'+cardLink('/projects/'+esc(p.slug),p.title+' — বিস্তারিত দেখুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+esc(thumb(full))+'" onerror="this.onerror=null;this.src=\''+esc(full)+'\'" alt="'+esc(p.title)+'" loading="lazy" decoding="async"><span class="badge projBadge">'+esc(projBadge(p.status))+'</span></div><h3>'+esc(p.title)+'</h3><p class="projDesc">'+esc(p.description)+'</p><div class="projStats"><div class="projStatTop"><span class="projStatGoal"><b>লক্ষ্য:</b> '+esc(p.goal_label||'')+'</span><span class="projStatBudget"><b>বাজেট:</b> ৳'+bn(p.goal_amount)+'</span></div><div class="projStatRow projStatCollected"><b>সংগৃহীত:</b><span>৳'+bn(p.collected_amount)+'</span></div></div><div class="bar projBar"><i style="width:'+pct(p)+'%"><span class="projPctIn">'+bn(pct(p))+'%</span></i></div><p class="projBtnWrap"><a class="btn projBtn" href="/projects/'+esc(p.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
 function newsBadge(c){var t=String(c||'খবর').trim();if(t.split(/\s+/).length<2)t=t+' খবর';return '✦ '+t+' ✦'}
 function clipTxt(t,n){t=String(t||'').trim();if(t.length<=n)return t;var c=t.slice(0,n);var sp=c.lastIndexOf(' ');if(sp>n-12)c=c.slice(0,sp);return c.trim()+'...'}
-function newsCard(n,img){return '<article class="card projCard newsCard cardClickable reveal">'+cardLink('/news/'+esc(n.slug),n.title+' — বিস্তারিত পড়ুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+thumb(img||imgFor(n))+'" alt="'+esc(n.title)+'" loading="lazy" decoding="async"><span class="badge projBadge">'+esc(newsBadge(n.category))+'</span></div><small class="newsDate">📅 '+esc(bnDate(n.date))+'</small><h3>'+esc(clipTxt(n.title,56))+'</h3><p class="projDesc newsDesc">'+esc(clipTxt(n.summary,44))+'</p><p class="projBtnWrap"><a class="btn projBtn" href="/news/'+esc(n.slug)+'">বিস্তারিত পড়ুন</a></p></article>'}
+function newsCard(n,img){var full=(typeof img==='string'&&img)?img:imgFor(n);return '<article class="card projCard newsCard cardClickable reveal">'+cardLink('/news/'+esc(n.slug),n.title+' — বিস্তারিত পড়ুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+esc(thumb(full))+'" onerror="this.onerror=null;this.src=\''+esc(full)+'\'" alt="'+esc(n.title)+'" loading="lazy" decoding="async"><span class="badge projBadge">'+esc(newsBadge(n.category))+'</span></div><small class="newsDate">📅 '+esc(bnDate(n.date))+'</small><h3>'+esc(clipTxt(n.title,56))+'</h3><p class="projDesc newsDesc">'+esc(clipTxt(n.summary,44))+'</p><p class="projBtnWrap"><a class="btn projBtn" href="/news/'+esc(n.slug)+'">বিস্তারিত পড়ুন</a></p></article>'}
 function bnDate(d){var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d||'';var mo=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];return bn(+m[3])+' '+mo[+m[2]-1]+' '+bnDigits(m[1])}
 function newsDetail(n){
  var rel=D.news.filter(function(x){return x.slug!==n.slug}).slice(0,3);
@@ -124,7 +148,7 @@ function newsDetail(n){
  return h;
 }
 function bookBadge(st){var t=String(st||'প্রকাশিত').trim();if(t==='প্রকাশিত')t='প্রকাশিত বই';else if(t==='আসন্ন')t='আসন্ন প্রকাশনা';else if(t.split(/\s+/).length<2)t=t+' প্রকাশনা';return '✦ '+t+' ✦'}
-function bookCard(b,img){return '<article class="card projCard bookCard cardClickable reveal">'+cardLink('/publications/'+esc(b.slug),b.title+' — বিস্তারিত দেখুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+thumb(img||imgFor(b))+'" alt="'+esc(b.title)+'" loading="lazy" decoding="async"><span class="badge projBadge">'+esc(bookBadge(b.status))+'</span></div><h3>'+esc(b.title)+'</h3><p class="projDesc bookDesc">'+esc(b.description)+'</p><p class="projBtnWrap"><a class="btn projBtn" href="/publications/'+esc(b.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
+function bookCard(b,img){var full=(typeof img==='string'&&img)?img:imgFor(b);return '<article class="card projCard bookCard cardClickable reveal">'+cardLink('/publications/'+esc(b.slug),b.title+' — বিস্তারিত দেখুন')+'<div class="projImgWrap"><img class="cardImg projImg" src="'+esc(thumb(full))+'" alt="'+esc(b.title)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\''+esc(full)+'\'"><span class="badge projBadge">'+esc(bookBadge(b.status))+'</span></div><h3>'+esc(b.title)+'</h3><p class="projDesc bookDesc">'+esc(b.description)+'</p><p class="projBtnWrap"><a class="btn projBtn" href="/publications/'+esc(b.slug)+'">বিস্তারিত দেখুন</a></p></article>'}
 function galBadge(a){var t=String(a||'কার্যক্রমের ছবি').trim();if(t.split(/\s+/).length<2)t=t+' ছবি';return '✦ '+t+' ✦'}
 function galTile(g,gi,eager){return '<div class="tile galTile cardClickable"><button type="button" class="cardLink" aria-label="'+esc(g.title)+' — বড় করে দেখুন" onclick="openGallery('+gi+')"></button><div class="galImgWrap"><img src="'+esc(thumb(g.image))+'" alt="'+esc(g.title)+'" '+(eager?'fetchpriority="high"':'loading="lazy"')+' decoding="async" onerror="this.onerror=null;this.src=\''+esc(g.image)+'\'"><span class="badge galBadge">'+esc(galBadge(g.album))+'</span></div><div class="tileCap"><h3>'+esc(g.title)+'</h3></div></div>'}
 function bookDetail(b){
@@ -133,7 +157,7 @@ function bookDetail(b){
  var price=String(b.price||'').trim();
  var h=head('দাওয়াহ প্রকাশনা','বই, ক্যালেন্ডার, ডায়েরি ও দাওয়াহমূলক প্রকাশনা');
  h+='<section class="pdSec"><div class="wrap"><div class="pdGrid">'
- +'<article class="card pdMain reveal"><div class="pdImgWrap"><img class="pdImg" src="'+esc(imgFor(b))+'" alt="'+esc(b.title)+'"><span class="projBadge">'+esc(bookBadge(b.status))+'</span></div>'
+ +'<article class="card pdMain reveal"><div class="pdImgWrap"><img class="pdImg" src="'+esc(imgFor(b))+'" alt="'+esc(b.title)+'" onerror="this.onerror=null;this.src=\'/img/logo.webp\'"><span class="projBadge">'+esc(bookBadge(b.status))+'</span></div>'
  +'<div class="pdBody"><h2 class="pdH">'+esc(b.title)+'</h2><p>'+esc(b.description)+'</p>'+(b.content?svcContentHtml(b.content,b.description):'')
  +'<h3 class="pdH">প্রকাশনা সম্পর্কে</h3><p>“'+esc(b.title)+'” দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের দাওয়াহ প্রকাশনার একটি অংশ। কুরআন ও সহীহ হাদীসের আলোকে বিশুদ্ধ দ্বীনি জ্ঞান সাধারণ মানুষের কাছে সহজ ভাষায় পৌঁছে দেওয়াই এই প্রকাশনার উদ্দেশ্য। বইয়ের পাশাপাশি ক্যালেন্ডার, ডায়েরি, লিফলেট ও অন্যান্য দাওয়াহমূলক প্রকাশনাও এই বিভাগের আওতায় রয়েছে।</p>'
  +'<h3 class="pdH">কেন পড়বেন</h3><ul class="pdList"><li>সহীহ আকীদা ও আমল সম্পর্কে পরিষ্কার ধারণা পেতে</li><li>দৈনন্দিন জীবনে কুরআন ও সহীহ হাদীসের শিক্ষা প্রয়োগ করতে</li><li>পরিবার, শিক্ষার্থী ও পরিচিতদের মাঝে দ্বীনি জ্ঞান ছড়িয়ে দিতে</li><li>দাওয়াহর কাজে উপহার হিসেবে বিতরণ করতে</li></ul>'
@@ -240,7 +264,7 @@ function aboutPage(){
   +'<div class="aboutBody reveal"><p>'+esc(intro1)+'</p><p>'+intro2Html+'</p></div>'
   +'<p class="aboutBtnRow reveal"><a class="btn aboutBtn" href="/activities">আমাদের কার্যক্রম দেখুন →</a></p></div>'
   +'<div class="aboutIntroMedia reveal"><span class="aboutIntroGlow" aria-hidden="true"></span><span class="aboutIntroRing" aria-hidden="true"></span>'
-  +'<figure class="aboutIntroArch"><img src="'+esc(S('about_intro_image','/img/about-intro.webp'))+"'"+'" alt="মসজিদ, পবিত্র কুরআন ও ইসলামি বই — দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের পরিচিতি" width="760" height="1111" loading="eager"><span class="aboutIntroShade" aria-hidden="true"></span>'
+  +'<figure class="aboutIntroArch"><img src="'+esc(S('about_intro_image','/img/about-intro.webp'))+'" onerror="this.onerror=null;this.src=\'/img/about-intro.webp\'" alt="মসজিদ, পবিত্র কুরআন ও ইসলামি বই — দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশের পরিচিতি" width="760" height="1111" loading="eager"><span class="aboutIntroShade" aria-hidden="true"></span>'
   +'<figcaption class="aboutIntroCaption"><img src="/img/logo.webp" alt="" width="54" height="54" loading="lazy" decoding="async"><span><b>শিক্ষা • দাওয়াহ • প্রকাশনা</b><small>মানবিক সেবায় নিয়োজিত</small></span></figcaption></figure>'
   +'<span class="aboutIntroChip chipA">✦ <b>১৪টি</b> সেবা</span><span class="aboutIntroChip chipB">📚 বই বিতরণ</span>'
   +'</div></div></section>';
@@ -317,6 +341,37 @@ function aboutPage(){
   '','',1,'aboutShare');
  return h;
 }
+
+function initCarousels(){
+ document.querySelectorAll('.hRow,.commTrack').forEach(function(el){
+  if(el.dataset.dragInit)return;el.dataset.dragInit='1';
+  var down=false,sx=0,sl=0,moved=false;
+  el.addEventListener('pointerdown',function(e){
+   if(e.pointerType!=='mouse')return;
+   down=true;moved=false;sx=e.clientX;sl=el.scrollLeft;el.classList.add('dragging');
+  });
+  window.addEventListener('pointermove',function(e){
+   if(!down)return;var dx=e.clientX-sx;
+   if(Math.abs(dx)>6)moved=true;
+   if(moved){el.scrollLeft=sl-dx;e.preventDefault()}
+  },{passive:false});
+  window.addEventListener('pointerup',function(){
+   if(!down)return;down=false;el.classList.remove('dragging');
+   if(moved){var block=function(ev){ev.preventDefault();ev.stopPropagation();el.removeEventListener('click',block,true)};
+    el.addEventListener('click',block,true);setTimeout(function(){el.removeEventListener('click',block,true)},80)}
+  });
+  el.addEventListener('wheel',function(e){
+   if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return; /* trackpad horizontal: native */
+   if(e.shiftKey||Math.abs(e.deltaY)>0){
+    var max=el.scrollWidth-el.clientWidth;
+    if(max>0&&((e.deltaY>0&&el.scrollLeft<max-1)||(e.deltaY<0&&el.scrollLeft>0))){
+     e.preventDefault();el.scrollLeft+=e.deltaY;
+    }
+   }
+  },{passive:false});
+  el.addEventListener('dragstart',function(e){e.preventDefault()});
+ });
+}
 window.hCardW=function(el){if(!el||!el.children[0])return 360;return el.children[1]?el.children[1].offsetLeft-el.children[0].offsetLeft:el.children[0].getBoundingClientRect().width};
 window.hDots=function(id){var el=document.getElementById(id);if(!el)return;var i=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollLeft/window.hCardW(el))));var wrap=el.parentNode;var dots=wrap.querySelectorAll('.hDot');for(var j=0;j<dots.length;j++)dots[j].classList.toggle('on',j===i);var pv=wrap.querySelector('.hPrev'),nx=wrap.querySelector('.hNext');if(pv)pv.classList.toggle('dim',i===0);if(nx)nx.classList.toggle('dim',i>=el.children.length-1)};
 window.hGo=function(id,i){var el=document.getElementById(id);if(el)el.scrollTo({left:i*window.hCardW(el),behavior:'smooth'})};
@@ -329,7 +384,7 @@ function home(){
  function row(id,cards,label){var n=(cards.match(/<article/g)||[]).length;var dots='';for(var i=0;i<n;i++)dots+='<button type="button" class="hDot'+(i===0?' on':'')+'" onclick="hGo(\''+id+'\','+i+')" aria-label="'+label+' '+(i+1)+' নম্বর কার্ড"></button>';return '<div class="hRowWrap"><button type="button" class="hArrow hPrev dim" onclick="hScroll(\''+id+'\',-1)" aria-label="'+label+' — আগেরগুলো দেখুন"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 4.5 8 12l7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button><div class="hRow" id="'+id+'" tabindex="0" onscroll="hDots(\''+id+'\')" aria-label="'+label+' (পাশে সরিয়ে দেখুন)">'+cards+'</div><button type="button" class="hArrow hNext" onclick="hScroll(\''+id+'\',1)" aria-label="'+label+' — পরেরগুলো দেখুন"><svg class="hChev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 4.5 16 12l-7.5 7.5" stroke="#fff3c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85" transform="translate(-.7,-.7)"/></svg></button><div class="hDots" aria-hidden="false">'+dots+'</div></div>'}
  function seeAll(href,text){return '<p class="seeAllRow"><a class="btn" href="'+href+'">'+text+' →</a></p>'}
  /* hero: short text, buttons in first screen, slogan once (h1) */
- var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>'+esc(S('hero_subtitle','কুরআন ও সহীহ হাদীসের আলোকে শিক্ষা, দাওয়াহ, প্রকাশনা ও মানবিক সেবা — কামদেবপুর, বিরল, দিনাজপুর থেকে।'))+'</p><div class="heroBtns"><a class="btn heroPrimary" href="'+esc(S('hero_btn1_link','#activities'))+'">'+esc(S('hero_btn1_text','কার্যক্রম দেখুন'))+'</a><a class="btn gold" href="'+esc(S('hero_btn2_link','/donate'))+'">'+esc(S('hero_btn2_text','🤲 অনুদান করুন'))+'</a></div></div><div class="heroImgWrap"><span class="heroHalo" aria-hidden="true"></span><span class="heroParticles" id="heroParticles" aria-hidden="true"></span><span class="heroRing2" aria-hidden="true"></span><span class="heroOrbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="heroSpark" aria-hidden="true"></span><img class="heroImg" src="/img/logo-384.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512" fetchpriority="high" decoding="async"><span class="heroShine" aria-hidden="true"></span><span class="heroShadow" aria-hidden="true"></span></div></div></div>';
+ var h='<div class="hero"><div class="heroPattern"></div><div class="wrap reveal heroGrid"><div><div class="bismillah">বিসমিল্লাহির রাহমানির রাহীম</div><h1>'+esc(S('hero_title','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে'))+'</h1><p>'+esc(S('hero_subtitle','কুরআন ও সহীহ হাদীসের আলোকে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত একটি দ্বীনি প্রতিষ্ঠান। শিশু-কিশোর ও যুবসমাজের মাঝে বিশুদ্ধ আকীদা, সঠিক আমল ও উত্তম চরিত্র গড়ে তোলা, বিনামূল্যে বই বিতরণ এবং অসহায় মানুষের পাশে দাঁড়ানোই আমাদের অঙ্গীকার — কামদেবপুর, বিরল, দিনাজপুর থেকে সারা দেশে, ইনশাআল্লাহ।'))+'</p><div class="heroBtns"><a class="btn heroPrimary" href="'+esc(S('hero_btn1_link','#activities'))+'">'+esc(S('hero_btn1_text','কার্যক্রম দেখুন'))+'</a><a class="btn gold" href="'+esc(S('hero_btn2_link','/donate'))+'">'+esc(S('hero_btn2_text','🤲 অনুদান করুন'))+'</a></div></div><div class="heroImgWrap"><span class="heroHalo" aria-hidden="true"></span><span class="heroParticles" id="heroParticles" aria-hidden="true"></span><span class="heroRing2" aria-hidden="true"></span><span class="heroOrbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="heroSpark" aria-hidden="true"></span><img class="heroImg" src="/img/logo-384.webp" alt="দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ (DHIFB) লোগো" width="512" height="512" fetchpriority="high" decoding="async"><span class="heroShine" aria-hidden="true"></span><span class="heroShadow" aria-hidden="true"></span></div></div></div>';
  /* intro: arch photo (no duplicate logo) */
  h+='<section class="introSec" id="about"><div class="wrap"><div class="introGrid">'
  +'<div class="introArch reveal"><span class="introArchPattern" aria-hidden="true"></span><span class="introArchGlow" aria-hidden="true"></span>'
@@ -577,40 +632,58 @@ function relTime(ts){var d=Date.now()-(ts||0);if(d<60000)return 'এইমাত
 window.closeUserSheet=function(){document.body.classList.remove('sheetOpen')};
 window.openUserSheet=function(){location.href='/account'};
 function accountPage(){
- return head('আমার অ্যাকাউন্ট','সদস্য অ্যাকাউন্ট — বই পড়ুন, হিস্টোরি দেখুন, পাসওয়ার্ড বদলান।')
- +'<section class="acctSec"><div class="wrap"><div class="acctCard"><div class="sheetBody" id="sheetBody"><div class="lbSpin" style="position:static;margin:18px auto"></div><p style="text-align:center">লোড হচ্ছে…</p></div></div></div></section>'}
+ return '<section class="acctSec"><div class="wrap"><div class="acctPanel" id="acctPanel"><div class="acctLoading"><div class="lbSpin" style="position:static;margin:18px auto"></div><p>লোড হচ্ছে…</p></div></div></div></section>'}
+var ACCT_SEC='';
+window.acctGo=function(sec){
+ ACCT_SEC=sec;
+ try{localStorage.setItem('dhifb-acct-sec',sec);history.replaceState(null,'','#'+sec)}catch(e){}
+ document.querySelectorAll('.acctNavBtn').forEach(function(b){b.classList.toggle('on',b.dataset.sec===sec)});
+ document.querySelectorAll('.acctPane').forEach(function(p){p.style.display=p.dataset.pane===sec?'':'none'});
+ if(sec==='password')pwEnhance(document);
+};
 function initAccount(){
  Promise.all([
   fetch('/api/member/me').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
   fetch('/api/admin/status').then(function(r){return r.json()}).catch(function(){return{loggedIn:false}}),
   fetch('/api/member/history').then(function(r){return r.json()}).catch(function(){return{items:[]}})
  ]).then(function(res){
-  var me=res[0],adm=res[1];memberCacheSet(me&&me.loggedIn&&me.member?me.member:null);var histItems=(res[2]&&res[2].items)||[],body=document.getElementById('sheetBody');if(!body)return;
-  var h='';
+  var me=res[0],adm=res[1];memberCacheSet(me&&me.loggedIn&&me.member?me.member:null);
+  var hist=(res[2]&&res[2].items)||[],panel=document.getElementById('acctPanel');if(!panel)return;
+  var nav='',panes='',profile='';
+  function navBtn(sec,ico,label){return '<button type="button" class="acctNavBtn" data-sec="'+sec+'" onclick="acctGo(\''+sec+'\')"><span class="acctNavIco">'+ico+'</span><span>'+label+'</span></button>'}
+  function pane(sec,inner){return '<div class="acctPane" data-pane="'+sec+'" style="display:none">'+inner+'</div>'}
   if(me&&me.loggedIn&&me.member){
    var initial=esc(String(me.member.name||'স').trim().charAt(0)||'স');
-   h+='<div class="sheetProfile"><span class="sheetAvatar">'+initial+'</span><div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>'
-   +'<a class="sheetRow" href="/history"><span class="sheetIco">🕘</span><span><b>আমার পড়া বই</b><small>সম্প্রতি পড়া বইয়ের হিস্টোরি</small></span><span class="sheetArrow">›</span></a>'
-   +(histItems.length?'<a class="sheetRow sheetRowMain" href="/read?book='+encodeURIComponent(histItems[0].slug)+'&page='+encodeURIComponent(histItems[0].page)+'"><span class="sheetIco">▶️</span><span><b>পড়া চালিয়ে যান</b><small>'+esc(histItems[0].title||'')+' — পৃষ্ঠা '+bn(histItems[0].page)+'</small></span><span class="sheetArrow">›</span></a>':'')
-   +'<a class="sheetRow" href="/publications"><span class="sheetIco">📖</span><span><b>বই পড়ুন</b><small>সব দাওয়াহ প্রকাশনা ফ্রিতে পড়ুন</small></span><span class="sheetArrow">›</span></a>'
-   +'<button type="button" class="sheetRow" onclick="toggleChangePw()"><span class="sheetIco">🔑</span><span><b>পাসওয়ার্ড পরিবর্তন</b><small>নতুন পাসওয়ার্ড সেট করুন</small></span><span class="sheetArrow">›</span></button>'
-   +'<form class="sheetPwForm" id="sheetPwForm" style="display:none" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
-   +'<label>বর্তমান পাসওয়ার্ড</label><input name="current" type="password" required autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">'
-   +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড">'
-   +'<label>নতুন পাসওয়ার্ড আবার</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার">'
-   +'<p><button class="btn gold memBtn">পাসওয়ার্ড পরিবর্তন করুন</button></p></form>';
+   profile='<div class="acctProfile"><span class="sheetAvatar">'+initial+'</span><div><b>'+esc(me.member.name)+'</b><small>📱 '+esc(bnDigits(me.member.phone))+'</small><span class="sheetMemberBadge">✦ সদস্য অ্যাকাউন্ট ✦</span></div></div>';
+   nav=navBtn('history','🕘','আমার পড়া বই')+navBtn('continue','▶️','পড়া চালিয়ে যান')+navBtn('books','📖','বই পড়ুন')+navBtn('password','🔑','পাসওয়ার্ড পরিবর্তন')
+     +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'')
+     +'<button type="button" class="acctNavBtn acctLogout" onclick="memberLogoutStay()"><span class="acctNavIco">🚪</span><span>লগআউট</span></button>';
+   var histHtml=hist.length?'<div class="acctHistList">'+hist.slice(0,6).map(function(x){return '<a class="acctHistRow" href="/read?book='+encodeURIComponent(x.slug)+'&page='+encodeURIComponent(x.page)+'">'+thumbImg('acctHistCover',x.cover||imgFor({slug:x.slug}),x.title)+'<span><b>'+esc(x.title||x.slug)+'</b><small>পৃষ্ঠা '+bn(x.page)+(x.total?' / '+bn(x.total):'')+' • '+esc(relTime(x.updated_at))+'</small></span><span class="sheetArrow">›</span></a>'}).join('')+'</div><p><a class="btn ghost" href="/history">সব হিস্টোরি দেখুন</a></p>'
+     :'<div class="acctEmpty">📚<p>এখনো কোনো বই পড়া হয়নি।</p><p><a class="btn gold" href="/publications">বই দেখুন</a></p></div>';
+   panes=pane('history','<h3 class="acctPaneT">🕘 আমার পড়া বই</h3>'+histHtml)
+    +pane('continue','<h3 class="acctPaneT">▶️ পড়া চালিয়ে যান</h3>'+(hist.length?'<div class="acctContinue">'+thumbImg('acctContinueCover',hist[0].cover||imgFor({slug:hist[0].slug}),hist[0].title)+'<div><b>'+esc(hist[0].title||'')+'</b><small>পৃষ্ঠা '+bn(hist[0].page)+(hist[0].total?' / '+bn(hist[0].total):'')+'</small><p><a class="btn gold" href="/read?book='+encodeURIComponent(hist[0].slug)+'&page='+encodeURIComponent(hist[0].page)+'">পড়া চালিয়ে যান</a></p></div></div>':'<div class="acctEmpty">📖<p>পড়া শুরু করলেই এখান থেকে চালিয়ে যেতে পারবেন।</p><p><a class="btn gold" href="/publications">বই পড়ুন</a></p></div>'))
+    +pane('books','<h3 class="acctPaneT">📖 বই পড়ুন</h3><p class="acctPaneSub">সব দাওয়াহ প্রকাশনা ফ্রিতে অনলাইনে পড়ুন, ইনশাআল্লাহ।</p><p><a class="btn gold" href="/publications">সব বই দেখুন</a></p>')
+    +pane('password','<h3 class="acctPaneT">🔑 পাসওয়ার্ড পরিবর্তন</h3><form class="sheetPwForm acctPwForm" id="sheetPwForm" onsubmit="return memberChangePw(event)"><div class="msg" id="sheetPwMsg"></div>'
+     +'<label>বর্তমান পাসওয়ার্ড</label><input name="current" type="password" required autocomplete="current-password" placeholder="বর্তমান পাসওয়ার্ড">'
+     +'<label>নতুন পাসওয়ার্ড <small>(কমপক্ষে ৬ অক্ষর)</small></label><input name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড">'
+     +'<label>নতুন পাসওয়ার্ড আবার</label><input name="confirm" type="password" required autocomplete="new-password" placeholder="একই পাসওয়ার্ড আবার">'
+     +'<p><button class="btn gold memBtn">পাসওয়ার্ড পরিবর্তন করুন</button></p></form>');
   }else{
-   h+='<div class="sheetGuest"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><h3>সদস্য অ্যাকাউন্ট</h3><p>ফ্রি অ্যাকাউন্ট করে সব বই অনলাইনে পড়ুন, ইনশাআল্লাহ।</p></div>'
-   +'<a class="sheetRow sheetRowMain" href="/login"><span class="sheetIco">🔐</span><span><b>লগইন করুন</b><small>মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে</small></span><span class="sheetArrow">›</span></a>'
-   +'<a class="sheetRow" href="/signup"><span class="sheetIco">✨</span><span><b>রেজিস্টার করুন</b><small>নাম, মোবাইল ও পাসওয়ার্ড — সম্পূর্ণ ফ্রি</small></span><span class="sheetArrow">›</span></a>'
-   +'<a class="sheetRow" href="/forgot-password"><span class="sheetIco">🔑</span><span><b>পাসওয়ার্ড ভুলে গেছেন?</b><small>SMS OTP দিয়ে নতুন পাসওয়ার্ড সেট করুন</small></span><span class="sheetArrow">›</span></a>';
+   profile='<div class="acctProfile acctGuestProfile"><img class="memLogo" src="/img/logo-192.webp" alt="DHIFB লোগো"><div><b>সদস্য অ্যাকাউন্ট</b><small>ফ্রি অ্যাকাউন্টে সব বই পড়ুন</small></div></div>';
+   nav=navBtn('login','🔐','লগইন করুন')+navBtn('register','✨','রেজিস্টার করুন')+navBtn('forgot','🔑','পাসওয়ার্ড ভুলে গেছেন')
+     +(adm&&adm.loggedIn?'<a class="acctNavBtn" href="/admin"><span class="acctNavIco">🛠</span><span>Admin Panel</span></a>':'');
+   panes=pane('login','<h3 class="acctPaneT">🔐 লগইন করুন</h3><p class="acctPaneSub">মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করে সব বই ফ্রিতে পড়ুন।</p><p><a class="btn gold" href="/login">লগইন করুন</a></p>')
+    +pane('register','<h3 class="acctPaneT">✨ রেজিস্টার করুন</h3><p class="acctPaneSub">নাম, মোবাইল নম্বর ও পাসওয়ার্ড দিলেই ফ্রি অ্যাকাউন্ট।</p><p><a class="btn gold" href="/signup">ফ্রিতে অ্যাকাউন্ট করুন</a></p>')
+    +pane('forgot','<h3 class="acctPaneT">🔑 পাসওয়ার্ড ভুলে গেছেন?</h3><p class="acctPaneSub">SMS OTP দিয়ে তিন ধাপে নতুন পাসওয়ার্ড সেট করুন।</p><p><a class="btn gold" href="/forgot-password">পাসওয়ার্ড রিকভারি</a></p>');
   }
-  if(adm&&adm.loggedIn)h+='<a class="sheetRow sheetAdmin" href="/admin"><span class="sheetIco">🛠</span><span><b>Admin Panel</b><small>ওয়েবসাইট পরিচালনা করুন</small></span><span class="sheetArrow">›</span></a>';
-  if(me&&me.loggedIn)h+='<button type="button" class="sheetRow sheetLogout" onclick="memberLogoutStay()"><span class="sheetIco">🚪</span><span><b>লগআউট</b><small>এই ডিভাইস থেকে বের হয়ে যান</small></span><span class="sheetArrow">›</span></button>';
-  body.innerHTML=h;pwEnhance(body);
+  panel.innerHTML='<aside class="acctSide">'+profile+'<nav class="acctNav" aria-label="অ্যাকাউন্ট মেনু">'+nav+'</nav></aside><div class="acctMain">'+panes+'</div>';
+  var saved='';try{saved=(location.hash||'').replace('#','')||localStorage.getItem('dhifb-acct-sec')||''}catch(e){}
+  var valid=[].slice.call(panel.querySelectorAll('.acctPane')).map(function(p){return p.dataset.pane});
+  acctGo(valid.indexOf(saved)>=0?saved:valid[0]);
+  pwEnhance(panel);
  });
 }
-window.toggleChangePw=function(){var f=document.getElementById('sheetPwForm');if(f){f.style.display=f.style.display==='none'?'':'none';pwEnhance(f)}};
+window.toggleChangePw=function(){acctGo('password')};
 window.memberChangePw=function(ev){ev.preventDefault();var b={};new FormData(ev.target).forEach(function(v,k){b[k]=v});
  if(b.password!==b.confirm){memMsg('sheetPwMsg','নতুন পাসওয়ার্ড দুইবার এক হয়নি',0);return false}
  fetch('/api/member/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){
@@ -732,12 +805,7 @@ function loadPdf(url){
   document.getElementById('readerMain').style.display='';
   document.getElementById('readerTotal').textContent=bn(RD.total);
   renderReaderPage();
-  var stage=document.getElementById('readerStage'),tx=null;
-  stage.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
-  stage.addEventListener('touchend',function(e){
-   if(tx==null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
-   if(Math.abs(dx)>60)readerGo(dx<0?1:-1);
-  },{passive:true});
+  initReaderGestures();
  }).catch(function(err){
   readerFail('<div class="card" style="text-align:center"><p>বইটি লোড করা যায়নি। আবার চেষ্টা করুন।</p><p><a class="btn" href="/publications/'+esc(RD.slug)+'">বইয়ের পেজে ফিরুন</a></p></div>');
  });
@@ -749,12 +817,15 @@ function renderReaderPage(){
  var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');
  RD.doc.getPage(RD.page).then(function(page){
   var base=page.getViewport({scale:1});
-  var fitW=Math.max(280,stage.clientWidth-8);
-  var scale=(fitW/base.width)*RD.zoom;
+  var cs=getComputedStyle(stage),pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+  var avail=Math.max(200,stage.clientWidth-pad);
+  var cssW=Math.floor(avail*RD.zoom);
+  var scale=cssW/base.width;
   var dpr=Math.min(window.devicePixelRatio||1,2);
   var vp=page.getViewport({scale:scale*dpr});
-  canvas.width=vp.width;canvas.height=vp.height;
-  canvas.style.width=(vp.width/dpr)+'px';canvas.style.height=(vp.height/dpr)+'px';
+  canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);
+  canvas.style.width=cssW+'px';canvas.style.height=Math.floor(cssW*base.height/base.width)+'px';
+  stage.style.touchAction=RD.zoom>1.01?'pan-x pan-y':'pan-y';
   return page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
  }).then(function(){
   RD.rendering=false;
@@ -764,6 +835,60 @@ function renderReaderPage(){
   recordHistory(RD.slug,RD.title,RD.cover,RD.page,RD.total);
   if(RD.pending!=null){var p=RD.pending;RD.pending=null;if(p!==RD.page){RD.page=p;renderReaderPage()}}
  }).catch(function(){RD.rendering=false});
+}
+
+function readerSlide(dir){
+ var canvas=document.getElementById('readerCanvas'),stage=document.getElementById('readerStage');
+ if(!canvas||RD.rendering)return;
+ var target=RD.page+dir;if(target<1||target>RD.total){canvas.style.transition='transform .25s ease';canvas.style.transform='';return}
+ canvas.style.transition='transform .22s ease,opacity .22s ease';
+ canvas.style.transform='translateX('+(dir>0?-46:46)+'px)';canvas.style.opacity='0.25';
+ setTimeout(function(){
+  RD.page=target;if(stage){stage.scrollTop=0;stage.scrollLeft=0}
+  canvas.style.transition='none';canvas.style.transform='translateX('+(dir>0?46:-46)+'px)';
+  renderReaderPage();
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   canvas.style.transition='transform .28s ease,opacity .28s ease';canvas.style.transform='';canvas.style.opacity='';
+  })});
+ },225);
+}
+function initReaderGestures(){
+ var stage=document.getElementById('readerStage'),canvas=document.getElementById('readerCanvas');
+ if(!stage||stage.dataset.gestures)return;stage.dataset.gestures='1';
+ var sx=null,sy=null,st=0,dx=0,pinchD=0,pinchZ=1,lastTap=0;
+ function dist(t){var a=t[0],b=t[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+ stage.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){pinchD=dist(e.touches);pinchZ=RD.zoom;sx=null;canvas.style.transition='none'}
+  else if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();dx=0}
+ },{passive:true});
+ stage.addEventListener('touchmove',function(e){
+  if(e.touches.length===2&&pinchD>0){
+   e.preventDefault();
+   var z=Math.min(3,Math.max(0.5,pinchZ*dist(e.touches)/pinchD));
+   canvas.style.transform='scale('+(z/RD.zoom)+')';canvas.dataset.pinchZoom=z;
+   document.getElementById('readerZoomVal').textContent=bn(Math.round(z*100))+'%';
+  }else if(sx!=null&&RD.zoom<=1.01&&e.touches.length===1){
+   dx=e.touches[0].clientX-sx;var dy=e.touches[0].clientY-sy;
+   if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>8){canvas.style.transition='none';canvas.style.transform='translateX('+(dx*0.55)+'px)'}
+  }
+ },{passive:false});
+ stage.addEventListener('touchend',function(e){
+  if(canvas.dataset.pinchZoom){
+   RD.zoom=Math.round(parseFloat(canvas.dataset.pinchZoom)*20)/20;delete canvas.dataset.pinchZoom;pinchD=0;
+   canvas.style.transform='';renderReaderPage();sx=null;return;
+  }
+  if(sx==null)return;
+  var dt=Date.now()-st,adx=Math.abs(dx);sx=null;
+  if(RD.zoom<=1.01&&(adx>64||(adx>34&&dt<260))){readerSlide(dx<0?1:-1);dx=0;return}
+  canvas.style.transition='transform .25s ease';canvas.style.transform='';dx=0;
+  var now=Date.now();
+  if(now-lastTap<320){lastTap=0;RD.zoom=RD.zoom>1.01?1:2;renderReaderPage()}
+  else lastTap=now;
+ },{passive:true});
+ var drag=null;
+ stage.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&RD.zoom>1.01){drag={x:e.clientX,y:e.clientY,l:stage.scrollLeft,t:stage.scrollTop};stage.style.cursor='grabbing'}});
+ stage.addEventListener('pointermove',function(e){if(drag){stage.scrollLeft=drag.l-(e.clientX-drag.x);stage.scrollTop=drag.t-(e.clientY-drag.y)}});
+ ['pointerup','pointercancel','pointerleave'].forEach(function(ev){stage.addEventListener(ev,function(){drag=null;stage.style.cursor=''})});
 }
 window.readerGo=function(d){if(!RD.doc)return;var p=Math.min(RD.total,Math.max(1,RD.page+d));
  if(p!==RD.page){RD.page=p;renderReaderPage();var st=document.getElementById('readerStage');if(st)st.scrollTop=0}};
@@ -804,15 +929,15 @@ function render(){
  else if(path==='/about')h=aboutPage();
  else if(path==='/goals')h=head('লক্ষ্য ও উদ্দেশ্য','অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে')+goalsSection();
  else if(path==='/director')h=simplePage('পরিচালকের বাণী','','<div class="two"><div class="portrait"><img class="faceImg" src="'+esc(S('director_photo','/img/director-photo.webp'))+"'"+'" alt="এম ওমর ফারুক" loading="lazy" decoding="async"><h3 style="color:#f5d67b">'+esc(S('director_name','এম ওমর ফারুক'))+'</h3><p>প্রতিষ্ঠাতা ও পরিচালক<br>কামিল মাস্টার্স (প্রথম শ্রেণি), হাদীস বিভাগ<br>ইসলামি আরবি বিশ্ববিদ্যালয়, ঢাকা<br>ডিপ্লোমা ইন লাইব্রেরি অ্যান্ড সায়েন্স</p></div><div><p class="quote">“'+esc(S('director_message','আমাদের লক্ষ্য শুধু একটি প্রতিষ্ঠান গড়া নয়; আমাদের লক্ষ্য কুরআন ও সহীহ হাদীসের আলোকে মানুষের জীবন ও সমাজকে গড়ে তোলা। জ্ঞান, আমল, চরিত্র ও মানবসেবার সমন্বয়ে একটি আল্লাহভীরু প্রজন্ম তৈরি করাই আমাদের প্রচেষ্টা। আপনাদের দোয়া, পরামর্শ ও সহযোগিতা আমাদের এই পথচলাকে এগিয়ে নেবে, ইনশাআল্লাহ।'))+'”</p><p>যোগাযোগ: '+esc(S('mobile','01744-976077'))+'</p></div></div>');
- else if(path==='/committee')h=head('কমিটি ও দায়িত্বশীল','পরিচালনা কমিটি ও দায়িত্বশীল ব্যক্তিবর্গ')+sec('পরিচালনা কমিটি','','<div class="grid">'+D.committee.map(function(c,ci){return '<div class="card committeeCard cardClickable reveal">'+cardLink('/committee/'+(ci+1),c.name+' — বিস্তারিত')+(c.photo?'<img class="cardImg" src="'+esc(c.photo)+'" alt="'+esc(c.name)+'" loading="lazy" decoding="async">':'<div class="avatarFallback">👤</div>')+'<h3>'+esc(c.name)+'</h3><p><b style="color:#92700c">'+esc(c.designation)+'</b><br>'+esc(c.duty||'')+(c.phone?'<br>'+esc(c.phone):'')+'</p></div>'}).join('')+'</div>');
+ else if(path==='/committee')h=head('কমিটি ও দায়িত্বশীল','পরিচালনা কমিটি ও দায়িত্বশীল ব্যক্তিবর্গ')+sec('পরিচালনা কমিটি','','<div class="grid">'+D.committee.map(function(c,ci){return '<div class="card committeeCard cardClickable reveal">'+cardLink('/committee/'+(ci+1),c.name+' — বিস্তারিত')+(c.photo?'<img class="cardImg" src="'+esc(c.photo)+'" alt="'+esc(c.name)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/img/logo.webp\'">':'<div class="avatarFallback">👤</div>')+'<h3>'+esc(c.name)+'</h3><p><b style="color:#92700c">'+esc(c.designation)+'</b><br>'+esc(c.duty||'')+(c.phone?'<br>'+esc(c.phone):'')+'</p></div>'}).join('')+'</div>');
  else if(parts[0]==='committee'&&parts[1]){var ci2=parseInt(parts[1],10)-1;var cm=D.committee[ci2];h=cm?simplePage(esc(cm.name),esc(cm.designation),'<div class="card" style="text-align:center">'+(cm.photo?'<img class="faceImg" src="'+esc(cm.photo)+'" alt="'+esc(cm.name)+'">':'<div class="avatarFallback" style="margin:0 auto">👤</div>')+'<h3>'+esc(cm.name)+'</h3><p><b style="color:#92700c">'+esc(cm.designation)+'</b>'+(cm.duty?'<br>'+esc(cm.duty):'')+(cm.phone?'<br>📞 '+esc(cm.phone):'')+'</p><p><a class="btn ghost" href="/committee">সব কমিটি</a></p></div>'+shareBox()):simplePage('পাওয়া যায়নি','','<p><a href="/committee">কমিটি দেখুন</a></p>')}
  else if(parts[0]==='services'&&parts[1]){var si=parseInt(parts[1],10)-1;h=(si>=0&&si<svcList().length)?svcDetail(si):simplePage('পাওয়া যায়নি','','<p><a href="/departments">সব সেবা</a></p>')}
  else if(path==='/departments')h=head('সেবা ও বিভাগসমূহ','দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ-এর সেবা সমূহ')+servicesSection();
  else if(path==='/activities')h=head('কার্যক্রম','শিক্ষা, দাওয়াহ, প্রকাশনা, মানবিক সেবা ও মিডিয়া।')+activitiesSection()+sec('বার্ষিক কর্মসূচি','','<div class="tableWrap"><table><tr><th>সময়</th><th>কর্মসূচি</th></tr>'+[['রমজান','ইফতার ও খাদ্য সহযোগিতা, কুরআন বিতরণ'],['ঈদুল ফিতর','ঈদ উপহার বিতরণ'],['ঈদুল আজহা','কুরবানির গোশত বিতরণ'],['সারা বছর','বিনামূল্যে বই বিতরণ ও অনলাইন দাওয়াহ'],['অক্টোবর–নভেম্বর','ইসলামী মহাসম্মেলন'],['নভেম্বর–ডিসেম্বর','শীতবস্ত্র বিতরণ']].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>',1);
  else if(parts[0]==='activities'&&parts[1]){var ai=parseInt(parts[1],10)-1;h=(ai>=0&&ai<actList().length)?actDetail(ai):simplePage('পাওয়া যায়নি','','<p><a href="/activities">সব কার্যক্রম</a></p>')}
- else if(path==='/projects')h=head('প্রকল্প','চলমান ও পরিকল্পনাধীন প্রকল্পসমূহ।')+sec('সব প্রকল্প','','<div class="grid projGrid">'+D.projects.map(projCard).join('')+'</div>');
+ else if(path==='/projects')h=head('প্রকল্প','চলমান ও পরিকল্পনাধীন প্রকল্পসমূহ।')+sec('সব প্রকল্প','','<div class="grid projGrid">'+D.projects.map(function(p){return projCard(p)}).join('')+'</div>');
  else if(parts[0]==='projects'&&parts[1]){var p=D.projects.find(function(x){return x.slug===parts[1]});h=p?projDetail(p):simplePage('পাওয়া যায়নি','','<p>প্রকল্পটি পাওয়া যায়নি। <a href="/projects">সব প্রকল্প</a></p>')}
- else if(path==='/publications')h=head('দাওয়াহ প্রকাশনা','বই, ক্যালেন্ডার, ডায়েরি ও দাওয়াহমূলক প্রকাশনা')+sec('আমাদের প্রকাশনাসমূহ','কুরআন ও সহীহ হাদীসের আলোকে প্রকাশিত বই ও দাওয়াহ সামগ্রী।','<div class="grid bookGrid">'+D.publications.map(bookCard).join('')+'</div>',0,'✦ দাওয়াহ প্রকাশনা ✦');
+ else if(path==='/publications')h=head('দাওয়াহ প্রকাশনা','বই, ক্যালেন্ডার, ডায়েরি ও দাওয়াহমূলক প্রকাশনা')+sec('আমাদের প্রকাশনাসমূহ','কুরআন ও সহীহ হাদীসের আলোকে প্রকাশিত বই ও দাওয়াহ সামগ্রী।','<div class="grid bookGrid">'+D.publications.map(function(b){return bookCard(b)}).join('')+'</div>',0,'✦ দাওয়াহ প্রকাশনা ✦');
  else if(parts[0]==='publications'&&parts[1]){var b=D.publications.find(function(x){return x.slug===parts[1]});h=b?bookDetail(b):simplePage('পাওয়া যায়নি','','<p><a href="/publications">সব দাওয়াহ প্রকাশনা</a></p>')}
  else if(path==='/education')h=simplePage('শিক্ষা কার্যক্রম','আল-ফালাহ মাদ্রাসা কোচিং সেন্টার ও ভবিষ্যৎ শিক্ষা প্রতিষ্ঠান।','<div class="grid"><div class="card"><h3>আল-ফালাহ মাদ্রাসা কোচিং সেন্টার</h3><p>স্থান: কামদেবপুর, বিরল, দিনাজপুর<br>শিক্ষক: এম ওমর ফারুক<br>শ্রেণি: ষষ্ঠ থেকে দাখিল<br>বিষয়: আরবি, কুরআন, হাদীস, ফিকহ, বাংলা, ইংরেজি, গণিত<br>সময়: বিকাল ৩টা – সন্ধ্যা ৭টা<br>মাসিক বেতন: ৫০০ টাকা</p><a class="btn" href="/contact">ভর্তির যোগাযোগ</a></div><div class="card"><h3>Darul Hadith Ideal School</h3><p>Knowledge, Discipline, Excellence — জ্ঞান, শৃঙ্খলা, উৎকর্ষ। বাংলা, ইংরেজি ও আরবি সমন্বয়ে আধুনিক মাদ্রাসা/স্কুল গড়ার পরিকল্পনা।</p><span class="badge">পরিকল্পনাধীন — ভর্তি শুরু হয়নি</span></div><div class="card"><h3>কুইজ প্রতিযোগিতা</h3><p>ষষ্ঠ থেকে দশম শ্রেণির শিক্ষার্থীদের জন্য কুরআন, হাদীস, সীরাত ও ইসলামি ইতিহাস বিষয়ে প্রতিযোগিতা। পুরস্কার: বই, সনদ ও ক্রেস্ট।</p></div></div>');
  else if(path==='/library')h=simplePage('পাঠাগার','কামদেবপুর যুব কল্যাণ সংঘ ও পাঠাগার','<div class="card"><p style="font-size:18px">বই সংখ্যা: ১,০০০+<br>বিভাগ: কুরআন-হাদীস, ফিকহ, সীরাত, ইতিহাস, সাধারণ জ্ঞান, শিশু বই<br>খোলার সময়: বিকাল ৩টা – রাত ৮টা<br>সদস্য ফি: মাসে ৫০ টাকা<br>বই ধার: ৭ দিনের জন্য ২টি বই</p></div>');
