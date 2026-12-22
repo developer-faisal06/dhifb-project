@@ -2,12 +2,12 @@ const ROOT_HTML=/*ROOT_HTML*/"";
 // DHIFB — Darul Hadeeth Islamic Foundation Bangladesh
 // API for the Next.js site (Pages advanced mode _worker.js). No secrets in code.
 const TABLES = {
-  services:["title","description","icon","link","serial","image"],
-  activities:["title","description","icon","link","serial"],
+  services:["title","description","content","icon","link","serial","image"],
+  activities:["title","description","content","icon","link","serial"],
   goals:["title","serial"],
   news:["title","slug","category","image","summary","content","date","status"],
   projects:["title","slug","image","description","content","goal_amount","collected_amount","goal_label","status","serial"],
-  publications:["title","slug","author","cover","pages","price","description","status"],
+  publications:["title","slug","author","cover","pages","price","description","content","pdf","status"],
   gallery:["title","album","image","description"],
   committee:["name","designation","photo","phone","duty","serial"],
 };
@@ -85,19 +85,38 @@ async function api(req,env,url){
     const a=await auth(req,env);if(!a)return json({error:"লগইন প্রয়োজন"},401);
     const parts=p.split("/").filter(Boolean); // api,admin,table,id?
     const table=parts[2],id=parts[3];
+    if(table==="profile"&&req.method==="GET"){
+      const r=await env.DB.prepare("SELECT id,username,name,email,photo FROM admins WHERE id=?").bind(a.admin_id).first();
+      return json({ok:true,profile:r});}
+    if(table==="profile"&&!id&&(req.method==="PUT"||req.method==="POST")){
+      const b=await body(req);
+      const email=String(b.email||"").slice(0,160);
+      if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return json({error:"সঠিক ইমেইল দিন"},400);
+      await env.DB.prepare("UPDATE admins SET name=?,email=?,photo=? WHERE id=?").bind(String(b.name||"").slice(0,120),email,String(b.photo||"").slice(0,500),a.admin_id).run();
+      await audit(env,a.username,"profile","প্রোফাইল আপডেট");return json({ok:true});}
+    if(table==="profile"&&id==="password"&&req.method==="POST"){
+      const b=await body(req);
+      if(!b.current||!b.next||String(b.next).length<8)return json({error:"নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে"},400);
+      const adm=await env.DB.prepare("SELECT * FROM admins WHERE id=?").bind(a.admin_id).first();
+      if(!adm||await sha(adm.salt+":"+String(b.current))!==adm.password_hash)return json({error:"বর্তমান পাসওয়ার্ড ভুল"},401);
+      const salt=rnd(16);const hash=await sha(salt+":"+String(b.next));
+      await env.DB.prepare("UPDATE admins SET password_hash=?,salt=? WHERE id=?").bind(hash,salt,a.admin_id).run();
+      const c=req.headers.get("Cookie")||"";const m=c.match(/dhifb_session=([a-f0-9]+)/);
+      if(m)await env.DB.prepare("DELETE FROM sessions WHERE admin_id=? AND token<>?").bind(a.admin_id,m[1]).run();
+      await audit(env,a.username,"password","পাসওয়ার্ড পরিবর্তন");return json({ok:true});}
     if(table==="audit"&&req.method==="GET"){
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,action TEXT,detail TEXT,created_at INTEGER)").run();
       const r=await env.DB.prepare("SELECT * FROM audit_log ORDER BY id DESC LIMIT 30").all();return json({rows:r.results});
     }
     if(table==="upload"&&req.method==="POST"){
-      const b=await body(req);const m=String(b.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
-      if(!m)return json({error:"শুধু JPG, PNG, WebP বা GIF ছবি দেওয়া যাবে"},400);
+      const b=await body(req);const m=String(b.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/);
+      if(!m)return json({error:"শুধু JPG, PNG, WebP, GIF ছবি বা PDF দেওয়া যাবে"},400);
       const approx=Math.floor(m[2].length*3/4);
-      if(approx>950000)return json({error:"ছবি অনেক বড় — ৯৫০KB-এর নিচে দিন"},400);
+      if(approx>950000)return json({error:"ফাইল অনেক বড় — ৯৫০KB-এর নিচে দিন"},400);
       let bin;try{bin=atob(m[2])}catch(e){return json({error:"ছবির ডেটা ঠিক নেই"},400)}
       const magic=[...bin.slice(0,12)].map(c=>c.charCodeAt(0));
-      const okMagic=(m[1]==="image/jpeg"&&magic[0]===0xff&&magic[1]===0xd8)||(m[1]==="image/png"&&magic[0]===0x89&&magic[1]===0x50)||(m[1]==="image/gif"&&bin.startsWith("GIF8"))||(m[1]==="image/webp"&&bin.startsWith("RIFF")&&bin.slice(8,12)==="WEBP");
-      if(!okMagic)return json({error:"ফাইলটি আসল ছবি নয়"},400);
+      const okMagic=(m[1]==="application/pdf"&&bin.startsWith("%PDF"))||(m[1]==="image/jpeg"&&magic[0]===0xff&&magic[1]===0xd8)||(m[1]==="image/png"&&magic[0]===0x89&&magic[1]===0x50)||(m[1]==="image/gif"&&bin.startsWith("GIF8"))||(m[1]==="image/webp"&&bin.startsWith("RIFF")&&bin.slice(8,12)==="WEBP");
+      if(!okMagic)return json({error:"ফাইলটি আসল ছবি/PDF নয়"},400);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY AUTOINCREMENT,mime TEXT NOT NULL,data TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL)").run();
       const ins=await env.DB.prepare("INSERT INTO media(mime,data,size,created_at) VALUES(?,?,?,?)").bind(m[1],m[2],bin.length,Date.now()).run();
       await audit(env,a.username,"upload","ছবি আপলোড /api/media/"+ins.meta.last_row_id);return json({ok:true,id:ins.meta.last_row_id,url:"/api/media/"+ins.meta.last_row_id,size:bin.length});
