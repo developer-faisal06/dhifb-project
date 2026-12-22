@@ -93,7 +93,7 @@ const ADMIN_DAYS=180;
 function adminCookie(token){return "dhifb_session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+(ADMIN_DAYS*86400)}
 let memberTablesReady=null;
 function ensureMemberTables(env){
-  if(!memberTablesReady)memberTablesReady=ensureCached('member',async()=>{
+  if(!memberTablesReady)memberTablesReady=ensureCached('member-pairhint',async()=>{
     const stmts=[
       "CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,salt TEXT NOT NULL,blocked INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,last_login_at INTEGER)",
       "CREATE TABLE IF NOT EXISTS member_sessions(token TEXT PRIMARY KEY,member_id INTEGER NOT NULL,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL)",
@@ -110,7 +110,8 @@ function ensureMemberTables(env){
     await Promise.all([
       ...["verified_at INTEGER","reset_token_hash TEXT"].map(col=>env.DB.prepare("ALTER TABLE otp_codes ADD COLUMN "+col).run().catch(()=>{})),
       ...["photo TEXT","address TEXT","district TEXT","occupation TEXT","about TEXT"].map(col=>env.DB.prepare("ALTER TABLE members ADD COLUMN "+col).run().catch(()=>{})),
-      env.DB.prepare("ALTER TABLE donations ADD COLUMN member_id INTEGER").run().catch(()=>{})
+      env.DB.prepare("ALTER TABLE donations ADD COLUMN member_id INTEGER").run().catch(()=>{}),
+      env.DB.prepare("ALTER TABLE sms_device ADD COLUMN pairing_hint TEXT").run().catch(()=>{})
     ]);
   }).catch(e=>{memberTablesReady=null;throw e});
   return memberTablesReady;
@@ -202,9 +203,11 @@ function ensurePushTables(env){
     const stmts=[
       "CREATE TABLE IF NOT EXISTS push_subscriptions(id INTEGER PRIMARY KEY AUTOINCREMENT,endpoint TEXT NOT NULL UNIQUE,p256dh TEXT NOT NULL,auth TEXT NOT NULL,member_id INTEGER,phone TEXT,ua TEXT,created_at INTEGER NOT NULL,last_seen INTEGER)",
       "CREATE TABLE IF NOT EXISTS push_notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,body TEXT,url TEXT,audience TEXT,sent INTEGER DEFAULT 0,accepted INTEGER DEFAULT 0,failed INTEGER DEFAULT 0,clicked INTEGER DEFAULT 0,created_at INTEGER NOT NULL,created_by TEXT)",
-      "CREATE TABLE IF NOT EXISTS push_clicks(notification_id INTEGER NOT NULL,endpoint_hash TEXT NOT NULL,created_at INTEGER,PRIMARY KEY(notification_id,endpoint_hash))"
+      "CREATE TABLE IF NOT EXISTS push_clicks(notification_id INTEGER NOT NULL,endpoint_hash TEXT NOT NULL,created_at INTEGER,PRIMARY KEY(notification_id,endpoint_hash))",
+      "CREATE TABLE IF NOT EXISTS push_reads(member_id INTEGER NOT NULL,notification_id INTEGER NOT NULL,read_at INTEGER NOT NULL,PRIMARY KEY(member_id,notification_id))"
     ];
     await env.DB.batch(stmts.map(sql=>env.DB.prepare(sql)));
+    await env.DB.prepare("ALTER TABLE push_notifications ADD COLUMN member_id INTEGER").run().catch(()=>{});
   }).catch(e=>{pushTablesReady=null;throw e});
   return pushTablesReady;
 }
@@ -260,8 +263,8 @@ async function sendPush(env,{title,body,url,audience,memberId,createdBy}){
   else if(audience==="member"&&memberId){q+=" WHERE member_id=?";binds=[memberId]}
   else if(audience==="latest"){q+=" ORDER BY id DESC LIMIT 1"}
   const subs=(await env.DB.prepare(q).bind(...binds).all()).results||[];
-  const ins=await env.DB.prepare("INSERT INTO push_notifications(title,body,url,audience,sent,created_at,created_by) VALUES(?,?,?,?,?,?,?)")
-    .bind(String(title||"").slice(0,160),String(body||"").slice(0,400),String(url||"/").slice(0,300),audience||"all",subs.length,Date.now(),createdBy||"").run();
+  const ins=await env.DB.prepare("INSERT INTO push_notifications(title,body,url,audience,sent,created_at,created_by,member_id) VALUES(?,?,?,?,?,?,?,?)")
+    .bind(String(title||"").slice(0,160),String(body||"").slice(0,400),String(url||"/").slice(0,300),audience||"all",subs.length,Date.now(),createdBy||"",audience==="member"&&memberId?memberId:null).run();
   const nid=ins.meta.last_row_id;
   const payload=JSON.stringify({id:nid,title,body,url:url||"/",ts:Date.now()});
   let accepted=0,failed=0;
@@ -273,6 +276,10 @@ async function sendPush(env,{title,body,url,audience,memberId,createdBy}){
     }catch(e){failed++}
   }
   await env.DB.prepare("UPDATE push_notifications SET accepted=?,failed=? WHERE id=?").bind(accepted,failed,nid).run();
+  try{
+    if(audience==="member"&&memberId)await rtPublish(env,"member",memberId,"notification-new",{id:nid});
+    else if(audience==="all"||audience==="members")await rtPublish(env,"members",null,"notification-new",{id:nid});
+  }catch(e){}
   return{ok:true,id:nid,sent:subs.length,accepted,failed};
 }
 function pushExpired(createdAt){return Date.now()-createdAt>PUSH_TTL*1000}
@@ -334,12 +341,41 @@ async function api(req,env,url){
       const hash=await sha(endpoint||req.headers.get("User-Agent")||"");
       const ins=await env.DB.prepare("INSERT OR IGNORE INTO push_clicks(notification_id,endpoint_hash,created_at) VALUES(?,?,?)").bind(id,hash,Date.now()).run();
       if(ins.meta&&ins.meta.changes)await env.DB.prepare("UPDATE push_notifications SET clicked=clicked+1 WHERE id=?").bind(id).run();
+      try{await ensureMemberTables(env);const mb=await memberAuth(req,env);
+        if(mb)await env.DB.prepare("INSERT OR IGNORE INTO push_reads(member_id,notification_id,read_at) VALUES(?,?,?)").bind(mb.id,id,Date.now()).run();
+      }catch(e){}
       return json({ok:true});
     }
-    if(p==="/api/push/list"){
+    if(p==="/api/push/list"||(req.method==="POST"&&p==="/api/push/read")){
+      let mb=null;try{await ensureMemberTables(env);mb=await memberAuth(req,env)}catch(e){}
+      if(req.method==="POST"){
+        if(!mb)return json({error:"লগইন প্রয়োজন"},401);
+        const b=await body(req);
+        const cutoff0=Date.now()-PUSH_TTL*1000;
+        if(b.all){
+          await env.DB.prepare(`INSERT OR IGNORE INTO push_reads(member_id,notification_id,read_at)
+            SELECT ?,id,? FROM push_notifications WHERE created_at>=?
+            AND (audience IN ('all','members') OR (audience='member' AND member_id=?))`)
+            .bind(mb.id,Date.now(),cutoff0,mb.id).run();
+        }else{
+          const ids=(Array.isArray(b.ids)?b.ids:[b.id]).map(x=>parseInt(x)||0).filter(x=>x>0).slice(0,50);
+          if(ids.length)await env.DB.batch(ids.map(id=>env.DB.prepare("INSERT OR IGNORE INTO push_reads(member_id,notification_id,read_at) VALUES(?,?,?)").bind(mb.id,id,Date.now())));
+        }
+      }
       const cutoff=Date.now()-PUSH_TTL*1000;
-      const r=await env.DB.prepare("SELECT id,title,body,url,created_at FROM push_notifications WHERE created_at>=? ORDER BY id DESC LIMIT 20").bind(cutoff).all();
-      return json({ok:true,items:r.results||[]});
+      let joined=0;
+      if(mb){const mr=await env.DB.prepare("SELECT created_at FROM members WHERE id=?").bind(mb.id).first().catch(()=>null);joined=mr?mr.created_at||0:0}
+      const since=Math.max(cutoff,joined);
+      const vis=mb?"(n.audience IN ('all','members') OR (n.audience='member' AND n.member_id=?))":"n.audience='all'";
+
+      const r=await env.DB.prepare(`SELECT n.id,n.title,n.body,n.url,n.created_at,
+        CASE WHEN ? IS NULL OR n.created_at<? THEN 1 WHEN pr.notification_id IS NULL THEN 0 ELSE 1 END AS is_read
+        FROM push_notifications n LEFT JOIN push_reads pr ON pr.notification_id=n.id AND pr.member_id=?
+        WHERE n.created_at>=? AND ${vis} ORDER BY n.id DESC LIMIT 20`)
+        .bind(mb?mb.id:null,since,mb?mb.id:null,cutoff,...(mb?[mb.id]:[])).all();
+      const items=(r.results||[]).map(x=>({...x,read:!!x.is_read}));
+      const unread=mb?items.filter(x=>!x.read).length:0;
+      return json({ok:true,items,unread});
     }
     return json({error:"Not found"},404);
   }
@@ -725,9 +761,9 @@ async function api(req,env,url){
     /* ----- SMS device (Android app) ----- */
     if(p==="/api/sms/app-version"){
       // Manual update check only: the app asks here when the user taps Update.
-      return json({versionCode:3,versionName:"1.2",
-        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk?v=3",
-        notes:"আরও শক্তিশালী: সার্ভিস বন্ধ হবে না — wake lock, Wi-Fi lock, দ্রুত watchdog, heartbeat retry। ব্যাটারি অনুমতি দিয়ে রাখুন।"});
+      return json({versionCode:4,versionName:"1.3",
+        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk?v=4",
+        notes:"পেয়ার থাকলে কোডের প্রথম-শেষ অক্ষর দেখাবে (মাঝখান ঢাকা), ফিল্ড বন্ধ থাকবে, নিচে Unpair বাটন থাকবে।"});
     }
     if(req.method==="POST"&&p==="/api/sms/pair"){
       const b=await body(req);const code=String(b.code||"").replace(/\D/g,"");
@@ -742,11 +778,15 @@ async function api(req,env,url){
       const token=rnd(32);
       await env.DB.prepare("UPDATE sms_device SET token_hash=?,pairing_code_hash=NULL,pairing_expires=NULL,pair_attempts=0,device_name=?,last_heartbeat=?,paired_at=? WHERE id=1")
         .bind(await sha(token),String(b.deviceName||"Android ফোন").slice(0,120),Date.now(),Date.now()).run();
-      return json({ok:true,token});
+      return json({ok:true,token,pairingHint:dev.pairing_hint||null});
     }
     if(p.startsWith("/api/sms/")){
       const dev=await deviceAuth(req,env);
       if(!dev)return json({error:"ডিভাইস পেয়ার করা নেই"},401);
+      if(req.method==="POST"&&p==="/api/sms/unpair"){
+        await env.DB.prepare("UPDATE sms_device SET token_hash=NULL,pairing_hint=NULL,device_name=NULL,last_heartbeat=NULL,paired_at=NULL WHERE id=1").run();
+        return json({ok:true,unpaired:true});
+      }
       if(req.method==="POST"&&p==="/api/sms/heartbeat"){
         const b=await body(req);
         const simInfo=JSON.stringify({smsPermission:b.smsPermission===true,
@@ -988,7 +1028,7 @@ async function api(req,env,url){
           apiUrl:(cfg&&cfg.api_url)||"",senderId:(cfg&&cfg.sender_id)||"DHIFB"},
           device:{paired:!!(dev&&dev.token_hash),online:deviceOnline(dev),
           deviceName:dev?dev.device_name:null,appVersion:dev?dev.app_version:null,
-          lastHeartbeat:dev?dev.last_heartbeat:null,pairedAt:dev?dev.paired_at:null,simInfo:dev?dev.sim_info:null},rows});
+          lastHeartbeat:dev?dev.last_heartbeat:null,pairedAt:dev?dev.paired_at:null,simInfo:dev?dev.sim_info:null,pairingHint:dev?dev.pairing_hint:null},rows});
       }
       if(req.method==="POST"&&id==="config"){
         const b=await body(req);
@@ -1006,8 +1046,9 @@ async function api(req,env,url){
       }
       if(req.method==="POST"&&id==="pairing-code"){
         const code=String(Math.floor(100000+Math.random()*900000));
-        await env.DB.prepare("UPDATE sms_device SET pairing_code_hash=?,pairing_expires=?,pair_attempts=0 WHERE id=1")
-          .bind(await sha(code+":dhifb-pair"),Date.now()+10*60000).run();
+        const hint=code[0]+"••••"+code[code.length-1];
+        await env.DB.prepare("UPDATE sms_device SET pairing_code_hash=?,pairing_hint=?,pairing_expires=?,pair_attempts=0 WHERE id=1")
+          .bind(await sha(code+":dhifb-pair"),hint,Date.now()+10*60000).run();
         await audit(env,a.username,"sms_pairing","SMS ডিভাইস পেয়ারিং কোড তৈরি");
         return json({ok:true,code,expiresInMinutes:10});
       }
@@ -1021,7 +1062,7 @@ async function api(req,env,url){
         return json({ok:true,queueId:q.id,message:"টেস্ট SMS পাঠানো হচ্ছে…"});
       }
       if(req.method==="POST"&&id==="unpair"){
-        await env.DB.prepare("UPDATE sms_device SET token_hash=NULL,device_name=NULL,last_heartbeat=NULL,paired_at=NULL WHERE id=1").run();
+        await env.DB.prepare("UPDATE sms_device SET token_hash=NULL,pairing_hint=NULL,device_name=NULL,last_heartbeat=NULL,paired_at=NULL WHERE id=1").run();
         await audit(env,a.username,"sms_unpair","SMS ডিভাইস আনপেয়ার");
         return json({ok:true});
       }
