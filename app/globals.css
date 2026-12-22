@@ -1409,3 +1409,71 @@ body.homeMode #rowBooks .card .badge{align-self:center}
  .hPrev{left:2px}.hNext{right:2px}
 }
 @media(max-width:480px){.hArrow{top:118px;width:40px;height:40px}}
+
+/* hero main heading smaller + shorter hero (2026-12-22, Noman) */
+body.homeMode .hero{padding:44px 0 50px}
+body.homeMode .hero h1{font-size:clamp(28px,4.2vw,46px);line-height:1.3;margin:.18em 0 .42em}
+body.homeMode .hero .bismillah{font-size:18px}
+body.homeMode .hero p{font-size:clamp(16px,1.8vw,19px);line-height:1.7;margin:0}
+body.homeMode .heroBtns{margin-top:22px}
+@media(max-width:900px){
+ body.homeMode .hero{padding:28px 0 38px}
+ body.homeMode .hero h1{font-size:clamp(25px,7.2vw,32px);line-height:1.32}
+ body.homeMode .hero .bismillah{font-size:16.5px}
+ body.homeMode .hero p{font-size:15.5px;line-height:1.65}
+ body.homeMode .heroBtns{margin-top:18px}
+}
+@media(max-width:380px){
+ body.homeMode .hero{padding:24px 0 34px}
+ body.homeMode .hero h1{font-size:clamp(24px,7vw,28px)}
+}
+
+/* ===== Project detail page (professional, 2026-12-22) ===== */
+.pdHero h1{max-width:900px;margin-left:auto;margin-right:auto}
+.pdHero p{max-width:760px;margin-left:auto;margin-right:auto}
+.pdHero .crumb a{color:inherit;text-decoration:none}
+.pdSec{padding-top:34px}
+.pdGrid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:26px;align-items:start}
+.pdMain{padding:0!important;overflow:hidden;border:1.5px solid #C9A227;border-radius:24px;background:linear-gradient(180deg,#fffdf4,#fff);box-shadow:0 18px 44px rgba(6,95,70,.14)}
+.pdImgWrap{position:relative}
+.pdImg{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center;display:block}
+.pdImgWrap .projBadge{position:absolute;right:16px;bottom:16px;z-index:1;background:linear-gradient(135deg,#FFF9DE,#FBEFC0);color:#065F46;border:1.5px solid #C9A227;border-radius:999px;padding:7px 18px;font-weight:800;font-size:15px;box-shadow:0 8px 20px rgba(0,0,0,.3);white-space:nowrap}
+.pdBody{padding:28px 34px 34px;font-size:17.5px;line-height:1.9;color:#243b32}
+.pdBody p{margin:0 0 16px}
+.pdH{font-size:25px;color:#065F46;margin:28px 0 12px;line-height:1.4;position:relative;padding-bottom:10px}
+.pdH:first-child{margin-top:2px}
+.pdH:after{content:"";position:absolute;left:0;bottom:0;width:74px;height:4px;border-radius:99px;background:linear-gradient(90deg,#065F46,#C9A227)}
+.pdList{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.pdList li{background:linear-gradient(135deg,#ecfdf5,#fffdf0);border:1px solid #d7ecd9;border-radius:14px;padding:12px 16px 12px 42px;position:relative;line-height:1.7}
+.pdList li:before{content:"✦";position:absolute;left:15px;top:12px;color:#C9A227;font-weight:900}
+.pdAside{position:sticky;top:96px;padding:26px 24px!important;border:1.5px solid #C9A227;border-radius:24px;background:linear-gradient(180deg,#fffdf4,#fff);box-shadow:0 18px 44px rgba(6,95,70,.15);text-align:center}
+.pdAsideT{font-size:23px;color:#065F46;margin:0 0 18px}
+.pdStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pdStats>div{background:#ecfdf5;border:1px solid #cdeeda;border-radius:16px;padding:13px 6px}
+.pdStats small{display:block;color:#5b7267;font-size:13px;margin-bottom:4px}
+.pdStats b{color:#065F46;font-size:17px;white-space:nowrap}
+.pdGoal{margin:14px 0 0;color:#41584d}
+.pdBar{height:24px;margin:18px 0 8px;background:#e5e7eb;border-radius:99px}
+.pdBar i{background:linear-gradient(90deg,#065F46,#0a7a5c 55%,#C9A227)}
+.pdPct{margin:0 0 18px;color:#065F46;font-size:17px}
+.pdDonate{width:100%;border-radius:999px;background:linear-gradient(135deg,#0a7a5c,#065F46 55%,#043f2e);color:#fff;padding:15px 10px;font-size:17px;box-sizing:border-box}
+.pdBkash{margin-top:18px;background:linear-gradient(135deg,#fff9de,#fef3c7);border:1.5px dashed #C9A227;border-radius:18px;padding:18px 14px}
+.pdBkash small{display:block;color:#7a6410;font-weight:700}
+.pdBkashNum{display:block;font-size:25px;color:#043f2e;margin:6px 0 12px;letter-spacing:.5px}
+.pdCopy{background:linear-gradient(135deg,#d9b23a,#C9A227);color:#2c2302;border:0;border-radius:999px;padding:11px 24px;font-weight:800;font-size:15px;cursor:pointer;min-height:44px}
+.pdBkash p{margin:14px 0 0;color:#5b4d12;font-size:14.5px;line-height:1.7}
+.pdBkash a{color:#065F46;text-decoration:none}
+.pdShareT{margin:22px 0 12px;color:#065F46;font-size:17px}
+.pdAside .shareBtns{justify-content:center}
+.pdAll{width:100%;margin-top:18px;border-radius:999px;box-sizing:border-box}
+.pdRelated{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1020px){.pdGrid{grid-template-columns:minmax(0,1fr) 330px}.pdRelated{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+ .pdGrid{grid-template-columns:minmax(0,1fr);gap:20px}
+ .pdAside{position:static}
+ .pdBody{padding:22px 20px 26px;font-size:16.5px}
+ .pdH{font-size:22px}
+ .pdRelated{grid-template-columns:minmax(0,1fr)}
+ .pdImgWrap .projBadge{right:12px;bottom:12px;padding:6px 15px;font-size:13.5px}
+ .pdStats b{font-size:15.5px}
+}
