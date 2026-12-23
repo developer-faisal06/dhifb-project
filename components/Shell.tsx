@@ -164,66 +164,58 @@ export function Footer() {
   const logout = async () => { if(!confirm("লগআউট করতে চাচ্ছেন কি?"))return; try { localStorage.removeItem("dhifb-member"); } catch {} try { await fetch("/api/member/logout", { method: "POST", credentials: "same-origin" }); } catch {} location.href = "/"; };
   return (
     <>
-      <footer>
-        <div className="footArch" aria-hidden="true"><span>✦</span></div>
+      <footer className="foot3">
         <div className="wrap">
-          <div className="footCta">
-            <div>
-              <h3>🤲 মাসিক দাতা হয়ে দ্বীনি কাজের অংশীদার হোন</h3>
-              <p>মাসে মাত্র ১০০ টাকা থেকে শুরু — আপনার নিয়মিত সহযোগিতায় চলবে দাওয়াহ, বই বিতরণ ও মানবিক সেবা, ইনশাআল্লাহ।</p>
-            </div>
-            <div className="footCtaBtns">
-              <a className="btn gold" href="/monthly-donor">মাসিক দাতা হোন</a>
-              <a className="btn footGhost" href="/donate">অনুদান করুন</a>
+          <div className="foot3Brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="foot3Logo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width={64} height={64} />
+            <div className="foot3BrandTxt">
+              <h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন</h3>
+              <p id="footAddr">কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</p>
+              <span className="foot3Slogan" id="footSlogan">🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
             </div>
           </div>
-          <div className="footGrid">
-            <div className="footBrand">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="footLogo" src="/img/logo-192.webp" alt="DHIFB লোগো" loading="lazy" width={92} height={92} />
-              <h3 id="footName">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</h3>
-              <span className="footSlogan" id="footSlogan">🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</span>
-              <p id="footAbout">অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে শিক্ষা, গবেষণা, দাওয়াহ, প্রকাশনা ও মানবিক সেবায় নিয়োজিত।</p>
-              <div className="socialRow" id="socialRow">
+          <div className="foot3Tiles">
+            <a className="foot3Tile" id="footCallLink" href="tel:+8801744976077"><b>📞 <span id="footCallNum">০১৭৪৪-৯৭৬০৭৭</span></b><small>কল করুন</small></a>
+            <a className="foot3Tile" id="footWaLink" href="https://wa.me/8801744976077" target="_blank" rel="noopener"><b>💬 WhatsApp</b><small>মেসেজ করুন</small></a>
+            <a className="foot3Tile" href="/donate"><b>🤲 অনুদান করুন</b><small>সাদাকায়ে জারিয়া</small></a>
+            <a className="foot3Tile" href="/publications"><b>📚 বই পড়ুন</b><small>ফ্রি অ্যাকাউন্টে</small></a>
+          </div>
+          <div className="foot3Accs">
+            <details className="foot3Acc">
+              <summary>দ্রুত লিংক<span aria-hidden="true">›</span></summary>
+              <nav className="foot3Links" aria-label="দ্রুত লিংক">
+                <a href="/about">আমাদের সম্পর্কে</a><a href="/activities">কার্যক্রম</a><a href="/projects">প্রকল্প</a>
+                <a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a><a href="/gallery">গ্যালারি</a>
+                <a href="/monthly-donor">মাসিক দাতা হোন</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a>
+              </nav>
+            </details>
+            <details className="foot3Acc">
+              <summary>আমাদের সেবা<span aria-hidden="true">›</span></summary>
+              <nav className="foot3Links" aria-label="আমাদের সেবা">
+                <a href="/departments">সেবা সমূহ</a><a href="/education">শিক্ষা কার্যক্রম</a><a href="/library">দারুল হাদীছ লাইব্রেরী</a>
+                <a href="/video">দারুল হাদীছ মিডিয়া</a><a href="/committee">কমিটি</a><a href="/faq">সাধারণ প্রশ্ন</a>
+              </nav>
+            </details>
+            <details className="foot3Acc">
+              <summary>যোগাযোগের তথ্য<span aria-hidden="true">›</span></summary>
+              <div id="footContact" className="footContact foot3Contact">
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">📍</span><span className="footCTxt">কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</span></span>
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">📞</span><span className="footCTxt">মোবাইল: <a href="tel:+8801744976077">০১৭৪৪-৯৭৬০৭৭</a><br /><a href="tel:+8801944976077">০১৯৪৪-৯৭৬০৭৭</a></span></span>
+                <span className="footCRow"><span className="footCIco" aria-hidden="true">🎥</span><span className="footCTxt">দারুল হাদীছ মিডিয়া:<br /><a href="tel:+8801730905928">০১৭৩০-৯০৫৯২৮</a></span></span>
+              </div>
+              <div className="socialRow foot3Social" id="socialRow">
                 <a id="socFb" className="socPill fb" href="https://www.facebook.com/dhifb" target="_blank" rel="noopener" aria-label="Facebook পেজ"><span className="socIco">f</span>Facebook</a>
                 <a id="socIg" className="socPill ig" href="https://www.instagram.com/darulhadeethtv" target="_blank" rel="noopener" aria-label="Instagram"><span className="socIco">◎</span>Instagram</a>
                 <a id="socYt" className="socPill yt" href="/video" aria-label="YouTube — Darul Hadeeth TV"><span className="socIco">▶</span>YouTube</a>
                 <a id="socWa" className="socPill wa" href="https://wa.me/8801744976077" target="_blank" rel="noopener" aria-label="WhatsApp"><span className="socIco">💬</span>WhatsApp</a>
               </div>
-            </div>
-            <div>
-              <h3>দ্রুত লিংক</h3>
-              <div className="footLinks">
-                <a href="/about">আমাদের সম্পর্কে</a><a href="/goals">লক্ষ্য ও উদ্দেশ্য</a><a href="/activities">কার্যক্রম</a><a href="/committee">কমিটি</a>
-                <a href="/projects">প্রকল্প</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/news">খবর</a>
-                <a href="/gallery">গ্যালারি</a><a href="/volunteer">স্বেচ্ছাসেবী হোন</a><a href="/faq">সাধারণ প্রশ্ন</a>
-              </div>
-            </div>
-            <div>
-              <h3>আমাদের সেবা</h3>
-              <div className="footLinks">
-                <a href="/departments">সেবা সমূহ</a><a href="/education">প্রাইভেট ও কোচিং সেন্টার</a><a href="/library">দারুল হাদীছ লাইব্রেরী</a>
-                <a href="/video">দারুল হাদীছ মিডিয়া</a><a href="/publications">দাওয়াহ প্রকাশনা</a><a href="/contact">ফৎওয়া হটলাইন</a>
-                <a href="/education">কুইজ প্রতিযোগিতা</a><a href="/projects">ভবিষ্যৎ পরিকল্পনা</a>
-              </div>
-            </div>
-            <div>
-              <h3>যোগাযোগ</h3>
-              <div id="footContact" className="footContact">
-                <span className="footCRow"><span className="footCIco" aria-hidden="true">📍</span><span className="footCTxt">কামদেবপুর বাজার, বিরল, দিনাজপুর-৫২১০</span></span>
-                <span className="footCRow"><span className="footCIco" aria-hidden="true">📞</span><span className="footCTxt">মোবাইল: <a href="tel:+8801744976077">০১৭৪৪-৯৭৬০৭৭</a><br /><a href="tel:+8801944976077">০১৯৪৪-৯৭৬০৭৭</a></span></span>
-                <span className="footCRow"><span className="footCIco" aria-hidden="true">🎥</span><span className="footCTxt">দারুল হাদীছ মিডিয়া:<br /><a href="tel:+8801730905928">০১৭৩০-৯০৫৯২৮</a></span></span>
-              </div>
-              <div className="footLinks">
-                <a href="/contact">যোগাযোগ করুন</a><a href="/donate">অনুদান করুন</a><a href="/monthly-donor">মাসিক দাতা হোন</a>
-                <a href="/privacy">গোপনীয়তা নীতি</a><a href="/terms">শর্তাবলি</a><a href="/admin">অ্যাডমিন লগইন</a>
-              </div>
-            </div>
+              <a className="foot3ContactBtn" href="/contact">যোগাযোগ করুন ›</a>
+            </details>
           </div>
-        </div>
-        <div className="footBottom">
-          <div className="wrap"><span id="footCopyright">© ২০২৬</span> <span id="footName2">দারুল হাদীছ ইসলামিক ফাউন্ডেশন বাংলাদেশ</span>। সর্বস্বত্ব সংরক্ষিত।<br />
-            <small>🕌 অহিভিত্তিক জীবন ও সমাজ গড়ার লক্ষ্যে</small>
+          <div className="foot3Bottom">
+            <span><span id="footCopyright">© ২০২৬</span> <span id="footName2">DHIFB</span></span>
+            <span className="foot3Legal"><a href="/privacy">গোপনীয়তা</a> · <a href="/terms">শর্তাবলি</a></span>
           </div>
         </div>
       </footer>
