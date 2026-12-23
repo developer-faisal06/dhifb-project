@@ -761,9 +761,9 @@ async function api(req,env,url){
     /* ----- SMS device (Android app) ----- */
     if(p==="/api/sms/app-version"){
       // Manual update check only: the app asks here when the user taps Update.
-      return json({versionCode:4,versionName:"1.3",
-        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk?v=4",
-        notes:"পেয়ার থাকলে কোডের প্রথম-শেষ অক্ষর দেখাবে (মাঝখান ঢাকা), ফিল্ড বন্ধ থাকবে, নিচে Unpair বাটন থাকবে।"});
+      return json({versionCode:5,versionName:"1.4",
+        apkUrl:"https://dhifb.pages.dev/app/dhifb-sms-otp.apk?v=5",
+        notes:"লগের বাক্স এখন সর্বোচ্চ ৪০০px — ভেতরেই স্ক্রল হবে, পুরো পেজ লম্বা হবে না।"});
     }
     if(req.method==="POST"&&p==="/api/sms/pair"){
       const b=await body(req);const code=String(b.code||"").replace(/\D/g,"");
