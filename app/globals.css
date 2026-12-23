@@ -2736,3 +2736,43 @@ details summary{padding-right:34px;position:relative}
 .grid .newsCard>h3{min-height:calc(1.45em*2)}
 .committeeCard p{margin-top:auto!important}
 @media(max-width:380px){.ciCard b{font-size:12.5px}.ciIcon{width:26px;height:26px;font-size:13px}}
+
+/* ===== 2026-12-23: Footer Design 3 — app-style compact ===== */
+footer.foot3{padding:30px 0 0}
+.foot3Brand{display:flex;align-items:center;gap:16px}
+.foot3Logo{width:64px;height:64px;flex:0 0 64px;border-radius:50%;object-fit:cover;border:3px solid #C9A227;background:#fff;box-shadow:0 10px 26px rgba(0,0,0,.4),0 0 0 4px rgba(201,162,39,.16)}
+.foot3BrandTxt{min-width:0}
+.foot3BrandTxt h3{margin:0;padding:0;font-size:20px;line-height:1.35;color:#fff}
+.foot3BrandTxt h3:after{display:none}
+.foot3BrandTxt p{margin:2px 0 0;color:#bfe8d4;font-size:14px;line-height:1.5}
+.foot3Slogan{display:inline-block;margin-top:6px;color:#f5d67b;font-size:13px;font-weight:700}
+.foot3Tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 8px}
+.foot3Tile{display:block;background:rgba(255,255,255,.07);border:1px solid rgba(245,214,123,.35);border-radius:16px;padding:14px 16px;transition:.22s}
+.foot3Tile:hover{background:rgba(255,255,255,.13);border-color:rgba(245,214,123,.7);transform:translateY(-2px);color:#fff}
+.foot3Tile b{display:block;color:#fff;font-size:16.5px;line-height:1.4;white-space:nowrap}
+.foot3Tile small{display:block;color:#a7d8c0;font-size:13px;margin-top:2px}
+.foot3Acc{border-bottom:1px solid rgba(245,214,123,.25)}
+.foot3Acc summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 2px;cursor:pointer;color:#fff;font-weight:800;font-size:16px;list-style:none}
+.foot3Acc summary::-webkit-details-marker{display:none}
+.foot3Acc summary span{color:#f5d67b;font-size:20px;line-height:1;transition:transform .25s}
+.foot3Acc[open] summary span{transform:rotate(90deg)}
+.foot3Links{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;padding:2px 2px 16px}
+.foot3Links a{display:block;padding:8px 4px;border-radius:9px;color:#d9f2e6;font-size:15px;min-height:40px}
+.foot3Links a:hover{background:rgba(245,214,123,.14);color:#f5d67b}
+.foot3Contact{padding:2px 2px 6px}
+.foot3Social{margin:10px 2px 4px}
+.foot3ContactBtn{display:inline-block;margin:8px 2px 16px;color:#f5d67b;font-weight:800;padding:8px 4px}
+.foot3Bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(245,214,123,.25);margin-top:6px;padding:16px 2px 26px;color:#bfe8d4;font-size:14px}
+.foot3Legal a{display:inline;padding:8px 2px;color:#d9f2e6}
+.foot3Legal a:hover{color:#f5d67b}
+@media(min-width:900px){
+ .foot3Tiles{grid-template-columns:repeat(4,1fr)}
+ .foot3Links{grid-template-columns:repeat(4,1fr)}
+ .foot3BrandTxt h3{font-size:22px}
+}
+@media(max-width:900px){.foot3Bottom{padding-bottom:96px}}
+@media(max-width:400px){.foot3Tile{padding:12px 13px}.foot3Tile b{font-size:15px}.foot3Logo{width:56px;height:56px;flex-basis:56px}.foot3BrandTxt h3{font-size:17.5px}}
+.foot3Acc{background:transparent;border:0;border-bottom:1px solid rgba(245,214,123,.25);border-radius:0;padding:0;margin:0}
+.foot3Acc summary{color:#fff}
+.foot3Tile b{font-size:15.5px;white-space:nowrap;overflow:hidden}
+.foot3 .num{display:inline;white-space:nowrap;font-size:inherit}
