@@ -2698,3 +2698,41 @@ img,video,iframe{max-width:100%}
  .btn{max-width:100%}
  .headUserDrop{min-width:min(228px,calc(100vw - 24px))}
 }
+
+/* ===== 2026-12-23: all-cards audit fix (homepage project cards untouched) ===== */
+/* card image area: intentional cream backdrop while lazy image loads; fallback logo contained, not cropped */
+.projImgWrap,.galImgWrap{background:linear-gradient(150deg,#fffdf2,#fdf3d7 60%,#e7f4ec)}
+.projCard .projImg.imgFallback{object-fit:contain;padding:14px;background:linear-gradient(150deg,#fffdf2,#fdf3d7)}
+/* activities: description equal lines (grid .card p clamp was overriding .actDesc) */
+.grid .actCard .actDesc{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;min-height:calc(1.6em*4)}
+@media(max-width:768px){.grid .actCard .actDesc{-webkit-line-clamp:5;min-height:calc(1.6em*5)}}
+/* goals: compact on mobile, no huge empty bottom */
+.goalCard{align-items:center}
+@media(max-width:768px){
+ .grid .goalCard{padding:15px 13px;gap:10px}
+ .goalCard .goalNum{flex:0 0 36px;width:36px;height:36px;font-size:16px}
+ .grid .goalCard p{font-size:13.5px;line-height:1.65}
+}
+/* committee: name reserves 2 lines on mobile, role/duty pinned to bottom, even spacing */
+.committeeCard{display:flex;flex-direction:column;height:100%}
+.committeeCard p{margin-top:auto;padding-top:10px}
+@media(max-width:768px){.grid .committeeCard h3{min-height:2.9em;display:flex;align-items:center;justify-content:center}}
+/* education + generic grid cards: button/badge pinned bottom, title equal */
+.grid .card{display:flex;flex-direction:column}
+.grid .card>.btn,.grid .card>.badge{margin-top:auto;align-self:flex-start}
+.grid .card>h3{min-height:2.9em}
+.projCard>h3,.newsCard>h3,.bookCard>h3{min-height:0}
+.actCard>.actTitle{min-height:2.8em}
+/* contact info cards: address/email never break mid-word */
+.ciCard b{overflow-wrap:normal;word-break:keep-all}
+.ciCard b.ciEmail{overflow-wrap:anywhere}
+@media(max-width:768px){.ciCard b{font-size:13.5px;line-height:1.55}.ciCard{align-items:center}}
+/* gallery caption + badge spacing */
+.galTile .tileCap h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* faq cards: clear expand affordance spacing */
+details summary{padding-right:34px;position:relative}
+.grid .goalCard{flex-direction:row}
+.grid .projCard>h3,.grid .bookCard>h3{min-height:0}
+.grid .newsCard>h3{min-height:calc(1.45em*2)}
+.committeeCard p{margin-top:auto!important}
+@media(max-width:380px){.ciCard b{font-size:12.5px}.ciIcon{width:26px;height:26px;font-size:13px}}
