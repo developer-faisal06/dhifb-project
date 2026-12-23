@@ -2650,3 +2650,35 @@ button.dashExtraCard{cursor:pointer}
  .dashMenuIco{width:23px;height:23px;flex-basis:23px;font-size:12px}
  .dashHeadMain b{font-size:16px}
 }
+
+/* ===== full audit 2026-12-23 ===== */
+.ciCard b.ciNowrap{white-space:nowrap;overflow-wrap:normal}
+.ciTxt{min-width:0}
+@media(max-width:768px){
+ .ciCard{padding:13px 11px}
+ .ciCard b{font-size:14.5px}
+ .ciCard b.ciNowrap{font-size:13.5px;letter-spacing:-.2px}
+ .ciIcon{width:36px;height:36px;font-size:18px;flex:0 0 auto}
+ .ciSocial{flex-wrap:nowrap}
+ .ciSoc{padding:11px 4px;font-size:13.5px;min-width:0}
+ .grid .card h3{-webkit-line-clamp:2;min-height:calc(1.4em*2)}
+ .card>p:last-child:not(.btnPair){margin-top:0}
+ .grid .card .btn,.grid .card .badge{margin-top:auto}
+ body.homeMode .heroBtns .btn{min-width:0}
+ .footLinks a{min-height:40px}
+ .footContact a{display:inline-block;padding:3px 0}
+}
+@media(max-width:380px){.ciCard b.ciNowrap{font-size:12.5px}.ciSoc{font-size:12.5px}}
+.uniForm input,.uniForm select,.uniForm textarea{font-size:16px}
+.ciGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ciCard{min-width:0}
+@media(max-width:768px){
+ .ciCard{padding:12px 10px;gap:6px}
+ .ciCard b.ciNowrap{font-size:12px}
+ .ciIcon{width:30px;height:30px;font-size:15px}
+ .ciCard small{font-size:12px}
+}
+@media(max-width:360px){.ciCard b.ciNowrap{font-size:11px}.ciIcon{width:26px;height:26px}}
+@media(max-width:768px){.ciCard b.ciEmail{font-size:10.5px;letter-spacing:-.3px}}
+.ciCard b.ciEmail{font-size:13px}
+@media(max-width:768px){.ciCard b{overflow-wrap:break-word}}
