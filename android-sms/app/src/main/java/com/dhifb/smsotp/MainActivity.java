@@ -17,6 +17,7 @@ import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -182,10 +183,28 @@ public class MainActivity extends Activity {
         root.addView(note);
 
         root.addView(text("\nলগ:", 15, Color.BLACK, true));
+        // Log box: max height 400dp, scrolls inside itself so the page
+        // does not grow/scroll endlessly when the log gets long.
+        ScrollView logScroll = new ScrollView(this);
+        logScroll.setBackgroundColor(Color.WHITE);
+        logScroll.setNestedScrollingEnabled(true);
+        logScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(400)));
+        logScroll.setOnTouchListener((v, e) -> {
+            // Keep touch scrolling inside the log box, not the outer page.
+            if (e.getAction() == MotionEvent.ACTION_DOWN
+                    || e.getAction() == MotionEvent.ACTION_MOVE) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (e.getAction() == MotionEvent.ACTION_UP
+                    || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
         logView = text("", 13, Color.DKGRAY, false);
-        logView.setBackgroundColor(Color.WHITE);
         logView.setPadding(dp(12), dp(12), dp(12), dp(12));
-        root.addView(logView);
+        logScroll.addView(logView);
+        root.addView(logScroll);
 
         setContentView(scroll);
     }
