@@ -691,6 +691,7 @@ window.acctGo=function(sec){
 };
 if(window.addEventListener)window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if((h==='login'||h==='register')&&document.querySelector('.acctTab'))acctTab(h);else if(['dashboard','books','history','continue','donate','donhist','profile','password'].indexOf(h)>=0&&document.querySelector('.acctPane[data-pane="'+h+'"]')){acctGo(h);window.scrollTo(0,0)}});
 window.acctTab=function(tab){
+ try{if(location.pathname.replace(/\/$/,'')==='/account'&&location.hash!=='#'+tab)history.replaceState(null,'','#'+tab)}catch(e){}
  document.querySelectorAll('.acctTab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
  document.querySelectorAll('.acctTabForm').forEach(function(f){f.style.display=f.dataset.form===tab?'':'none'});
  var t=document.getElementById('acctTabTitle'),sub=document.getElementById('acctTabSub'),bd=document.getElementById('acctTabBadge');
