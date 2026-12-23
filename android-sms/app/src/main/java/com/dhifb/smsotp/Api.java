@@ -18,8 +18,8 @@ import java.util.Locale;
 
 /** Server API + local settings for the DHIFB SMS OTP app. */
 public final class Api {
-    public static final int VERSION_CODE = 4;
-    public static final String VERSION_NAME = "1.3";
+    public static final int VERSION_CODE = 5;
+    public static final String VERSION_NAME = "1.4";
     public static final String DEFAULT_BASE = "https://dhifb.pages.dev";
 
     private Api() {}
