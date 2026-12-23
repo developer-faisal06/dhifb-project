@@ -2682,3 +2682,19 @@ button.dashExtraCard{cursor:pointer}
 @media(max-width:768px){.ciCard b.ciEmail{font-size:10.5px;letter-spacing:-.3px}}
 .ciCard b.ciEmail{font-size:13px}
 @media(max-width:768px){.ciCard b{overflow-wrap:break-word}}
+
+/* ===== 2026-12-23: title 150px + project bar spacing + responsive polish ===== */
+.pageHero{min-height:150px;display:flex;align-items:center;padding:18px 0 20px}
+.pageHero .wrap{width:100%}
+@media(max-width:900px){.pageHero{min-height:150px;padding:16px 0 18px}}
+.projCard .projStats{margin-bottom:0}
+.projCard .bar.projBar{margin-top:18px;margin-bottom:10px}
+@media(max-width:768px){.projCard .bar.projBar{margin-top:16px}}
+.projCard .projBtnWrap{margin-top:2px}
+/* small-screen safety: no element wider than viewport, long words wrap */
+img,video,iframe{max-width:100%}
+@media(max-width:480px){
+ .secHead h2{overflow-wrap:break-word}
+ .btn{max-width:100%}
+ .headUserDrop{min-width:min(228px,calc(100vw - 24px))}
+}
